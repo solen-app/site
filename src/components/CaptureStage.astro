@@ -1,0 +1,278 @@
+---
+import type { Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh';
+
+const shots = [
+  {
+    id: 'downloading',
+    img: '/screenshots/downloading.jpg',
+    themeHint: 'eclipse',
+    tab: isZh ? '下载进行中' : 'Active Transfer',
+    brief: isZh ? '圆弧映射完成度，日冕光丝随速率伸缩' : 'Arc tracks completion; corona reach scales with speed',
+    notes: isZh
+      ? [
+          { k: '按状态自动归类队列', v: '左侧队列按「等你处理 / 进行中 / 已暂停 / 已完成」自动分组，待确认选项或待完成验证的任务始终置顶显示。' },
+          { k: '可视化进度与速率反馈', v: '圆盘点亮弧长对应任务完成度，日冕光丝随实时传输速率呈对数尺度延展，并在完成时平滑闭合。' },
+          { k: '实时速率曲线与事件日志', v: '舞台底部同步呈现最近 60 秒速率曲线、预计剩余时间、分片计数及带时间戳的底层传输事件，便于快速定位异常阶段。' },
+        ]
+      : [
+          { k: 'Status-grouped queue', v: 'The sidebar organizes tasks into Needs Attention, Active, Paused, and Completed so blocked items never bury in a long queue.' },
+          { k: 'Visual progress & rate feedback', v: 'Lit arc length maps completion while corona filaments scale logarithmically with transfer speed, closing cleanly at 100%.' },
+          { k: 'Rate sparkline & event log', v: 'A 60-second throughput curve, segment counter, destination path, and timestamped transport log sit directly below the disc.' },
+        ],
+  },
+  {
+    id: 'choosing',
+    img: '/screenshots/choosing.jpg',
+    themeHint: 'eclipse',
+    tab: isZh ? '画质与音轨选择' : 'Quality & Audio',
+    brief: isZh ? '同心环键盘快速切档，支持无损转封装' : 'Step concentric rings via keyboard; lossless remux',
+    notes: isZh
+      ? [
+          { k: '按需触发交互确认', v: '单一码率流媒体与普通直链文件默认直接启动传输；仅当存在多档分辨率、独立音轨或多文件分支时进入确认舞台。' },
+          { k: '同心环纯键盘选档', v: '2160p 至 480p 档位依次映射为盘内同心细环，支持 ↑ ↓ 方向键切换并即时查看视频编码、码率与预估体积，按 Enter 启动下载。' },
+          { k: '独立音轨与输出封装', v: '同屏支持指定多语种独立音轨，并可选无损转封装为 MP4、保留可离线播放的本地 HLS 目录或同时输出两者。' },
+        ]
+      : [
+          { k: 'Prompted only when needed', v: 'Single-variant streams and direct files start immediately; multi-bitrate streams pause here for explicit selection.' },
+          { k: 'Keyboard concentric rings', v: '2160p down to 480p map onto concentric rings—use ↑ ↓ arrow keys to inspect codecs, bitrates, and estimated sizes, then press Enter.' },
+          { k: 'Audio & lossless container options', v: 'Select independent language audio tracks and output lossless MP4, playable local HLS, or both.' },
+        ],
+  },
+  {
+    id: 'finished',
+    img: '/screenshots/finished.jpg',
+    themeHint: 'eclipse',
+    tab: isZh ? '传输与封装完成' : 'Completed',
+    brief: isZh ? '校验媒体时长、体积与分辨率规格' : 'Verified duration, size, and pixel dimensions',
+    notes: isZh
+      ? [
+          { k: '内置静态链接精简 FFmpeg', v: '客户端内置静态编译的无损转封装模块，无需在操作系统中额外安装 FFmpeg 或配置命令行环境变量。' },
+          { k: '输出规格完整核验', v: '完成后清晰展示媒体总时长、精确字节大小、像素分辨率（如 1920×1080）及本次任务实际传输耗时。' },
+          { k: '快捷打开与托盘常驻', v: '直接提供文件播放及在访达 / 资源管理器中定位操作；关闭主窗口后活动任务仍驻留系统托盘继续执行。' },
+        ]
+      : [
+          { k: 'Bundled static FFmpeg', v: 'Includes statically linked minimal FFmpeg for lossless container remuxing with zero external CLI setup.' },
+          { k: 'Verified output specs', v: 'Reports final media duration, exact file size, pixel resolution (e.g. 1920×1080), and total elapsed time.' },
+          { k: 'Quick reveal & tray persistence', v: 'Open or reveal files in Finder / Explorer in one click; closing the window keeps active transfers running in the system tray.' },
+        ],
+  },
+  {
+    id: 'blood',
+    img: '/screenshots/blood-moon.jpg',
+    themeHint: 'blood',
+    tab: isZh ? '血月外观主题' : 'Blood Moon Theme',
+    brief: isZh ? '全局底色、线框与文本色温随光源联动' : 'Ground, hairlines, and ink shift with the ember corona',
+    notes: isZh
+      ? [
+          { k: '全局色彩体系联动', v: '切换至血月主题后，窗口底色（#090504）、月盘、暖白正文及各级低透明度分隔线均随红铜日冕光源同步过渡。' },
+          { k: '语义状态色独立区分', v: '血月模式下警告色自动切换为琥珀黄（#FFD870）、直播状态切换为玫红（#FF609C），确保与红铜主色保持清晰辨识度。' },
+          { k: 'WebGL2 着色器实时同步', v: '点击此标签时，当前页面与顶部 WebGL2 日冕画布将同步切换至桌面端同源的血月着色器参数。' },
+        ]
+      : [
+          { k: 'Coordinated surface palette', v: 'Switching to Blood Moon shifts ground (#090504), moon disc, warm ink, and every low-opacity hairline together.' },
+          { k: 'Distinct semantic status hues', v: 'Warnings shift to amber (#FFD870) and live recording to rose (#FF609C) so status cues remain distinct from ember (#FF7C4A).' },
+          { k: 'Synchronized WebGL2 shader', v: 'Selecting this tab switches the entire webpage and its live WebGL2 canvas to the exact desktop Blood Moon parameters.' },
+        ],
+  },
+];
+---
+<div class="exhibit" data-capture-stage>
+  <!-- Full-scale 1920x1200 real app window -->
+  <div class="exhibit-window">
+    {shots.map((s, idx) => (
+      <img
+        src={s.img}
+        alt={`${s.tab} — ${s.brief}`}
+        width="1920"
+        height="1200"
+        loading={idx === 0 ? 'eager' : 'lazy'}
+        data-shot-img={s.id}
+        hidden={idx !== 0}
+      />
+    ))}
+  </div>
+
+  <!-- Solen Lit-Edge Stage Switcher directly below the window -->
+  <div class="exhibit-rail" role="tablist" aria-label={isZh ? '切换实机截图状态' : 'Switch app screenshot state'}>
+    {shots.map((s, idx) => (
+      <button
+        type="button"
+        role="tab"
+        class="exhibit-tab lit-top"
+        aria-selected={idx === 0 ? 'true' : 'false'}
+        data-shot-tab={s.id}
+      >
+        <strong>{s.tab}</strong>
+        <span>{s.brief}</span>
+      </button>
+    ))}
+  </div>
+
+  <!-- 3-Column UI Detail Notes for the active capture -->
+  {shots.map((s, idx) => (
+    <div class="exhibit-notes" data-shot-pane={s.id} hidden={idx !== 0}>
+      {s.notes.map((n) => (
+        <div class="exhibit-note">
+          <h3>{n.k}</h3>
+          <p>{n.v}</p>
+        </div>
+      ))}
+    </div>
+  ))}
+</div>
+
+<style>
+  .exhibit {
+    display: flex;
+    flex-direction: column;
+  }
+  .exhibit-window {
+    border: 1px solid var(--outline);
+    border-radius: var(--r-box);
+    overflow: hidden;
+    background: var(--moon);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .exhibit-window img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .exhibit-window img[hidden] {
+    display: none;
+  }
+  .exhibit-rail {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--rule);
+    border-radius: var(--r-box);
+    overflow: hidden;
+    background: var(--sunken);
+  }
+  .exhibit-tab {
+    padding: 16px 18px;
+    text-align: left;
+    border-right: 1px solid var(--rule);
+    transition: background-color 150ms ease;
+  }
+  .exhibit-tab:last-child {
+    border-right: 0;
+  }
+  .exhibit-tab:hover:not([aria-selected="true"]) {
+    background: var(--wash);
+  }
+  .exhibit-tab strong {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .exhibit-tab span {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-3);
+  }
+  .exhibit-tab[aria-selected="true"] span {
+    color: var(--ink-2);
+  }
+
+  .exhibit-notes {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    padding-top: 6px;
+  }
+  .exhibit-notes[hidden] {
+    display: none;
+  }
+  .exhibit-note h3 {
+    margin: 0 0 8px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .exhibit-note p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 900px) {
+    .exhibit-rail {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .exhibit-tab:nth-child(2) {
+      border-right: 0;
+    }
+    .exhibit-tab:nth-child(-n+2) {
+      border-bottom: 1px solid var(--rule);
+    }
+    .exhibit-notes {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+  }
+  @media (max-width: 560px) {
+    .exhibit-tab {
+      padding: 13px 14px;
+    }
+    .exhibit-tab span {
+      font-size: 12px;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-capture-stage]').forEach((root) => {
+    const select = (id: string, syncTheme: boolean) => {
+      root.querySelectorAll<HTMLButtonElement>('[data-shot-tab]').forEach((b) => {
+        b.setAttribute('aria-selected', String(b.dataset.shotTab === id));
+      });
+      root.querySelectorAll<HTMLImageElement>('[data-shot-img]').forEach((img) => {
+        img.hidden = img.dataset.shotImg !== id;
+      });
+      root.querySelectorAll<HTMLElement>('[data-shot-pane]').forEach((pane) => {
+        pane.hidden = pane.dataset.shotPane !== id;
+      });
+      if (syncTheme) {
+        const current = document.documentElement.getAttribute('data-theme') === 'blood' ? 'blood' : 'eclipse';
+        const target = id === 'blood' ? 'blood' : 'eclipse';
+        if (current !== target) {
+          document.documentElement.setAttribute('data-theme', target);
+          try { localStorage.setItem('solen-theme', target); } catch {}
+          document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.themeBtn === target));
+          });
+          window.dispatchEvent(new CustomEvent('solen:theme', { detail: { theme: target } }));
+        }
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-shot-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (b.dataset.shotTab) select(b.dataset.shotTab, true);
+      });
+    });
+
+    window.addEventListener('solen:theme', (ev: Event) => {
+      const t = (ev as CustomEvent<{ theme?: string }>).detail?.theme;
+      if (t === 'blood') select('blood', false);
+      else if (t === 'eclipse') {
+        const active = root.querySelector<HTMLButtonElement>('[data-shot-tab][aria-selected="true"]')?.dataset.shotTab;
+        if (active === 'blood') select('downloading', false);
+      }
+    });
+  });
+</script>

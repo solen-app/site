@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://solenapp.org/sitemap-index.xml

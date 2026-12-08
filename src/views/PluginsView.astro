@@ -1,0 +1,1212 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CommandBar from '../components/CommandBar.astro';
+import SandboxDiagram from '../components/SandboxDiagram.astro';
+import { RELEASE, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const isZh = lang === 'zh';
+const uiCopy = isZh ? '复制' : 'Copy';
+const uiCopied = isZh ? '已复制' : 'Copied';
+
+const title = isZh ? '插件开发实战与协议第 1 版 — Solen' : 'Build, Test & Publish Solen Plugins (Protocol v1)';
+const description = isZh
+  ? '面向开发者与 AI 辅助编程的 Solen 插件实战手册：plugin.json 决策表、真实联网/代理/Cookie/代下/QuickJS 代码、免 Rust 终端联调、solen_plugin SDK 签名、协议第 1 版规范与发布流程。'
+  : 'Hands-on Solen plugin workbook for developers and AI assistants: real HTTP/proxy/cookie/QuickJS/download code, terminal --boot debugging without Rust, solen_plugin SDK reference, Protocol v1, and publishing.';
+
+const toc = isZh
+  ? [
+      { id: 'develop', label: '从零编写与终端联调' },
+      { id: 'protocol', label: 'SDK、协议第 1 版与沙盒' },
+      { id: 'publish', label: '提交 PR 与自建仓库' },
+      { id: 'manage', label: '客户端安装与管理' },
+    ]
+  : [
+      { id: 'develop', label: 'Build & test locally' },
+      { id: 'protocol', label: 'SDK, Protocol v1 & sandbox' },
+      { id: 'publish', label: 'Submit PR or host a repo' },
+      { id: 'manage', label: 'Install & manage in-app' },
+    ];
+
+const indexDirectUrl = 'https://github.com/solen-app/plugins/releases/download/index/index.json';
+const pluginsMdUrl = `${RELEASE.repoUrl}/blob/main/PLUGINS.md`;
+const helperRawUrl = 'https://raw.githubusercontent.com/solen-app/solen/main/crates/plugin/src/solen_plugin.py';
+const examplePluginUrl = `${RELEASE.pluginsRepoUrl}/tree/main/plugins/example`;
+
+const minimalManifest = `{
+  "protocol": 1,
+  "id": "demo-video",
+  "name": "Demo Video",
+  "version": "0.1.0",
+  "description": "Resolve video streams from demo.example.com",
+  "author": "your-github-id",
+  "entry": "main.py",
+  "ops": ["resolve"],
+  "runtimes": ["python"],
+  "permissions": [],
+  "requires": [],
+  "claims": [
+    {
+      "hosts": ["demo.example.com", "*.demo.example.com"],
+      "pattern": "^https?://(?:[a-z0-9-]+\\\\.)*demo\\\\.example\\\\.com/watch/[A-Za-z0-9_-]+"
+    }
+  ]
+}`;
+
+const realMainPy = isZh
+  ? `from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Mapping
+from pathlib import Path
+
+from solen_plugin import Context, Plugin, as_list, as_mapping, fail
+
+plugin = Plugin.from_manifest(Path(__file__).with_name("plugin.json"))
+
+
+def _cookie_header(req: Mapping[str, object], url: str) -> str:
+    """将宿主传入的 cookies 列表按域名匹配拼成 HTTP Cookie 请求头。"""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    pairs: list[str] = []
+    for raw in as_list(req.get("cookies")):
+        c = as_mapping(raw)
+        if not c:
+            continue
+        domain = str(c.get("domain") or "").lstrip(".").lower()
+        if host == domain or (bool(c.get("include_subdomains")) and host.endswith(f".{domain}")):
+            pairs.append(f"{c['name']}={c['value']}")
+    return "; ".join(pairs)
+
+
+@plugin.on_hello
+def on_hello(_ctx: Context) -> str | None:
+    # 核对依赖导入或运行时；自检失败请调用 fail("other", "原因")，而非返回错误字符串
+    # 返回 None；仅声明了 follow 的插件返回上游包版本号字符串作为 package_version
+    return None
+
+
+@plugin.on("resolve")
+def on_resolve(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    url = str(req.get("url") or "")
+    proxy = str(req.get("proxy") or "")  # 宿主已清空 *_PROXY 环境变量，必须显式读取此处
+    ctx.stage("resolving")
+
+    parts = [p for p in urllib.parse.urlsplit(url).path.split("/") if p]
+    if len(parts) < 2 or parts[0] != "watch":
+        fail("unsupported", "不支持该路径")
+    video_id = parts[1]
+
+    headers = {"User-Agent": "Mozilla/5.0"}
+    cookie_str = _cookie_header(req, url)
+    if cookie_str:
+        headers["Cookie"] = cookie_str
+
+    # 注：标准库 urllib 仅支持 HTTP(S) 代理；若需 SOCKS5 代理或浏览器 TLS 指纹，
+    # 请在 plugin.json 的 requires 中声明 "httpx[socks]" 或 "curl-cffi" 并锁定 wheel
+    handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})] if proxy else []
+    opener = urllib.request.build_opener(*handlers)
+
+    try:
+        req_obj = urllib.request.Request(f"https://demo.example.com/api/v1/videos/{video_id}", headers=headers)
+        with opener.open(req_obj, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            fail("login", f"需要登录后访问（HTTP {exc.code}）")
+        if exc.code in (404, 410):
+            fail("unavailable", "视频不存在或已下架")
+        if exc.code == 429:
+            fail("rate_limited", "请求过于频繁")
+        fail("network", f"HTTP {exc.code}")
+    except urllib.error.URLError as exc:
+        fail("network", str(exc.reason))
+
+    return {
+        "media": {
+            "id": video_id,
+            "title": str(data.get("title") or f"Video {video_id}"),
+            "page_url": url,
+            "duration": float(data.get("duration") or 0.0),
+            "formats": [{
+                "id": "hls-1080p",
+                "url": str(data["hls_url"]),
+                "protocol": "hls",
+                "ext": "mp4",
+                "video": "avc1.640028",
+                "audio": "mp4a.40.2",
+                "height": 1080,
+                "headers": {"Referer": url},      # 勿在此放 Cookie，宿主会忽略
+                "cookie": cookie_str or None,     # Cookie 须写入专用 cookie 字段
+                "download": "auto",               # 交由 Solen 原生 Rust 引擎并发下载与无损封装
+            }],
+        }
+    }
+
+
+if __name__ == "__main__":
+    plugin.run()`
+  : `from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Mapping
+from pathlib import Path
+
+from solen_plugin import Context, Plugin, as_list, as_mapping, fail
+
+plugin = Plugin.from_manifest(Path(__file__).with_name("plugin.json"))
+
+
+def _cookie_header(req: Mapping[str, object], url: str) -> str:
+    """Build a Cookie header matching url from host-supplied cookies."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    pairs: list[str] = []
+    for raw in as_list(req.get("cookies")):
+        c = as_mapping(raw)
+        if not c:
+            continue
+        domain = str(c.get("domain") or "").lstrip(".").lower()
+        if host == domain or (bool(c.get("include_subdomains")) and host.endswith(f".{domain}")):
+            pairs.append(f"{c['name']}={c['value']}")
+    return "; ".join(pairs)
+
+
+@plugin.on_hello
+def on_hello(_ctx: Context) -> str | None:
+    # Verify imports/runtimes here; call fail("other", "...") on error (never return an error string).
+    # Return None (or upstream package version string when plugin.json declares "follow").
+    return None
+
+
+@plugin.on("resolve")
+def on_resolve(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    url = str(req.get("url") or "")
+    proxy = str(req.get("proxy") or "")  # *_PROXY env vars are cleared; always read req["proxy"]
+    ctx.stage("resolving")
+
+    parts = [p for p in urllib.parse.urlsplit(url).path.split("/") if p]
+    if len(parts) < 2 or parts[0] != "watch":
+        fail("unsupported", "Unsupported URL path")
+    video_id = parts[1]
+
+    headers = {"User-Agent": "Mozilla/5.0"}
+    cookie_str = _cookie_header(req, url)
+    if cookie_str:
+        headers["Cookie"] = cookie_str
+
+    # Note: stdlib urllib supports HTTP(S) proxies only; declare "httpx[socks]" or "curl-cffi"
+    # in plugin.json "requires" if you need SOCKS5 proxies or browser TLS impersonation.
+    handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})] if proxy else []
+    opener = urllib.request.build_opener(*handlers)
+
+    try:
+        req_obj = urllib.request.Request(f"https://demo.example.com/api/v1/videos/{video_id}", headers=headers)
+        with opener.open(req_obj, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code in (401, 403):
+            fail("login", f"Sign-in required (HTTP {exc.code})")
+        if exc.code in (404, 410):
+            fail("unavailable", "Video not found")
+        if exc.code == 429:
+            fail("rate_limited", "Rate limited")
+        fail("network", f"HTTP {exc.code}")
+    except urllib.error.URLError as exc:
+        fail("network", str(exc.reason))
+
+    return {
+        "media": {
+            "id": video_id,
+            "title": str(data.get("title") or f"Video {video_id}"),
+            "page_url": url,
+            "duration": float(data.get("duration") or 0.0),
+            "formats": [{
+                "id": "hls-1080p",
+                "url": str(data["hls_url"]),
+                "protocol": "hls",
+                "ext": "mp4",
+                "video": "avc1.640028",
+                "audio": "mp4a.40.2",
+                "height": 1080,
+                "headers": {"Referer": url},      # Do not put Cookie here (stripped by host)
+                "cookie": cookie_str or None,     # Put cookies in the dedicated cookie field
+                "download": "auto",               # Handed to Solen's native Rust engine
+            }],
+        }
+    }
+
+
+if __name__ == "__main__":
+    plugin.run()`;
+
+const advancedRecipesPy = isZh
+  ? `import subprocess
+import urllib.request
+from collections.abc import Mapping
+from pathlib import Path
+from solen_plugin import Context, as_mapping, fail
+
+# 1. 插件代下（op: "download"）：写 <name>.part 支持断点续传，定时上报进度，完成后原子重命名
+@plugin.on("download")
+def on_download(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    out_dir = Path(str(req["dir"]))
+    name = str(req["name"])
+    target, part = out_dir / name, out_dir / f"{name}.part"
+    existing = part.stat().st_size if part.is_file() else 0
+
+    stream_url = _resolve_chosen_url(ctx, req)  # 若找不到原 format，调用 fail("changed", "格式已变更")
+    headers = {"Range": f"bytes={existing}-"} if existing > 0 else {}
+    with urllib.request.urlopen(urllib.request.Request(stream_url, headers=headers), timeout=20) as resp:
+        mode = "ab" if resp.status == 206 and existing > 0 else "wb"
+        done = existing if mode == "ab" else 0
+        raw_len = resp.headers.get("Content-Length")
+        total = (done + int(raw_len)) if raw_len and raw_len.isdigit() else None
+        with part.open(mode) as fh:
+            while chunk := resp.read(65536):
+                fh.write(chunk)
+                done += len(chunk)
+                ctx.progress(float(done), float(total) if total else None)
+    part.replace(target)
+    return {}
+
+
+# 2. 调用随包内置的 QuickJS-NG 解 JS 签名（须在 plugin.json 写 "runtimes": ["python", "quickjs"]）
+def solve_js(ctx: Context, expr: str) -> str:
+    qjs = ctx.runtimes.get("quickjs")
+    if not qjs:
+        fail("other", "缺少 quickjs 运行时")
+    out = subprocess.run([qjs, "-e", f"print({expr})"], capture_output=True, text=True, timeout=10, check=True)
+    return out.stdout.strip()
+
+
+# 3. 动态设置项（op: "options"，配合 plugin.json settings 中 type: "choice"）
+@plugin.on("options")
+def on_options(_ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    if req.get("key") != "cdn_line":
+        fail("unsupported", f"未知设置项：{req.get('key')}")
+    return {
+        "options": [
+            {"value": "auto", "label": "自动线路", "enabled": True, "reason": None},
+            {"value": "edge2", "label": "备用线路", "enabled": True, "reason": None},
+        ]
+    }`
+  : `import subprocess
+import urllib.request
+from collections.abc import Mapping
+from pathlib import Path
+from solen_plugin import Context, as_mapping, fail
+
+# 1. Custom download (op: "download"): resume via <name>.part, stream progress, atomic rename
+@plugin.on("download")
+def on_download(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    out_dir = Path(str(req["dir"]))
+    name = str(req["name"])
+    target, part = out_dir / name, out_dir / f"{name}.part"
+    existing = part.stat().st_size if part.is_file() else 0
+
+    stream_url = _resolve_chosen_url(ctx, req)  # Call fail("changed", "...") if format disappeared
+    headers = {"Range": f"bytes={existing}-"} if existing > 0 else {}
+    with urllib.request.urlopen(urllib.request.Request(stream_url, headers=headers), timeout=20) as resp:
+        mode = "ab" if resp.status == 206 and existing > 0 else "wb"
+        done = existing if mode == "ab" else 0
+        raw_len = resp.headers.get("Content-Length")
+        total = (done + int(raw_len)) if raw_len and raw_len.isdigit() else None
+        with part.open(mode) as fh:
+            while chunk := resp.read(65536):
+                fh.write(chunk)
+                done += len(chunk)
+                ctx.progress(float(done), float(total) if total else None)
+    part.replace(target)
+    return {}
+
+
+# 2. Invoke bundled QuickJS-NG (requires "runtimes": ["python", "quickjs"] in plugin.json)
+def solve_js(ctx: Context, expr: str) -> str:
+    qjs = ctx.runtimes.get("quickjs")
+    if not qjs:
+        fail("other", "quickjs runtime unavailable")
+    out = subprocess.run([qjs, "-e", f"print({expr})"], capture_output=True, text=True, timeout=10, check=True)
+    return out.stdout.strip()
+
+
+# 3. Dynamic settings (op: "options" for type: "choice" settings)
+@plugin.on("options")
+def on_options(_ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    if req.get("key") != "cdn_line":
+        fail("unsupported", f"Unknown key: {req.get('key')}")
+    return {
+        "options": [
+            {"value": "auto", "label": "Auto CDN", "enabled": True, "reason": None},
+            {"value": "edge2", "label": "Backup Edge", "enabled": True, "reason": None},
+        ]
+    }`;
+
+const minimalTestsJson = `[
+  { "url": "https://demo.example.com/watch/abc123", "expect": "claim" },
+  { "url": "https://sub.demo.example.com/watch/99", "expect": "claim" },
+  { "url": "https://demo.example.com/about", "expect": "none" }
+]`;
+
+const bootTestCmd = `printf '%s\\n%s\\n' \\
+  '{"id":0,"op":"hello","protocol":1,"runtimes":{"python":"python3"},"data_dir":"/tmp","cache_dir":"/tmp","settings":{}}' \\
+  '{"id":1,"op":"resolve","url":"https://demo.example.com/watch/abc123","proxy":"","cookies":[],"site":"example.com","expected_id":null}' \\
+  | python3 solen_plugin.py --boot ./plugins/demo-video main.py`;
+
+const opSpecs = [
+  {
+    id: 'hello',
+    name: 'hello',
+    short: isZh ? '启动握手与自检' : 'Startup handshake',
+    tag: 'id: 0 · 60s timeout',
+    desc: isZh
+      ? '每个新子进程启动后的首条消息。核对运行时与依赖可用性，返回与 plugin.json 一致的 id、version 与 ops（声明 follow 时返回 package_version）。'
+      : 'First message on every new process. Verifies imports and runtimes, returning id, version, and ops matching plugin.json (plus optional package_version for follow).',
+    code: `// stdin -> plugin
+{
+  "id": 0, "op": "hello", "protocol": 1,
+  "runtimes": { "python": "/path/to/python3", "quickjs": "/path/to/qjs" },
+  "data_dir": "/path/to/data/demo-video",
+  "cache_dir": "/path/to/cache/demo-video",
+  "settings": { "line": "main" }
+}
+
+// stdout <- plugin
+{
+  "id": 0,
+  "ok": { "id": "demo-video", "version": "0.1.0", "ops": ["resolve"], "package_version": "2026.12.6" }
+}`,
+  },
+  {
+    id: 'resolve',
+    name: 'resolve',
+    short: isZh ? '解析媒体 / 重定向 / 列表' : 'Media, redirect, or list',
+    tag: 'ok: media | redirect | entries',
+    desc: isZh
+      ? '核心解析操作。读取浏览器 Cookie 前先发 stage: "cookies"（放宽超时至 180 秒），联网前发 stage: "resolving"。成功响应 ok 必须且仅含 media、redirect（限 http/https/magnet）或 entries 之一。'
+      : 'Primary extraction op. Emit stage: "cookies" before touching browser keychains (180s window), then stage: "resolving". Response ok must contain exactly one of media, redirect (http/https/magnet), or entries.',
+    code: `// stdin -> plugin
+{
+  "id": 1, "op": "resolve", "url": "https://demo.example.com/watch/abc123",
+  "proxy": "http://127.0.0.1:7890", "cookies": [], "site": "example.com", "expected_id": null
+}
+
+// stdout <- plugin (media)
+{
+  "id": 1,
+  "ok": {
+    "media": {
+      "id": "abc123", "title": "Sample Stream", "duration": 184.5, "live": "none",
+      "formats": [{
+        "id": "1080p", "url": "https://cdn.example.com/master.m3u8",
+        "protocol": "hls", "ext": "mp4", "video": "avc1.640028", "audio": "mp4a.40.2",
+        "height": 1080, "headers": { "Referer": "https://demo.example.com/" }, "download": "auto"
+      }]
+    }
+  }
+}
+
+// stdout <- plugin (redirect / entries)
+{ "id": 1, "ok": { "redirect": { "url": "magnet:?xt=urn:btih:...", "headers": {} } } }
+{ "id": 1, "ok": { "entries": [{ "url": "https://...", "id": "ep1", "title": "Ep 1", "duration": 60.0 }] } }`,
+  },
+  {
+    id: 'download',
+    name: 'download',
+    short: isZh ? '插件独占进程代下' : 'Plugin-managed download',
+    tag: 'download: "plugin" · 300s watchdog',
+    desc: isZh
+      ? '仅当格式声明 "download": "plugin" 时在独占进程组触发。须在 dir 内写 <name>.part 支持续传，定期上报 progress，完成后原子重命名为 <name>；找不到原格式返回 changed。'
+      : 'Runs in a dedicated process group when Format sets "download": "plugin". Resume via <name>.part inside dir, stream progress at least every 300s, and atomically rename to <name>.',
+    code: `// stdin -> plugin
+{
+  "id": 2, "op": "download", "url": "https://demo.example.com/watch/abc123",
+  "format": { "id": "dash-137", "ext": "mp4", "video": "avc1.640028", "audio": "none", "height": 1080 },
+  "dir": "/path/to/task.hsdl", "name": "video.mp4", "proxy": "", "cookies": [], "site": "example.com"
+}
+
+// stdout <- plugin (progress updates, then ok)
+{ "id": 2, "progress": { "bytes": 4194304, "total": 10485760 } }
+{ "id": 2, "ok": {} }`,
+  },
+  {
+    id: 'claim_options',
+    name: 'claim · options',
+    short: isZh ? '离线认领与动态设置' : 'Offline claim & dynamic UI',
+    tag: isZh ? '独立快速查询进程' : 'Dedicated fast worker',
+    desc: isZh
+      ? '运行在独立的快速查询进程中，不被耗时 resolve 阻塞。claim 仅针对 "ask": true 规则触发且严禁联网；options 为 type: "choice" 设置项返回本机动态候选项。'
+      : 'Executes on a dedicated fast worker unblocked by resolve. claim runs offline for "ask": true rules; options populates dynamic "choice" settings.',
+    code: `// claim (offline only -> "claim" | "drm" | "none")
+-> { "id": 3, "op": "claim", "url": "https://ask.example.com/v/1" }
+<- { "id": 3, "ok": { "claim": "claim" } }
+
+// options (dynamic candidates for type: "choice" settings)
+-> { "id": 4, "op": "options", "key": "browser" }
+<- { "id": 4, "ok": { "options": [
+     { "value": "chrome", "label": "Chrome", "enabled": true, "reason": null }
+   ] } }`,
+  },
+  {
+    id: 'hls_hooks',
+    name: 'key · segment',
+    short: isZh ? 'HLS 密钥与分片回调' : 'HLS key & segment hooks',
+    tag: 'hooks: ["key", "segment"]',
+    desc: isZh
+      ? '宿主原生 Rust HLS 引擎下载时的按需回调：key 接收密钥接口原始字节（Base64，上限 64 KiB）并返回 16 字节解密密钥；segment 通过临时文件路径交换分片数据。'
+      : 'Callbacks invoked mid-stream by Solen’s native Rust HLS engine: key returns a 16-byte Base64 decryption key; segment transforms bytes via temp file paths.',
+    code: `// key callback
+-> { "id": 5, "op": "key", "url": "https://...", "key_url": "https://...", "raw": "BASE64==", "iv": null }
+<- { "id": 5, "ok": { "key": "BASE64_16_BYTES==" } }
+
+// segment callback (writes non-empty result to output path)
+-> { "id": 6, "op": "segment", "url": "https://...", "segment_url": "https://...", "sequence": 0, "init": false, "input": "/tmp/in.bin", "output": "/tmp/out.bin" }
+<- { "id": 6, "ok": {} }`,
+  },
+  {
+    id: 'search',
+    name: 'search',
+    short: isZh ? '分页关键词搜索' : 'Paginated search',
+    tag: isZh ? '协议已定义 · 界面排在 0.10' : 'Defined in v1 · UI in 0.10',
+    desc: isZh
+      ? '协议第 1 版已预留统一分页搜索契约，供后续 0.10 版本的独立搜索界面调用。'
+      : 'Standard paginated keyword search contract defined in Protocol v1 ahead of the 0.10 search UI.',
+    code: `-> { "id": 7, "op": "search", "query": "blender open movie", "page": 1, "proxy": "" }
+<- {
+  "id": 7,
+  "ok": {
+    "items": [{ "title": "Sintel", "url": "https://...", "size": 104857600, "duration": 888.0, "uploader": "Blender", "published_at": 1760000000 }],
+    "has_more": false
+  }
+}`,
+  },
+];
+
+const ciTabs = [
+  {
+    id: 'verify',
+    file: '.github/workflows/verify.yml',
+    note: isZh
+      ? '无密钥只读运行：核对清单、PyPI SHA-256 闭合性，并在 macOS Seatbelt 与 Linux Landlock 沙盒中跑 plugin-check 及确定性双打包。'
+      : 'Runs read-only with no secrets: checks manifest & PyPI SHA-256 closure, runs plugin-check inside macOS Seatbelt & Linux Landlock sandboxes, and verifies deterministic builds.',
+    code: `name: verify
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  verify:
+    uses: solen-app/plugins/.github/workflows/verify.yml@main`,
+  },
+  {
+    id: 'publish',
+    file: '.github/workflows/publish.yml',
+    note: isZh
+      ? '合并推送至 main 时自动将新版本 .zip 上传至 GitHub Releases，并原子更新固定标签 index 下的 index.json 索引。'
+      : 'On push to main, uploads deterministic channel .zips to GitHub Releases and atomically refreshes the index Release index.json.',
+    code: `name: publish
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  publish:
+    uses: solen-app/plugins/.github/workflows/publish.yml@main`,
+  },
+  {
+    id: 'follow',
+    file: '.github/workflows/follow.yml',
+    note: isZh
+      ? '可选：若插件声明了 "follow": "<pypi包名>"，每 6 小时自动追踪上游发版、刷新锁定表并跑沙盒校验，失败自动开 Issue。'
+      : 'Optional: for plugins declaring "follow": "<pypi-pkg>", tracks upstream PyPI releases every 6h, refreshes locks, verifies in sandbox, and opens an Issue on failure.',
+    code: `name: follow
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+jobs:
+  follow:
+    uses: solen-app/plugins/.github/workflows/follow.yml@main`,
+  },
+];
+---
+<BaseLayout lang={lang} page="plugins" title={title} description={description}>
+  <section class="wrap sub-hero">
+    <div class="meta-pill">
+      <b>Protocol v1</b>
+      <span>CPython 3.13 · QuickJS-NG · solen-app/plugins</span>
+    </div>
+    <h1 class="page-h1">{isZh ? '编写、调试与发布 Solen 插件' : 'Build, Test & Publish Solen Plugins'}</h1>
+    <p class="lead">
+      {isZh
+        ? '无需安装 Rust 或克隆主程序仓库。照着本页模板与单文件 solen_plugin.py，可在终端直接联调并加载进客户端；也可一键复制纯文本规范交给 AI 辅助编写。'
+        : 'No Rust toolchain or full repo clone required. Build and test plugins right in your terminal with the standalone solen_plugin.py file—or hand the self-contained spec directly to an AI coding assistant.'}
+    </p>
+
+    <div class="hero-spec-actions">
+      <button
+        type="button"
+        class="btn-primary"
+        id="copy-ai-spec"
+        data-spec-url="/plugins-spec.txt"
+        data-idle-label={isZh ? '复制给 AI 的完整开发规范' : 'Copy Full Spec for AI'}
+        data-done-label={isZh ? '已复制规范（可直接粘贴给 AI）' : 'Spec Copied for AI'}
+      >
+        {isZh ? '复制给 AI 的完整开发规范' : 'Copy Full Spec for AI'}
+      </button>
+      <a class="btn-secondary mono" href="/plugins-spec.txt" target="_blank" rel="noopener">
+        plugins-spec.txt
+      </a>
+    </div>
+
+    <div class="repo-ledger" id="repos">
+      <div class="repo-cell">
+        <div class="repo-cell-head">
+          <span class="repo-cell-title">{isZh ? '官方插件仓库' : 'Official Plugin Repository'}</span>
+          <span class="repo-tag">solen-app/plugins</span>
+        </div>
+        <a class="repo-url" href={RELEASE.pluginsRepoUrl} target="_blank" rel="noopener">
+          https://github.com/solen-app/plugins
+        </a>
+        <p class="repo-desc">
+          {isZh
+            ? '托管默认公开合规插件（如 yt-dlp、example）、Release 索引与可复用的 PR 沙盒校验和发布工作流。'
+            : 'Hosts default public plugins (yt-dlp, example), Release index.json, and reusable sandbox verification & publishing workflows.'}
+        </p>
+        <div class="repo-links">
+          <a class="text-link" href={examplePluginUrl} target="_blank" rel="noopener">{isZh ? '示例插件源码' : 'Example plugin'}</a>
+          <a class="text-link" href={indexDirectUrl} target="_blank" rel="noopener">index.json</a>
+          <a class="text-link" href={`${RELEASE.pluginsRepoUrl}/pulls`} target="_blank" rel="noopener">Pull Requests</a>
+        </div>
+      </div>
+
+      <div class="repo-cell">
+        <div class="repo-cell-head">
+          <span class="repo-cell-title">{isZh ? '主程序与单文件工具' : 'Host App & Standalone Helper'}</span>
+          <span class="repo-tag">solen-app/solen</span>
+        </div>
+        <a class="repo-url" href={RELEASE.repoUrl} target="_blank" rel="noopener">
+          https://github.com/solen-app/solen
+        </a>
+        <p class="repo-desc">
+          {isZh
+            ? '提供协议原文 PLUGINS.md、单文件终端引导与锁包脚本 solen_plugin.py 以及可选的本地校验工具 plugin-check。'
+            : 'Provides canonical PLUGINS.md, the standalone solen_plugin.py runner & wheel locker, and optional Rust plugin-check CLI.'}
+        </p>
+        <div class="repo-links">
+          <a class="text-link" href={pluginsMdUrl} target="_blank" rel="noopener">PLUGINS.md</a>
+          <a class="text-link" href={helperRawUrl} target="_blank" rel="noopener">solen_plugin.py (Raw)</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band-dense">
+    <div class="wrap doc-grid">
+      <nav class="doc-toc" aria-label={isZh ? '页面目录' : 'On this page'}>
+        {toc.map((item) => <a href={`#${item.id}`}>{item.label}</a>)}
+      </nav>
+
+      <div class="doc-body">
+        <!-- 1. Hands-on Development & Terminal Debugging -->
+        <section class="doc-section" id="develop">
+          <h2>{isZh ? '从零编写与终端联调' : 'Build and test a working plugin from scratch'}</h2>
+          <p>
+            {isZh
+              ? '一个插件目录只需要 plugin.json（声明支持的域名、能力与依赖）和 main.py（通过随包注入的 solen_plugin 模块收发 JSON）。先对照下表确定你的插件需要声明哪些字段：'
+              : 'A plugin directory needs only plugin.json (claims, ops, dependencies) and main.py (handling JSON requests via the injected solen_plugin module). Start by picking the fields your target site requires:'}
+          </p>
+
+          <!-- Capability Decision Table -->
+          <div class="data-table-wrap">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>{isZh ? '目标网站特点' : 'Target site requirement'}</th>
+                  <th>{isZh ? 'plugin.json 关键配置' : 'Required plugin.json fields'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>{isZh ? '普通公开视频页（返回 m3u8 / mp4 直链）' : 'Standard video webpage (returns m3u8 / mp4 URL)'}</td>
+                  <td><code>"ops": ["resolve"]</code> · <code>"permissions": []</code>{isZh ? '（下载与封装交由宿主 Rust 引擎）' : ' (host Rust engine downloads & remuxes)'}</td>
+                </tr>
+                <tr>
+                  <td>{isZh ? '需 SOCKS5 代理、特殊 TLS 指纹或 HTML 解析库' : 'Needs SOCKS5 proxy, TLS impersonation, or parsers'}</td>
+                  <td><code>"requires": ["httpx[socks]>=0.27"]</code> {isZh ? '或' : 'or'} <code>"curl-cffi"</code>{isZh ? '，并运行 lock 生成锁文件' : ', plus wheel lockfile'}</td>
+                </tr>
+                <tr>
+                  <td>{isZh ? '流媒体需自定义协议或由插件亲自拉流' : 'Needs plugin-managed download / DASH'}</td>
+                  <td><code>"ops"</code> {isZh ? '加' : 'add'} <code>"download"</code>{isZh ? '，返回格式标' : ', set Format'} <code>"download": "plugin"</code></td>
+                </tr>
+                <tr>
+                  <td>{isZh ? '接口参数依赖前端 JavaScript 混淆计算' : 'API signature requires running JavaScript'}</td>
+                  <td><code>"runtimes": ["python", "quickjs"]</code>{isZh ? '（通过 ' : ' (via '}<code>ctx.runtimes["quickjs"]</code>{isZh ? ' 执行）' : ' subprocess)'}</td>
+                </tr>
+                <tr>
+                  <td>{isZh ? '需读取用户本机浏览器登录态或自定义设置项' : 'Needs browser cookies or dynamic settings'}</td>
+                  <td><code>"permissions": ["browser-cookies"]</code> · <code>"settings"</code> (<code>choice</code>) · <code>"ops"</code> {isZh ? '加' : 'add'} <code>"options"</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 4-Tab Working Code Templates -->
+          <h3>{isZh ? '核心代码模板（含真实 HTTP 请求、代理与 Cookie 处理）' : 'Working starter templates (real HTTP, proxy, cookies & advanced recipes)'}</h3>
+          <div class="tab-panel" data-tab-group>
+            <div class="tab-bar">
+              <div class="tab-list" role="tablist" aria-label={isZh ? '插件实战代码模板' : 'Plugin starter templates'}>
+                <button type="button" role="tab" class="tab-btn lit-top" aria-selected="true" data-tab-btn="manifest" data-copy-src={minimalManifest}>plugin.json</button>
+                <button type="button" role="tab" class="tab-btn lit-top" aria-selected="false" data-tab-btn="main" data-copy-src={realMainPy}>main.py</button>
+                <button type="button" role="tab" class="tab-btn lit-top" aria-selected="false" data-tab-btn="recipes" data-copy-src={advancedRecipesPy}>{isZh ? '进阶：download / QuickJS / options' : 'Recipes: download / QuickJS / options'}</button>
+                <button type="button" role="tab" class="tab-btn lit-top" aria-selected="false" data-tab-btn="tests" data-copy-src={minimalTestsJson}>claims.tests.json</button>
+              </div>
+              <div class="tab-bar-actions">
+                <button
+                  type="button"
+                  class="btn-copy"
+                  data-tab-copy
+                  data-copy-text={minimalManifest}
+                  data-copy-label={uiCopy}
+                  data-copied-label={uiCopied}
+                >
+                  {uiCopy}
+                </button>
+              </div>
+            </div>
+
+            <div class="tab-pane" data-tab-pane="manifest">
+              <div class="tab-pane-note">
+                {isZh
+                  ? 'plugins/demo-video/plugin.json — 目录名须与 id 完全一致；claims 由宿主在内存中匹配，不启动 Python 进程试探。'
+                  : 'plugins/demo-video/plugin.json — directory name must match id; claims are matched in memory by the host.'}
+              </div>
+              <pre><code>{minimalManifest}</code></pre>
+            </div>
+
+            <div class="tab-pane" data-tab-pane="main" hidden>
+              <div class="tab-pane-note">
+                {isZh
+                  ? 'plugins/demo-video/main.py — 完整示范如何接管 req["proxy"]、将 req["cookies"] 转为请求头、按 HTTP 状态码抛标准错误并返回 Format.cookie。'
+                  : 'plugins/demo-video/main.py — demonstrates explicit req["proxy"], req["cookies"] matching, structured fail() errors, and Format.cookie.'}
+              </div>
+              <pre><code>{realMainPy}</code></pre>
+            </div>
+
+            <div class="tab-pane" data-tab-pane="recipes" hidden>
+              <div class="tab-pane-note">
+                {isZh
+                  ? '按需复制到 main.py 中：实现插件代下（.part 断点续传 + progress）、调用内置 QuickJS-NG 解 JS 挑战，以及动态设置项 options。'
+                  : 'Drop-in handlers for custom plugin downloads (.part resume + progress), invoking bundled QuickJS-NG, and dynamic options.'}
+              </div>
+              <pre><code>{advancedRecipesPy}</code></pre>
+            </div>
+
+            <div class="tab-pane" data-tab-pane="tests" hidden>
+              <div class="tab-pane-note">
+                {isZh
+                  ? 'plugins/demo-video/claims.tests.json — 离线测试网址认领边界（"claim" | "drm" | "none"），供 plugin-check 与仓库 CI 校验。'
+                  : 'plugins/demo-video/claims.tests.json — offline URL claim assertions verified by plugin-check and CI.'}
+              </div>
+              <pre><code>{minimalTestsJson}</code></pre>
+            </div>
+          </div>
+
+          <!-- 3-Step Zero-Rust Local Debug & Lock Loop -->
+          <h3>{isZh ? '无需 Rust：3 步在终端跑通联调并在客户端实测' : 'Zero-Rust loop: run in terminal, lock wheels, load in Solen'}</h3>
+          <div class="cmd-steps">
+            <div class="cmd-step">
+              <div class="cmd-step-head">
+                <span class="step-badge">1</span>
+                <strong>{isZh ? '下载单文件 solen_plugin.py（引导运行 + 锁依赖二合一）' : 'Download standalone solen_plugin.py (runner + wheel locker)'}</strong>
+              </div>
+              <p>
+                {isZh
+                  ? '无需克隆主仓库。客户端运行时会自动注入该模块；本地开发只需下载这一份独立 Python 文件即可在终端模拟真实宿主启动与锁包：'
+                  : 'No need to clone solen-app/solen. Solen injects this module at runtime; download this single file for local terminal testing and dependency locking:'}
+              </p>
+              <CommandBar command={`curl -fsSLO ${helperRawUrl}`} prompt="$" lang={lang} />
+            </div>
+
+            <div class="cmd-step">
+              <div class="cmd-step-head">
+                <span class="step-badge">2</span>
+                <strong>{isZh ? '在终端用 --boot 喂入 JSON 行直接调试（不依赖界面）' : 'Test directly in your terminal with --boot'}</strong>
+              </div>
+              <p>
+                {isZh
+                  ? '模拟宿主以隔离模式发送 hello 与 resolve 请求并立即查看 stdout JSON 响应（若有本地第三方依赖目录，追加第 3 个参数 ./.venv_site）：'
+                  : 'Pipe hello and resolve JSON lines into --boot and inspect the exact stdout JSON replies (pass an optional 3rd site-packages path if using PyPI deps):'}
+              </p>
+              <div class="code-block" style="margin:0;">
+                <div class="code-block-head">
+                  <span>terminal · stdin -&gt; stdout</span>
+                  <button type="button" class="btn-copy" data-copy-text={bootTestCmd} data-copy-label={uiCopy} data-copied-label={uiCopied}>{uiCopy}</button>
+                </div>
+                <pre><code>{bootTestCmd}</code></pre>
+              </div>
+            </div>
+
+            <div class="cmd-step">
+              <div class="cmd-step-head">
+                <span class="step-badge">3</span>
+                <strong>{isZh ? '按需锁 PyPI 依赖 → 客户端「手动安装 → 本地目录」实机验证' : 'Lock PyPI wheels (if used) & load locally in Solen'}</strong>
+              </div>
+              <p>
+                {isZh
+                  ? '若 requires 非空，运行下方命令锁定三平台 files.pythonhosted.org wheel（若要直接加载未打包的本地目录调试，加 --channel stable --output ./plugins/demo-video/requirements.lock.json）。随后在桌面端打开「插件 → 手动安装 → 本地目录」选中插件目录即可实测。有 Rust 环境时也可用 cargo run -p solen-plugin --bin plugin-check -- <目录> 预检，否则提 PR 后由 GitHub Actions 自动沙盒校验。'
+                  : 'If requires is non-empty, generate cross-platform wheel locks below (add --channel stable --output ./plugins/demo-video/requirements.lock.json when testing an unpacked folder in Solen). Then open Plugins → Manual Install → Local Folder in Solen to test live.'}
+              </p>
+              <CommandBar command="python3 solen_plugin.py lock ./plugins/demo-video && python3 solen_plugin.py verify-lock ./plugins/demo-video --channel stable" prompt="$" lang={lang} />
+            </div>
+          </div>
+
+          <div class="callout warn" style="margin-top:22px;">
+            <strong>{isZh ? '写代码前必避的 5 条沙盒与协议红线' : '5 hard sandbox & protocol rules to avoid crashes'}</strong>
+            {isZh
+              ? '1. 代理环境变量已被宿主清空，所有网络请求必须显式读取 req["proxy"]；2. 沙盒下插件包目录与 site-packages 均为只读，临时文件只能写 ctx.cache_dir，持久文件写 ctx.data_dir，下载写 req["dir"]；3. Format.headers 中的 Cookie 键会被宿主忽略，Cookie 必须写入专用 Format.cookie 字段；4. 插件包严禁夹带任何可执行二进制文件；5. claim 操作严禁发起网络请求，且 @plugin.on_hello 自检失败须调用 fail() 而非返回错误字符串。'
+              : '1. *_PROXY env vars are cleared—always pass req["proxy"] explicitly; 2. Plugin code & site-packages are read-only in sandbox—write only to ctx.data_dir, ctx.cache_dir, or req["dir"]; 3. Cookie inside Format.headers is stripped—use Format.cookie; 4. Never bundle executable binaries; 5. Never make network calls in claim, and call fail() in on_hello on startup errors rather than returning a string.'}
+          </div>
+        </section>
+
+        <!-- 2. SDK Reference, Protocol v1 & Sandbox -->
+        <section class="doc-section" id="protocol">
+          <h2>{isZh ? 'solen_plugin SDK、协议第 1 版与沙盒' : 'solen_plugin SDK, Protocol v1 & OS sandboxing'}</h2>
+          <p>
+            {isZh
+              ? '客户端运行时自动向 sys.path 注入 solen_plugin（封装了 stdout 重定向到 stderr、stdin EOF 强制退出线程与异常兜底），公开接口一览：'
+              : 'Solen injects solen_plugin onto sys.path at runtime (handling stdout redirection, stdin EOF abort guard, and exception serialization). Complete public API:'}
+          </p>
+
+          <div class="data-table-wrap" style="margin-bottom:24px;">
+            <table class="spec-table">
+              <thead>
+                <tr>
+                  <th>{isZh ? '接口' : 'API'}</th>
+                  <th>{isZh ? '精确签名与行为' : 'Exact signature & behavior'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Plugin.from_manifest(path)</code></td>
+                  <td>{isZh ? '从 plugin.json 读取 id 与 version 创建服务实例（推荐，自动适配 follow 打包重写的版本号）。' : 'Reads id and version from plugin.json (recommended; adapts automatically to follow builds).'}</td>
+                </tr>
+                <tr>
+                  <td><code>@plugin.on_hello</code></td>
+                  <td><code>def check(ctx: Context) -&gt; str | None</code>：{isZh ? '返回 None 或上游包版本 package_version；自检不通过须调用 fail("other", "...")。' : 'Returns None or upstream package_version; call fail("other", "...") on startup failure.'}</td>
+                </tr>
+                <tr>
+                  <td><code>@plugin.on(op)</code></td>
+                  <td><code>def handler(ctx: Context, req: Mapping[str, object]) -&gt; Mapping[str, object]</code>：{isZh ? '注册 resolve / download / claim / options / key / segment / search。' : 'Registers a handler for resolve, download, claim, options, key, segment, or search.'}</td>
+                </tr>
+                <tr>
+                  <td><code>Context</code></td>
+                  <td>{isZh ? '只读字段：ctx.req_id、ctx.runtimes、ctx.data_dir、ctx.cache_dir、ctx.settings；方法：ctx.stage(name)、ctx.progress(done, total)。' : 'Attributes: req_id, runtimes, data_dir, cache_dir, settings; methods: stage(name), progress(done, total).'}</td>
+                </tr>
+                <tr>
+                  <td><code>fail(kind, message, *, reason=None)</code></td>
+                  <td>{isZh ? '抛出 PluginError 并自动序列化为协议错误帧（cookies 错误可附 reason）。' : 'Raises PluginError serialized into the wire error envelope (cookies accepts optional reason).'}</td>
+                </tr>
+                <tr>
+                  <td><code>as_mapping</code> · <code>as_list</code> · <code>clean_str</code></td>
+                  <td>{isZh ? '安全收窄 JSON 字典/列表类型，以及清理孤立 UTF-16 代理项字符确保严格合法 JSON。' : 'Safe JSON dict/list narrowing helpers and UTF-16 surrogate sanitizer for strict JSON.'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <SandboxDiagram lang={lang} />
+
+          <h3>{isZh ? '协议第 1 版 7 类操作（交互查看）' : 'Protocol v1 operations (interactive inspector)'}</h3>
+          <div class="op-explorer" data-op-explorer>
+            <div class="op-nav" role="tablist" aria-label={isZh ? '选择协议操作' : 'Select protocol operation'}>
+              {opSpecs.map((op, idx) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class="op-nav-btn lit-left"
+                  aria-selected={idx === 0 ? 'true' : 'false'}
+                  data-op-btn={op.id}
+                >
+                  <strong>{op.name}</strong>
+                  <small>{op.short}</small>
+                </button>
+              ))}
+            </div>
+
+            <div class="op-stage">
+              {opSpecs.map((op, idx) => (
+                <div class="op-pane" data-op-pane={op.id} hidden={idx !== 0}>
+                  <div class="op-pane-head">
+                    <h3><code>{op.name}</code></h3>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <span class="op-tag">{op.tag}</span>
+                      <button
+                        type="button"
+                        class="btn-copy"
+                        data-copy-text={op.code}
+                        data-copy-label={uiCopy}
+                        data-copied-label={uiCopied}
+                      >
+                        {uiCopy}
+                      </button>
+                    </div>
+                  </div>
+                  <p class="op-pane-desc">{op.desc}</p>
+                  <pre><code>{op.code}</code></pre>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <!-- Progressive Disclosure Reference Tables -->
+          <h3>{isZh ? '完整字段与错误码字典（按需展开）' : 'Complete schema & error lookup (expand as needed)'}</h3>
+          <div class="fold-stack">
+            <details class="spec-fold">
+              <summary>
+                <span>{isZh ? 'plugin.json 全部 16 个字段与 5 种 settings 类型' : 'All 16 plugin.json fields & 5 setting types'}</span>
+                <span class="spec-fold-meta">16 fields · 5 types</span>
+              </summary>
+              <div class="spec-fold-body">
+                <p>
+                  {isZh
+                    ? '必填字段为 protocol (1)、id ([a-z0-9_-])、name、version、entry (.py) 与 ops；其余按需声明：'
+                    : 'Required keys are protocol (1), id ([a-z0-9_-]), name, version, entry (.py), and ops:'}
+                </p>
+                <div class="data-table-wrap">
+                  <table class="spec-table">
+                    <thead>
+                      <tr>
+                        <th>{isZh ? '字段' : 'Field'}</th>
+                        <th>{isZh ? '说明与约束' : 'Constraints & behavior'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>protocol</code> · <code>id</code> · <code>name</code> · <code>version</code></td>
+                        <td>{isZh ? '必填。protocol 固定 1；id 须与仓库目录 plugins/<id>/ 一致；修改代码时须递增 version。' : 'Required. protocol is 1; id must match plugins/<id>/; increment version on manual updates.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>entry</code> · <code>ops</code> · <code>runtimes</code></td>
+                        <td>{isZh ? 'entry 须为包内 .py 相对路径；ops 非空不重复；runtimes 默认 ["python"]，需解 JS 挑战可加 "quickjs"。' : 'entry is a relative .py path; ops non-empty unique; runtimes defaults to ["python"] (add "quickjs" if needed).'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>permissions</code></td>
+                        <td>{isZh ? '可选 "browser-cookies"（读浏览器 Cookie，不启用文件沙盒且须用户确认）与 "any-host"（允许 any_host 认领规则）。' : 'Optional "browser-cookies" (disables FS sandbox, prompts approval) and "any-host".'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>requires</code> · <code>channels</code></td>
+                        <td>{isZh ? 'PEP 508 PyPI 依赖数组与发布渠道映射（如 stable / nightly）；有 requires 时须附跨平台 wheel 锁文件。' : 'PEP 508 dependency array and channel map (e.g. stable/nightly); requires locked wheels when non-empty.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>claims</code> · <code>build</code> · <code>follow</code></td>
+                        <td>{isZh ? 'claims 可内联或指向包内 JSON（如 "claims.json"）；build 为 CI 打包前构建脚本；follow 声明跟踪的上游 PyPI 包名。' : 'Inline claim array or path string; build script for isolated CI staging; follow tracks an upstream PyPI package.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>settings</code> (5 {isZh ? '种类型' : 'types'})</td>
+                        <td>{isZh ? 'string（文本）、secret（受限存储且界面不回显明文）、bool（开关）、enum（静态单选）、choice（须声明 ops: "options" 动态查询）。' : 'string, secret (restricted storage, never echoed), bool, enum (static options), choice (live query via options op).'}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+
+            <details class="spec-fold">
+              <summary>
+                <span>{isZh ? 'Format 媒体字段与声明式 claims 匹配规则' : 'Format fields & declarative claims rules'}</span>
+                <span class="spec-fold-meta">resolve.media.formats · claims</span>
+              </summary>
+              <div class="spec-fold-body">
+                <p>
+                  {isZh
+                    ? 'claims 区分精确主机（"example.com"）与严格子域（"*.example.com"）；pattern 使用 fancy-regex（需锚定开头请写 ^）；"refuse": "drm" 提前拒绝 DRM；"ask": true 触发离线 claim 确认。'
+                    : 'claims distinguish exact apex hosts ("example.com") from strict subdomains ("*.example.com"); pattern uses fancy-regex; "refuse": "drm" rejects early; "ask": true invokes offline claim.'}
+                </p>
+                <div class="data-table-wrap">
+                  <table class="spec-table">
+                    <thead>
+                      <tr>
+                        <th>{isZh ? 'Format 字段' : 'Format field'}</th>
+                        <th>{isZh ? '作用' : 'Purpose'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>id</code> · <code>url</code> · <code>protocol</code></td>
+                        <td>{isZh ? '必填。"http" 与 "hls" 且 download 为 "auto" 时由宿主 Rust 引擎并发下载。' : 'Required. "http" and "hls" with download: "auto" run on Solen’s native Rust engine.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>ext</code> · <code>video</code> · <code>audio</code></td>
+                        <td>{isZh ? '容器扩展名与编码；纯视频或纯音频轨须显式写 "none" 以便宿主配对混流。' : 'Container extension and codecs; set "none" explicitly for video-only or audio-only tracks.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>width</code> · <code>height</code> · <code>fps</code> · <code>bitrate</code> · <code>size</code></td>
+                        <td>{isZh ? '分辨率、帧率、码率（kbit/s）与字节体积 {"bytes", "exact"}，驱动同心环选档展示。' : 'Dimensions, fps, bitrate (kbit/s), and {"bytes", "exact"} shown in the quality picker.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>headers</code> · <code>cookie</code> · <code>chunk_size</code></td>
+                        <td>{isZh ? '单流附加请求头（Cookie 写入专用 cookie 字段）及限速 CDN 的分段字节上限。' : 'Per-format headers (use dedicated cookie field) and optional max HTTP range chunk_size.'}</td>
+                      </tr>
+                      <tr>
+                        <td><code>download</code> · <code>hooks</code> · <code>key_query</code> · <code>segment_query</code></td>
+                        <td>{isZh ? '标 "plugin" 交回插件代下；hooks 注册 HLS "key"/"segment" 回调或追加查询参数。' : 'Set "plugin" for custom downloads; hooks register HLS key/segment callbacks or query params.'}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+
+            <details class="spec-fold">
+              <summary>
+                <span>{isZh ? '全部 15 种标准错误码（error.kind）与宿主界面响应' : 'All 15 standard error.kind codes & host behavior'}</span>
+                <span class="spec-fold-meta">15 error kinds</span>
+              </summary>
+              <div class="spec-fold-body">
+                <p>
+                  {isZh
+                    ? '调用 fail(kind, message, reason=...) 抛出以下标准错误码，宿主将自动匹配网页兜底、登录引导或排障提示：'
+                    : 'Call fail(kind, message, reason=...) so the host triggers webview fallback, login prompts, or recovery guidance:'}
+                </p>
+                <div class="data-table-wrap">
+                  <table class="spec-table">
+                    <thead>
+                      <tr>
+                        <th><code>error.kind</code></th>
+                        <th>{isZh ? '含义与宿主处理' : 'Meaning & host handling'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><code>unsupported</code></td><td>{isZh ? '不支持该网址；准备阶段自动转入内置网页嗅探兜底。' : 'Unsupported URL; falls back automatically to built-in webpage capture.'}</td></tr>
+                      <tr><td><code>login</code></td><td>{isZh ? '需登录、会员或人机验证；舞台提供「到网页里登录」引导。' : 'Requires login or CAPTCHA; stage offers "Sign in on webpage".'}</td></tr>
+                      <tr><td><code>cookies</code></td><td>{isZh ? '读取浏览器 Cookie 失败，可附 reason：missing / denied / encrypted / locked / keychain / keyring / other。' : 'Browser cookie read failure with optional reason: missing, denied, encrypted, locked, keychain, keyring, other.'}</td></tr>
+                      <tr><td><code>geo</code> / <code>blocked</code> / <code>rate_limited</code></td><td>{isZh ? '地区限制 / 出口 IP 风控（403/412）/ 频率限制（429）。' : 'Geo restriction / IP block (403/412) / rate limit (429).'}</td></tr>
+                      <tr><td><code>unavailable</code> / <code>drm</code></td><td>{isZh ? '资源已删、私密或未开播 / 受 DRM 加密保护（直接拒绝）。' : 'Deleted, private, or not live / DRM-protected (explicit refusal).'}</td></tr>
+                      <tr><td><code>network</code> / <code>reset</code> / <code>unreachable</code> / <code>proxy</code></td><td>{isZh ? '一般网络超时 / 连接重置 / 建连超时 / 代理不可达或 407（结合代理状态给排障提示）。' : 'General network error / connection reset / timeout / proxy failure or 407.'}</td></tr>
+                      <tr><td><code>changed</code> / <code>disk</code> / <code>other</code></td><td>{isZh ? 'download 时目标格式消失 / 本地写入失败 / 未预期错误（通常需更新插件）。' : 'Target format missing on download / local disk failure / unexpected error.'}</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- 3. Publishing: Official PR & Self-Hosted Third-Party Repo -->
+        <section class="doc-section" id="publish">
+          <h2>{isZh ? '提交 PR 与自建第三方仓库' : 'Submit a PR or host your own repository'}</h2>
+          <p>
+            {isZh
+              ? '官方默认仓库 solen-app/plugins 收录公开合规的插件；独立维护的插件可直接托管在自有公开 GitHub 仓库中，两者共用同一套目录结构与可复用 CI 工作流。'
+              : 'The default solen-app/plugins repository hosts publicly compliant plugins; independently maintained plugins can live in any public GitHub repository using the exact same layout and reusable CI workflows.'}
+          </p>
+
+          <div class="publish-split">
+            <div class="publish-card">
+              <h3>{isZh ? '提交至官方仓库（solen-app/plugins）' : 'Submit to solen-app/plugins'}</h3>
+              <ol>
+                <li>
+                  {isZh ? 'Fork ' : 'Fork '}
+                  <a class="text-link mono" href={RELEASE.pluginsRepoUrl} target="_blank" rel="noopener">solen-app/plugins</a>
+                  {isZh ? '，按 plugins/<id>/ 放入 plugin.json、main.py、README.md 及可选的 claims.tests.json 与 locks/<channel>.json（修改已有插件须递增 version）。' : ' and add plugins/<id>/{plugin.json,main.py,README.md} plus optional claims.tests.json and locks/<channel>.json (increment version on updates).'}
+                </li>
+                <li>
+                  {isZh
+                    ? '发起 PR 后，verify.yml 自动核对 PyPI SHA-256，并在 macOS Seatbelt 与 Linux Landlock 沙盒中运行 plugin-check 与确定性双打包校验。'
+                    : 'Open a PR: verify.yml automatically checks PyPI SHA-256 locks, runs plugin-check inside macOS Seatbelt and Linux Landlock sandboxes, and verifies deterministic builds.'}
+                </li>
+                <li>
+                  {isZh
+                    ? '合并入 main 后，publish.yml 自动上传 Release 包并更新 index.json，客户端刷新即可安装；声明 follow 的插件每 6 小时自动跟进上游发版。'
+                    : 'Once merged into main, publish.yml uploads channel .zips and refreshes index.json; plugins declaring follow auto-update every 6 hours.'}
+                </li>
+              </ol>
+            </div>
+
+            <div class="publish-card">
+              <h3>{isZh ? '自建第三方 GitHub 插件仓库' : 'Host a third-party GitHub repository'}</h3>
+              <ol>
+                <li>
+                  {isZh
+                    ? '新建任意公开 GitHub 仓库 <owner>/<repo>，按相同的 plugins/<id>/ 目录结构放入插件文件。'
+                    : 'Create any public GitHub repository <owner>/<repo> with the same plugins/<id>/ folder structure.'}
+                </li>
+                <li>
+                  {isZh
+                    ? '在仓库 .github/workflows/ 中放入下方三份可复用工作流配置（无需配置任何外部密钥，仅使用默认 GITHUB_TOKEN）。'
+                    : 'Add the reusable GitHub Actions workflows below under .github/workflows/ (no custom Secrets required).'}
+                </li>
+                <li>
+                  {isZh
+                    ? '推送 main 自动生成 index Release 索引；用户在 Solen「插件 → 插件仓库」中填入 <owner>/<repo> 即可一键订阅与自动更新。'
+                    : 'Push to main to publish your index Release; users enter <owner>/<repo> in Solen under Plugins → Plugin Repositories to subscribe.'}
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-tab-group>
+            <div class="tab-bar">
+              <div class="tab-list" role="tablist" aria-label={isZh ? '自建仓库可复用工作流' : 'Reusable CI workflows'}>
+                {ciTabs.map((t, idx) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    class="tab-btn lit-top"
+                    aria-selected={idx === 0 ? 'true' : 'false'}
+                    data-tab-btn={t.id}
+                    data-copy-src={t.code}
+                  >
+                    {t.file.replace('.github/workflows/', '')}
+                  </button>
+                ))}
+              </div>
+              <div class="tab-bar-actions">
+                <button
+                  type="button"
+                  class="btn-copy"
+                  data-tab-copy
+                  data-copy-text={ciTabs[0].code}
+                  data-copy-label={uiCopy}
+                  data-copied-label={uiCopied}
+                >
+                  {uiCopy}
+                </button>
+              </div>
+            </div>
+
+            {ciTabs.map((t, idx) => (
+              <div class="tab-pane" data-tab-pane={t.id} hidden={idx !== 0}>
+                <div class="tab-pane-note">
+                  <code>{t.file}</code> — {t.note}
+                </div>
+                <pre><code>{t.code}</code></pre>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- 4. End-User In-App Installation & Management -->
+        <section class="doc-section" id="manage">
+          <h2>{isZh ? '客户端安装与管理' : 'Install & manage plugins in-app'}</h2>
+          <p>
+            {isZh
+              ? '点击客户端顶栏右上角「积木」图标打开插件管理页。应用内置 CPython 3.13 与 QuickJS-NG，终端用户无需在系统里安装 Python 或 pip。'
+              : 'Click the blocks icon in the top-right title bar to open Plugins. Solen bundles CPython 3.13 and QuickJS-NG—end users never need Python installed.'}
+          </p>
+
+          <figure class="doc-figure">
+            <img
+              src="/screenshots/plugins.jpg"
+              alt={isZh ? 'Solen 插件管理页实机截图：搜索栏、插件仓库与手动安装入口、右侧详情面板' : 'Solen Plugins view showing URL search, Plugin Repositories, Manual Install, and detail pane'}
+              width="1920"
+              height="1197"
+              loading="lazy"
+            />
+            <div class="figure-legend">
+              <div class="legend-item">
+                <strong>{isZh ? '按名称或直接粘贴网址查找' : 'Search by name or paste a URL'}</strong>
+                {isZh
+                  ? '将视频网页地址直接粘贴进搜索框，即可筛出支持该域名的插件。'
+                  : 'Paste any webpage URL directly into the search bar to filter plugins claiming that host.'}
+              </div>
+              <div class="legend-item">
+                <strong>{isZh ? '「插件仓库」：订阅第三方 GitHub 源' : '"Plugin Repositories": add 3rd-party repos'}</strong>
+                {isZh
+                  ? '默认已启用 solen-app/plugins；输入任意公开 GitHub 仓库 <owner>/<repo> 即可添加订阅。'
+                  : 'Enter any public GitHub <owner>/<repo> publishing an index Release to browse and auto-update.'}
+              </div>
+              <div class="legend-item">
+                <strong>{isZh ? '「手动安装」：本地目录或 GitHub 标签' : '"Manual Install": local folder or tag'}</strong>
+                {isZh
+                  ? '支持选取本机含 plugin.json 的目录（便于开发调试），或指定 GitHub 仓库与 Tag 安装。'
+                  : 'Load a local directory containing plugin.json while developing, or install by GitHub repo and Tag.'}
+              </div>
+              <div class="legend-item">
+                <strong>{isZh ? '透明详情、渠道切换与一键回退' : 'Permissions, channels & rollback'}</strong>
+                {isZh
+                  ? '安装前明示沙盒状态、权限与依赖体积；支持切换 stable / nightly 渠道及「换回上一版」。'
+                  : 'Inspect sandbox mode, permissions, and wheel sizes before installing; switch channels or roll back anytime.'}
+              </div>
+            </div>
+          </figure>
+
+          <div class="callout">
+            <strong>{isZh ? '浏览器登录 Cookie 授权与重合域名归属' : 'Browser cookies & overlapping host ownership'}</strong>
+            {isZh
+              ? '若为 yt-dlp 等插件启用读取本机浏览器登录信息，需在安装时确认 browser-cookies 权限并在插件详情设置中指定浏览器；macOS 首次启用需前往「系统设置 → 隐私与安全性 → 完全磁盘访问权限」勾选 Solen。当多个已启用插件同时声明同一域名时，客户端会提示明确指定该域名的归属插件。'
+              : 'Enabling browser-cookie reading requires approving browser-cookies on install and picking a browser profile in plugin settings (on macOS, enable Solen under Full Disk Access). If multiple enabled plugins claim the same host, Solen asks you to assign ownership explicitly.'}
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Copy full plain-text spec (/plugins-spec.txt) for AI assistants
+  const copySpecBtn = document.getElementById('copy-ai-spec') as HTMLButtonElement | null;
+  if (copySpecBtn) {
+    copySpecBtn.addEventListener('click', async () => {
+      const url = copySpecBtn.dataset.specUrl || '/plugins-spec.txt';
+      const idle = copySpecBtn.dataset.idleLabel || copySpecBtn.textContent || 'Copy';
+      const done = copySpecBtn.dataset.doneLabel || 'Copied';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('fetch failed');
+        const text = await res.text();
+        await navigator.clipboard.writeText(text);
+        copySpecBtn.textContent = done;
+        setTimeout(() => { copySpecBtn.textContent = idle; }, 2200);
+      } catch {
+        window.open(url, '_blank', 'noopener');
+      }
+    });
+  }
+
+  // Generic tabbed code panels (starter templates + CI workflows)
+  document.querySelectorAll<HTMLElement>('[data-tab-group]').forEach((group) => {
+    const btns = Array.from(group.querySelectorAll<HTMLButtonElement>('[data-tab-btn]'));
+    const panes = Array.from(group.querySelectorAll<HTMLElement>('[data-tab-pane]'));
+    const copyBtn = group.querySelector<HTMLButtonElement>('[data-tab-copy]');
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.tabBtn;
+        btns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        panes.forEach((p) => { p.hidden = p.dataset.tabPane !== key; });
+        if (copyBtn && btn.dataset.copySrc) {
+          copyBtn.dataset.copyText = btn.dataset.copySrc;
+        }
+      });
+    });
+  });
+
+  // Interactive Protocol Operation Explorer
+  document.querySelectorAll<HTMLElement>('[data-op-explorer]').forEach((root) => {
+    const btns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-op-btn]'));
+    const panes = Array.from(root.querySelectorAll<HTMLElement>('[data-op-pane]'));
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.opBtn;
+        btns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        panes.forEach((p) => { p.hidden = p.dataset.opPane !== id; });
+      });
+    });
+  });
+</script>

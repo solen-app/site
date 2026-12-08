@@ -1,0 +1,32 @@
+---
+interface Props {
+  size?: number;
+}
+const { size = 24 } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 7);
+---
+<svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true">
+  <defs>
+    <linearGradient id={`bg-${uid}`} x1="0.82" y1="0.06" x2="0.18" y2="0.96">
+      <stop offset="0%" stop-color="#111B2E"/>
+      <stop offset="48%" stop-color="#070B13"/>
+      <stop offset="100%" stop-color="#030509"/>
+    </linearGradient>
+    <linearGradient id={`arc-${uid}`} x1="0.12" y1="0.82" x2="0.86" y2="0.22">
+      <stop offset="0%" stop-color="#3A60FF" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#3A60FF"/>
+      <stop offset="76%" stop-color="#5BE7F5"/>
+      <stop offset="100%" stop-color="#E4F9FF"/>
+    </linearGradient>
+    <clipPath id={`sq-${uid}`}>
+      <rect x="100" y="100" width="824" height="824" rx="186"/>
+    </clipPath>
+  </defs>
+  <g clip-path={`url(#sq-${uid})`}>
+    <rect x="100" y="100" width="824" height="824" fill={`url(#bg-${uid})`}/>
+    <circle cx="512" cy="512" r="246" fill="none" stroke="#EEF1F6" stroke-opacity="0.14" stroke-width="18"/>
+    <path d="M 389 725 A 246 246 0 1 1 743 428" fill="none" stroke={`url(#arc-${uid})`} stroke-width="58" stroke-linecap="round"/>
+    <circle cx="512" cy="512" r="220" fill="#020306"/>
+    <circle cx="737" cy="430" r="34" fill="#FFFFFF"/>
+  </g>
+</svg>

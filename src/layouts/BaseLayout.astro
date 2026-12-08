@@ -1,0 +1,282 @@
+---
+import '../styles/global.css';
+import BrandMark from '../components/BrandMark.astro';
+import { NAV_ITEMS, RELEASE, UI_STRINGS, routePath, type Lang, type PageKey } from '../data/site';
+
+interface Props {
+  lang: Lang;
+  page: PageKey;
+  title: string;
+  description: string;
+}
+
+const { lang, page, title, description } = Astro.props;
+const nav = NAV_ITEMS[lang];
+const ui = UI_STRINGS[lang];
+const enPath = routePath('en', page);
+const zhPath = routePath('zh', page);
+const canonical = new URL(lang === 'en' ? enPath : zhPath, 'https://solenapp.org').toString();
+const altEn = new URL(enPath, 'https://solenapp.org').toString();
+const altZh = new URL(zhPath, 'https://solenapp.org').toString();
+---
+<!doctype html>
+<html lang={lang === 'zh' ? 'zh-CN' : 'en'} data-theme="eclipse" data-page={page}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <link rel="alternate" hreflang="en" href={altEn} />
+  <link rel="alternate" hreflang="zh-Hans" href={altZh} />
+  <link rel="alternate" hreflang="x-default" href={altEn} />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content="https://solenapp.org/screenshots/downloading.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script is:inline define:vars={{ page, lang }}>
+    (() => {
+      try {
+        const qs = new URLSearchParams(location.search);
+        const qTheme = qs.get('theme');
+        const savedTheme = localStorage.getItem('solen-theme');
+        const theme = qTheme === 'blood' || qTheme === 'eclipse'
+          ? qTheme
+          : (savedTheme === 'blood' ? 'blood' : 'eclipse');
+        document.documentElement.setAttribute('data-theme', theme);
+
+        // First-visit language detection only on root '/' when no explicit preference exists
+        if (page === 'home' && lang === 'en' && !qs.has('lang')) {
+          const savedLang = localStorage.getItem('solen-lang');
+          if (!savedLang && navigator.language && navigator.language.toLowerCase().startsWith('zh')) {
+            location.replace('/zh' + location.hash);
+          }
+        }
+      } catch {}
+    })();
+  </script>
+</head>
+<body>
+  <canvas id="corona-bg" data-preset={page} aria-hidden="true"></canvas>
+
+  <div class="site-shell">
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <div class="mast-left">
+          <a class="brand" href={routePath(lang, 'home')}>
+            <BrandMark size={26} />
+            <span>Solen</span>
+            <span class="brand-ver">{RELEASE.tag}</span>
+          </a>
+
+          <nav class="mast-nav" aria-label={lang === 'zh' ? '主导航' : 'Primary'}>
+            {nav.map((item) => (
+              <a href={item.href} aria-current={item.key === page ? 'page' : undefined}>
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <div class="mast-right">
+          <div class="seg" role="group" aria-label={lang === 'zh' ? '外观主题' : 'Appearance'}>
+            <button type="button" data-theme-btn="eclipse" aria-pressed="true">{ui.eclipse}</button>
+            <button type="button" data-theme-btn="blood" aria-pressed="false">{ui.bloodMoon}</button>
+          </div>
+
+          <div class="seg" role="group" aria-label={lang === 'zh' ? '语言切换' : 'Language'}>
+            <a href={enPath} data-lang-link="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+            <a href={zhPath} data-lang-link="zh" aria-current={lang === 'zh' ? 'true' : undefined}>中文</a>
+          </div>
+
+          <button
+            type="button"
+            class="menu-toggle"
+            id="menu-toggle"
+            aria-expanded="false"
+            aria-controls="mobile-drawer"
+            data-open-label={ui.menu}
+            data-close-label={ui.close}
+          >
+            {ui.menu}
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-drawer" id="mobile-drawer">
+        <nav aria-label={lang === 'zh' ? '移动导航' : 'Mobile navigation'}>
+          {nav.map((item) => (
+            <a href={item.href} aria-current={item.key === page ? 'page' : undefined}>
+              <span>{item.label}</span>
+            </a>
+          ))}
+        </nav>
+        <div class="mobile-drawer-controls">
+          <div class="seg" role="group" aria-label={lang === 'zh' ? '外观主题' : 'Appearance'}>
+            <button type="button" data-theme-btn="eclipse" aria-pressed="true">{ui.eclipse}</button>
+            <button type="button" data-theme-btn="blood" aria-pressed="false">{ui.bloodMoon}</button>
+          </div>
+          <div class="seg" role="group" aria-label={lang === 'zh' ? '语言切换' : 'Language'}>
+            <a href={enPath} data-lang-link="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+            <a href={zhPath} data-lang-link="zh" aria-current={lang === 'zh' ? 'true' : undefined}>中文</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="foot-grid">
+          <div>
+            <a class="brand" href={routePath(lang, 'home')}>
+              <BrandMark size={24} />
+              <span>Solen</span>
+              <span class="brand-ver">{RELEASE.tag}</span>
+            </a>
+            <p class="foot-brand-desc">{ui.footerTagline}</p>
+          </div>
+
+          <div class="foot-col">
+            <h4>{ui.colProduct}</h4>
+            <ul>
+              <li><a href={routePath(lang, 'home')}>{nav[0].label}</a></li>
+              <li><a href={routePath(lang, 'download')}>{nav[1].label}</a></li>
+              <li><a href={routePath(lang, 'guide')}>{nav[2].label}</a></li>
+            </ul>
+          </div>
+
+          <div class="foot-col">
+            <h4>{ui.colSource}</h4>
+            <ul>
+              <li><a href={RELEASE.repoUrl} target="_blank" rel="noopener">solen-app/solen</a></li>
+              <li><a href={RELEASE.pluginsRepoUrl} target="_blank" rel="noopener">solen-app/plugins</a></li>
+              <li><a href={RELEASE.releasesUrl} target="_blank" rel="noopener">Releases ({RELEASE.tag})</a></li>
+              <li><a href={RELEASE.hsM3u8Url} target="_blank" rel="noopener">hs-m3u8</a></li>
+            </ul>
+          </div>
+
+          <div class="foot-col">
+            <h4>{ui.colTrust}</h4>
+            <ul>
+              <li><a href={routePath(lang, 'plugins')}>{nav[3].label}</a></li>
+              <li><a href={routePath(lang, 'privacy')}>{nav[4].label}</a></li>
+              <li><a href={RELEASE.releasesUrl} target="_blank" rel="noopener">SHA256SUMS + .minisig</a></li>
+              <li><a href={`${RELEASE.repoUrl}/blob/main/LICENSE`} target="_blank" rel="noopener">MIT License</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="foot-bottom">
+          <div>{ui.licenseNote}</div>
+          <div>{ui.zeroTelemetry}</div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    import { initCorona, type PagePreset } from '../scripts/corona';
+
+    const canvas = document.getElementById('corona-bg') as HTMLCanvasElement | null;
+    if (canvas && canvas.dataset.preset !== 'home') {
+      const preset = (canvas.dataset.preset || 'download') as PagePreset;
+      initCorona(canvas, preset);
+    }
+
+    function syncThemeButtons() {
+      const current = document.documentElement.getAttribute('data-theme') === 'blood' ? 'blood' : 'eclipse';
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.themeBtn === current));
+      });
+    }
+
+    function setTheme(next: 'eclipse' | 'blood') {
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('solen-theme', next); } catch {}
+      syncThemeButtons();
+      window.dispatchEvent(new CustomEvent('solen:theme', { detail: { theme: next } }));
+    }
+
+    syncThemeButtons();
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-btn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.themeBtn === 'blood' ? 'blood' : 'eclipse';
+        setTheme(next);
+      });
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('[data-lang-link]').forEach((a) => {
+      a.addEventListener('click', () => {
+        try {
+          if (a.dataset.langLink) localStorage.setItem('solen-lang', a.dataset.langLink);
+        } catch {}
+      });
+    });
+
+    // Global copy-to-clipboard for all CommandBar and data-copy buttons
+    document.addEventListener('click', async (ev) => {
+      const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-copy-text]');
+      if (!btn) return;
+      const text = btn.dataset.copyText || '';
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); } catch {}
+      const prev = btn.dataset.copyLabel || btn.textContent || 'Copy';
+      btn.textContent = btn.dataset.copiedLabel || 'Copied';
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    });
+
+    // Mobile drawer toggle
+    const toggle = document.getElementById('menu-toggle') as HTMLButtonElement | null;
+    const drawer = document.getElementById('mobile-drawer');
+    if (toggle && drawer) {
+      toggle.addEventListener('click', () => {
+        const open = drawer.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open
+          ? (toggle.dataset.closeLabel || 'Close')
+          : (toggle.dataset.openLabel || 'Menu');
+      });
+    }
+
+    // Active TOC highlight on documentation subpages
+    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.doc-toc a[href^="#"]'));
+    const sections = tocLinks
+      .map((a) => document.getElementById(a.getAttribute('href')?.slice(1) || ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+    if (tocLinks.length > 0 && sections.length > 0) {
+      const setActive = (id: string) => {
+        tocLinks.forEach((a) => {
+          const on = a.getAttribute('href') === `#${id}`;
+          a.classList.toggle('lit-left', on);
+          a.classList.toggle('is-active', on);
+        });
+      };
+      setActive(sections[0].id);
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              setActive((entry.target as HTMLElement).id);
+              break;
+            }
+          }
+        },
+        { rootMargin: '-18% 0px -68% 0px' }
+      );
+      sections.forEach((s) => io.observe(s));
+    }
+  </script>
+</body>
+</html>

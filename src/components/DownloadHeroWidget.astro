@@ -1,0 +1,204 @@
+---
+import { RELEASE, UI_STRINGS, routePath, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = UI_STRINGS[lang];
+const isZh = lang === 'zh';
+
+const items = [
+  {
+    id: 'mac',
+    tab: 'macOS',
+    label: isZh ? '下载 macOS 版' : 'Download for macOS',
+    ext: RELEASE.platforms.mac.ext,
+    url: RELEASE.platforms.mac.url,
+    cmd: RELEASE.platforms.mac.cmd,
+    prompt: '$',
+    meta: isZh
+      ? 'Apple 芯片 (macOS 11+) · 已由 Apple Developer ID 签名与公证'
+      : 'Apple Silicon (macOS 11+) · Signed & notarized with Apple Developer ID',
+  },
+  {
+    id: 'win',
+    tab: 'Windows',
+    label: isZh ? '下载 Windows 版' : 'Download for Windows',
+    ext: RELEASE.platforms.win.ext,
+    url: RELEASE.platforms.win.url,
+    cmd: RELEASE.platforms.win.cmd,
+    prompt: '>',
+    meta: isZh
+      ? 'Windows 10/11 x64 · 无需管理员权限 · 数据随程序旁 data/ 便携存放'
+      : 'Windows 10/11 x64 · Per-user install · Portable adjacent data/ folder',
+  },
+  {
+    id: 'linux',
+    tab: 'Linux',
+    label: isZh ? '下载 Linux 版' : 'Download for Linux',
+    ext: RELEASE.platforms.linux.ext,
+    url: RELEASE.platforms.linux.url,
+    cmd: RELEASE.platforms.linux.cmd,
+    prompt: '$',
+    meta: isZh
+      ? 'Ubuntu 24.04 amd64 · WebKitGTK 4.1 + GTK 3 · 默认开启 Landlock 沙盒'
+      : 'Ubuntu 24.04 amd64 · WebKitGTK 4.1 + GTK 3 · Landlock sandbox on by default',
+  },
+];
+---
+<div class="dl-stack" data-dl-widget>
+  {items.map((it, idx) => (
+    <div class="dl-pane" data-os-pane={it.id} hidden={idx !== 0}>
+      <div class="dl-cta-row">
+        <a class="btn-primary dl-main-btn" href={it.url}>
+          <span>{it.label}</span>
+          <span class="mono dl-ext">{it.ext}</span>
+        </a>
+
+        <div class="seg dl-os-seg" role="tablist" aria-label={isZh ? '切换平台' : 'Switch OS'}>
+          {items.map((tab) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab.id === it.id ? 'true' : 'false'}
+              aria-pressed={tab.id === it.id ? 'true' : 'false'}
+              data-os-tab={tab.id}
+            >
+              {tab.tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="cmd-bar dl-cli">
+        <div class="cmd-bar-code">
+          <span class="cmd-prompt mono" aria-hidden="true">{it.prompt}</span>
+          <code>{it.cmd}</code>
+        </div>
+        <button
+          type="button"
+          class="btn-copy"
+          data-copy-text={it.cmd}
+          data-copy-label={ui.copy}
+          data-copied-label={ui.copied}
+        >
+          {ui.copy}
+        </button>
+      </div>
+
+      <div class="dl-foot">
+        <span>{it.meta}</span>
+        <a href={routePath(lang, 'download')}>{isZh ? '全部平台与校验说明' : 'All platforms & checksums'}</a>
+      </div>
+    </div>
+  ))}
+</div>
+
+<style>
+  .dl-stack {
+    margin-top: 32px;
+    max-width: 560px;
+    min-width: 0;
+  }
+  .dl-pane[hidden] {
+    display: none;
+  }
+  .dl-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dl-main-btn {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 14.5px;
+  }
+  .dl-ext {
+    font-size: 12.5px;
+    opacity: 0.78;
+  }
+  .dl-os-seg {
+    min-height: 44px;
+    padding: 3px;
+  }
+  .dl-os-seg button {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .dl-cli {
+    margin-top: 12px;
+    background: color-mix(in srgb, var(--bg) 74%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .dl-foot {
+    margin-top: 12px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .dl-foot a {
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-decoration-color: var(--outline);
+    text-underline-offset: 4px;
+  }
+  .dl-foot a:hover {
+    color: var(--ink);
+  }
+  @media (max-width: 680px) {
+    .dl-cta-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .dl-main-btn {
+      width: 100%;
+    }
+    .dl-os-seg {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .dl-foot-sep {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  function detectPlatform(): 'mac' | 'win' | 'linux' {
+    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+    const p = (nav.userAgentData?.platform || nav.userAgent || '').toLowerCase();
+    if (p.includes('win')) return 'win';
+    if (p.includes('linux') && !p.includes('android')) return 'linux';
+    return 'mac';
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-dl-widget]').forEach((root) => {
+    const select = (os: string) => {
+      root.querySelectorAll<HTMLElement>('[data-os-pane]').forEach((p) => {
+        p.hidden = p.dataset.osPane !== os;
+      });
+      root.querySelectorAll<HTMLButtonElement>('[data-os-tab]').forEach((b) => {
+        const on = String(b.dataset.osTab === os);
+        b.setAttribute('aria-selected', on);
+        b.setAttribute('aria-pressed', on);
+      });
+    };
+
+    select(detectPlatform());
+    root.querySelectorAll<HTMLButtonElement>('[data-os-tab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (b.dataset.osTab) select(b.dataset.osTab);
+      });
+    });
+  });
+</script>
