@@ -13,8 +13,9 @@ pnpm preview  # preview built dist/ on http://127.0.0.1:4321
 
 ## Cloudflare Pages Deployment
 
-- **Framework preset**: Astro
-- **Build command**: `pnpm build`
-- **Build output directory**: `dist`
-- **Node version**: pinned to `22` via `.node-version` (`packageManager: pnpm@10.6.5`)
+- **Pages project**: `solen-site` (`solenapp.org`, with `solen.sh` 301-redirected via Cloudflare Redirect Rules)
+- **CI/CD**: `.github/workflows/deploy.yml` runs `pnpm build` (`astro check && astro build`) on every PR and deploys `dist/` to Cloudflare Pages on pushes to `main`.
+- **Required GitHub Repository Secrets**:
+  - `CLOUDFLARE_ACCOUNT_ID`
+  - `CLOUDFLARE_API_TOKEN` (scoped solely to **Account → Cloudflare Pages → Edit**)
 - Static headers (`public/_headers`), short redirects (`public/_redirects`), and plain-text plugin spec (`public/plugins-spec.txt`) are copied directly into `dist/`.
