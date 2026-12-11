@@ -1,204 +1,55 @@
 ---
-import { RELEASE, UI_STRINGS, routePath, type Lang } from '../data/site';
+import { RELEASE, routePath, type Lang } from '../data/site';
 
-interface Props {
-  lang: Lang;
-}
-
+interface Props { lang: Lang }
 const { lang } = Astro.props;
-const ui = UI_STRINGS[lang];
-const isZh = lang === 'zh';
-
-const items = [
-  {
-    id: 'mac',
-    tab: 'macOS',
-    label: isZh ? '下载 macOS 版' : 'Download for macOS',
-    ext: RELEASE.platforms.mac.ext,
-    url: RELEASE.platforms.mac.url,
-    cmd: RELEASE.platforms.mac.cmd,
-    prompt: '$',
-    meta: isZh
-      ? 'Apple 芯片 (macOS 11+) · 已由 Apple Developer ID 签名与公证'
-      : 'Apple Silicon (macOS 11+) · Signed & notarized with Apple Developer ID',
-  },
-  {
-    id: 'win',
-    tab: 'Windows',
-    label: isZh ? '下载 Windows 版' : 'Download for Windows',
-    ext: RELEASE.platforms.win.ext,
-    url: RELEASE.platforms.win.url,
-    cmd: RELEASE.platforms.win.cmd,
-    prompt: '>',
-    meta: isZh
-      ? 'Windows 10/11 x64 · 无需管理员权限 · 数据随程序旁 data/ 便携存放'
-      : 'Windows 10/11 x64 · Per-user install · Portable adjacent data/ folder',
-  },
-  {
-    id: 'linux',
-    tab: 'Linux',
-    label: isZh ? '下载 Linux 版' : 'Download for Linux',
-    ext: RELEASE.platforms.linux.ext,
-    url: RELEASE.platforms.linux.url,
-    cmd: RELEASE.platforms.linux.cmd,
-    prompt: '$',
-    meta: isZh
-      ? 'Ubuntu 24.04 amd64 · WebKitGTK 4.1 + GTK 3 · 默认开启 Landlock 沙盒'
-      : 'Ubuntu 24.04 amd64 · WebKitGTK 4.1 + GTK 3 · Landlock sandbox on by default',
-  },
+const zh = lang === 'zh';
+const platforms = [
+  { id: 'mac', label: zh ? '下载 Apple 芯片版' : 'Download for Apple Silicon', detail: 'macOS 11+ · DMG', link: RELEASE.platforms.mac.url },
+  { id: 'win', label: zh ? '下载 Windows 版' : 'Download for Windows', detail: 'x64 · EXE', link: RELEASE.platforms.win.url },
+  { id: 'linux', label: zh ? '下载 Linux 版' : 'Download for Linux', detail: 'amd64 · DEB', link: RELEASE.platforms.linux.url },
 ];
+const choose = routePath(lang, 'download');
 ---
-<div class="dl-stack" data-dl-widget>
-  {items.map((it, idx) => (
-    <div class="dl-pane" data-os-pane={it.id} hidden={idx !== 0}>
-      <div class="dl-cta-row">
-        <a class="btn-primary dl-main-btn" href={it.url}>
-          <span>{it.label}</span>
-          <span class="mono dl-ext">{it.ext}</span>
-        </a>
-
-        <div class="seg dl-os-seg" role="tablist" aria-label={isZh ? '切换平台' : 'Switch OS'}>
-          {items.map((tab) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab.id === it.id ? 'true' : 'false'}
-              aria-pressed={tab.id === it.id ? 'true' : 'false'}
-              data-os-tab={tab.id}
-            >
-              {tab.tab}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div class="cmd-bar dl-cli">
-        <div class="cmd-bar-code">
-          <span class="cmd-prompt mono" aria-hidden="true">{it.prompt}</span>
-          <code>{it.cmd}</code>
-        </div>
-        <button
-          type="button"
-          class="btn-copy"
-          data-copy-text={it.cmd}
-          data-copy-label={ui.copy}
-          data-copied-label={ui.copied}
-        >
-          {ui.copy}
-        </button>
-      </div>
-
-      <div class="dl-foot">
-        <span>{it.meta}</span>
-        <a href={routePath(lang, 'download')}>{isZh ? '全部平台与校验说明' : 'All platforms & checksums'}</a>
-      </div>
-    </div>
-  ))}
+<div class="download-action" data-download-widget>
+  <div class="download-buttons">
+    <a class="btn-primary download-button" href={choose} data-main-download>
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <span>{zh ? '选择桌面版' : 'Get Solen for desktop'}</span>
+    </a>
+    <a href={choose} class="all-downloads" data-all-downloads hidden>{zh ? '其他平台' : 'Other platforms'}</a>
+  </div>
+  <div class="package-note"><span>{RELEASE.tag}</span><span data-selected-package>macOS · Windows · Linux</span></div>
+  {platforms.map(platform => <template data-platform={platform.id} data-label={platform.label} data-detail={platform.detail} data-link={platform.link}></template>)}
 </div>
 
 <style>
-  .dl-stack {
-    margin-top: 32px;
-    max-width: 560px;
-    min-width: 0;
-  }
-  .dl-pane[hidden] {
-    display: none;
-  }
-  .dl-cta-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .dl-main-btn {
-    min-height: 44px;
-    padding: 0 20px;
-    font-size: 14.5px;
-  }
-  .dl-ext {
-    font-size: 12.5px;
-    opacity: 0.78;
-  }
-  .dl-os-seg {
-    min-height: 44px;
-    padding: 3px;
-  }
-  .dl-os-seg button {
-    min-height: 36px;
-    padding: 0 12px;
-    font-size: 13px;
-  }
-  .dl-cli {
-    margin-top: 12px;
-    background: color-mix(in srgb, var(--bg) 74%, transparent);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-  }
-  .dl-foot {
-    margin-top: 12px;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px 16px;
-    flex-wrap: wrap;
-    font-size: 13px;
-    color: var(--ink-3);
-  }
-  .dl-foot a {
-    color: var(--ink-2);
-    text-decoration: underline;
-    text-decoration-color: var(--outline);
-    text-underline-offset: 4px;
-  }
-  .dl-foot a:hover {
-    color: var(--ink);
-  }
-  @media (max-width: 680px) {
-    .dl-cta-row {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .dl-main-btn {
-      width: 100%;
-    }
-    .dl-os-seg {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .dl-foot-sep {
-      display: none;
-    }
-  }
+  .download-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+  .download-button { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 22px; }
+  .all-downloads { color: var(--ink-2); font-size: 14px; text-underline-offset: 4px; }
+  .all-downloads:hover { color: var(--ink); text-decoration: underline; }
+  .all-downloads[hidden] { display: none; }
+  .package-note { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 11px; font: 12px/1.5 var(--font-mono); color: var(--ink-3); }
+  .package-note span + span { border-left: 1px solid var(--outline); padding-left: 9px; }
 </style>
 
 <script>
-  function detectPlatform(): 'mac' | 'win' | 'linux' {
-    const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-    const p = (nav.userAgentData?.platform || nav.userAgent || '').toLowerCase();
-    if (p.includes('win')) return 'win';
-    if (p.includes('linux') && !p.includes('android')) return 'linux';
-    return 'mac';
+  const agent = navigator.userAgent.toLowerCase();
+  const mobile = /android|iphone|ipad|ipod|cros/.test(agent) ||
+    (agent.includes('macintosh') && navigator.maxTouchPoints > 1);
+  let platform: string | undefined;
+  if (!mobile) {
+    if (agent.includes('macintosh')) platform = 'mac';
+    else if (agent.includes('windows') && !agent.includes('windows phone')) platform = 'win';
+    else if (/linux (?:x86_64|amd64)/.test(agent)) platform = 'linux';
   }
-
-  document.querySelectorAll<HTMLElement>('[data-dl-widget]').forEach((root) => {
-    const select = (os: string) => {
-      root.querySelectorAll<HTMLElement>('[data-os-pane]').forEach((p) => {
-        p.hidden = p.dataset.osPane !== os;
-      });
-      root.querySelectorAll<HTMLButtonElement>('[data-os-tab]').forEach((b) => {
-        const on = String(b.dataset.osTab === os);
-        b.setAttribute('aria-selected', on);
-        b.setAttribute('aria-pressed', on);
-      });
-    };
-
-    select(detectPlatform());
-    root.querySelectorAll<HTMLButtonElement>('[data-os-tab]').forEach((b) => {
-      b.addEventListener('click', () => {
-        if (b.dataset.osTab) select(b.dataset.osTab);
-      });
-    });
-  });
+  for (const widget of document.querySelectorAll<HTMLElement>('[data-download-widget]')) {
+    const option = widget.querySelector<HTMLTemplateElement>(`template[data-platform="${platform}"]`);
+    if (!option) continue;
+    const link = widget.querySelector<HTMLAnchorElement>('[data-main-download]')!;
+    link.href = option.dataset.link!;
+    link.querySelector('span')!.textContent = option.dataset.label!;
+    widget.querySelector<HTMLElement>('[data-selected-package]')!.textContent = option.dataset.detail!;
+    widget.querySelector<HTMLElement>('[data-all-downloads]')!.hidden = false;
+  }
 </script>

@@ -1,1097 +1,223 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadHeroWidget from '../components/DownloadHeroWidget.astro';
-import CaptureStage from '../components/CaptureStage.astro';
-import PipelineDiagram from '../components/PipelineDiagram.astro';
 import { RELEASE, routePath, type Lang } from '../data/site';
 
-interface Props {
-  lang: Lang;
-}
-
+interface Props { lang: Lang }
 const { lang } = Astro.props;
-const isZh = lang === 'zh';
-
-const title = isZh
-  ? 'Solen — 以视频为核心的全协议原生桌面下载器'
-  : 'Solen — Video-First Native Desktop Downloader';
-const description = isZh
-  ? '基于 Rust、GPUI 与 wgpu 构建的原生桌面下载器。集成网页视频解析、HLS 点播与直播录制、内置网页嗅探、HTTP 动态分段与 BitTorrent。'
-  : 'Native desktop downloader built in Rust with GPUI and wgpu. Unifies sandboxed site extraction, HLS VOD & live capture, built-in webpage sniffing, segmented HTTP, and BitTorrent.';
-
-const discModes = isZh
-  ? [
-      { id: 'downloading', btn: '下载中', state: '下载中', val: '56', unit: '%', sub: '225 / 400 片 · 22.3 MB/s', hue: 'accent' },
-      { id: 'choosing', btn: '画质选择', state: '待选画质', val: '2160p', unit: '', sub: '18.5 Mbps · 约 1.7 GB', hue: 'accent' },
-      { id: 'recording', btn: '直播录制', state: '录制中', val: '00:42', unit: '', sub: '6.4 MB/s · 无缺片', hue: 'live' },
-      { id: 'asking', btn: '网页验证', state: '等你处理', val: '403', unit: '', sub: '内置网页待验证', hue: 'warn' },
-      { id: 'seeding', btn: '做种中', state: '做种中', val: '1.42', unit: '×', sub: '上传 4.8 MB/s · 18 节点', hue: 'deep' },
-    ]
-  : [
-      { id: 'downloading', btn: 'Downloading', state: 'Downloading', val: '56', unit: '%', sub: '225 / 400 seg · 22.3 MB/s', hue: 'accent' },
-      { id: 'choosing', btn: 'Quality', state: 'Select tier', val: '2160p', unit: '', sub: '18.5 Mbps · est. 1.7 GB', hue: 'accent' },
-      { id: 'recording', btn: 'Live', state: 'Recording', val: '00:42', unit: '', sub: '6.4 MB/s · 0 gaps', hue: 'live' },
-      { id: 'asking', btn: 'Verification', state: 'Needs action', val: '403', unit: '', sub: 'Ready in built-in webview', hue: 'warn' },
-      { id: 'seeding', btn: 'Seeding', state: 'Seeding', val: '1.42', unit: '×', sub: 'Up 4.8 MB/s · 18 peers', hue: 'deep' },
-    ];
-
-const roadmap = isZh
-  ? [
-      { ver: '0.6', state: '当前发布版本', current: true, body: '单一入口自动调度与 50 行批量输入、日蚀 / 血月双主题、内置网页直链媒体嗅探、操作系统沙盒插件机制、本机 WebSocket 控制协议、macOS 公证与 Windows 便携数据目录。' },
-      { ver: '0.7', state: '规划中', current: false, body: '浏览器配套扩展（下载接管与媒体嗅探）、兼容 aria2 的 JSON-RPC 接口、合集与播放列表批量下载、队列并发与全局限速、定时计划任务、Windows 插件沙盒隔离。' },
-      { ver: '0.8', state: '规划中', current: false, body: '边下边播、局域网 Web 端远程控制与媒体串流、无界面守护进程模式（面向 NAS 与 Docker 部署）。' },
-      { ver: '0.9', state: '规划中', current: false, body: 'DASH 点播与直播支持、多音轨与字幕封装、HLS 输出 MKV、指定时间区间截取下载、直播回看、分片去广告及 HTTP-FLV 直播录制。' },
-      { ver: '0.10', state: '规划中', current: false, body: '插件搜索界面：支持接入独立第三方仓库提供的资源搜索与边下边播能力，主程序本身不内置任何内容源。' },
-    ]
-  : [
-      { ver: '0.6', state: 'Current release', current: true, body: 'Single-entry auto progression with 50-line paste, Eclipse / Blood Moon UI, direct-video webview sniffing, sandboxed plugins, local WebSocket RPC, macOS notarization, Windows portable data/.' },
-      { ver: '0.7', state: 'Planned', current: false, body: 'Browser extension (download capture & media sniffing), aria2-compatible JSON-RPC, playlist and batch downloads, queues, global speed caps, schedules, Windows plugin sandbox.' },
-      { ver: '0.8', state: 'Planned', current: false, body: 'Play while downloading, LAN web control and streaming, headless daemon for NAS and Docker.' },
-      { ver: '0.9', state: 'Planned', current: false, body: 'DASH VOD and live, multi-audio and subtitles, HLS to MKV, partial clip range download, live rewind, ad skipping, HTTP-FLV live capture.' },
-      { ver: '0.10', state: 'Planned', current: false, body: 'Search plugin UI powered by independent third-party repositories; core app ships zero content sources.' },
-    ];
+const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const guide = routePath(lang, 'guide');
+const plugins = routePath(lang, 'plugins');
+const sample = '/sample/eclipse';
+const watch = routePath(lang, 'watch/second-contact') + '/';
+const frames = [
+  { file: 'streams', label: t('Find video', '找视频'), caption: t('Solen found two sources on the film page. Choose HLS to see both qualities.', 'Solen 在短片网页找到了两路视频。选 HLS，就能看到两档画质。') },
+  { file: 'choose', label: t('Choose quality', '选画质'), caption: t('Two qualities from one link. Choose 720p and save as MP4.', '一条链接，两档画质。选中 720p，以 MP4 保存。') },
+  { file: 'downloading', label: t('Download', '看进度'), caption: t('Two of the four video segments have arrived. The ring shows progress.', '四个分片已收到两个，圆环显示本次下载进度。') },
+  { file: 'finished', label: t('Play the file', '播放文件'), caption: t('The task is complete. Play the local file or open its folder.', '任务已完成。在这里播放本地文件，或打开保存目录。') },
+];
+const title = t('Solen — Save web videos and record live streams', 'Solen — 网页视频下载与直播录制');
+const description = t('An open-source desktop downloader for web video, live streams, files and torrents. Try it with Second Contact, an eight-second eclipse film.', '用 Solen 下载网页视频、录制直播，也能管理文件与 BT 任务。跟着八秒日食短片《食既》，亲手保存第一段视频。');
 ---
-<BaseLayout lang={lang} page="home" title={title} description={description}>
-  <!-- ACT 1: Split Hero with Full Live WebGL2 Lunar Disc -->
-  <section class="hero-stage" id="hero-stage">
-    <canvas id="hero-corona-canvas" aria-hidden="true"></canvas>
-
-    <div class="wrap hero-grid">
-      <div class="hero-copy-col">
-        <div class="meta-pill">
-          <b>{RELEASE.tag}</b>
-          <span>{isZh ? 'Rust + GPUI 原生桌面应用 · 非 Electron' : 'Native Rust + GPUI Desktop App · Not Electron'}</span>
-        </div>
-
-        <h1 class="display-h1">
-          {isZh ? (
-            <>以<span class="nw">视频</span>为核心的<span class="nw">全协议</span><span class="nw">原生桌面下载器</span></>
-          ) : (
-            'A video-first native downloader for streams, files, and torrents'
-          )}
-        </h1>
-
-        <p class="lead">
-          {isZh
-            ? '在一个窗口内集成网页视频解析、HLS 点播与直播录制、内置网页嗅探、HTTP 分段及磁力种子，无需在命令行与多款工具间来回切换。'
-            : 'Unifies sandboxed site extraction, HLS VOD and live capture, built-in webpage sniffing, segmented HTTP, and BitTorrent in one GPU-rendered workspace—no CLI juggling required.'}
-        </p>
-
-        <DownloadHeroWidget lang={lang} />
+<BaseLayout lang={lang} page="home" title={title} description={description} image={sample + '/poster.jpg'}>
+  <section class="cover" id="hero-stage" aria-labelledby="cover-title">
+    <img class="landscape" src={sample + '/poster.jpg'} alt="" width="1280" height="720" fetchpriority="high" />
+    <div class="cover-shade"></div>
+    <div class="wrap cover-inner">
+      <div class="cover-copy">
+        <h1 id="cover-title"><span>{t('Web video,', '网页视频，')}</span><span>{t('on your drive.', '存到本地。')}</span></h1>
+        <p>{t('Solen is an open-source desktop downloader. Save the video from a page, choose its quality, or record a live stream as it happens.', 'Solen 是一款开源桌面下载器。粘贴链接，保存喜欢的视频，也能录下正在播出的直播。')}</p>
+        <DownloadHeroWidget lang={lang}/>
       </div>
+      <a class="watch" id="play-film" href={watch} aria-haspopup="dialog">
+        <span class="play-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="m6 3.7 10 6.3-10 6.3Z"/></svg></span>
+        <span><strong>{t('Watch Second Contact', '播放《食既》')}</strong><small>{t('Solen original', 'Solen 原创短片')} <span aria-hidden="true">/</span> 00:08</small></span>
+      </a>
+    </div>
+  </section>
+  <dialog id="film-player" aria-label={t('Second Contact', '食既')}>
+    <div class="player-bar"><strong>{t('Second Contact', '《食既》')}</strong><a href={watch}>{t('Open film page', '打开短片页')} ↗</a><form method="dialog"><button aria-label={t('Close player', '关闭播放器')}>×</button></form></div>
+    <video controls playsinline preload="none" width="1280" height="720" poster={sample + '/poster.jpg'} src={sample + '/eclipse.mp4'}></video>
+  </dialog>
 
-      <!-- Right Column: Signature Full Obsidian Lunar Disc driven by 1:1 scene.wgsl -->
-      <div class="hero-disc-col">
-        <div class="lunar-disc" id="hero-disc" data-mode="downloading" data-hue="accent">
-          <svg class="lunar-rings" viewBox="0 0 260 260" aria-hidden="true">
-            <circle cx="130" cy="130" r="122" class="on" />
-            <circle cx="130" cy="130" r="100" />
-            <circle cx="130" cy="130" r="78" />
-            <circle cx="130" cy="130" r="56" />
-          </svg>
-          <span class="lunar-state" id="lunar-state">{discModes[0].state}</span>
-          <div class="lunar-val" id="lunar-val">
-            {discModes[0].val}<span>{discModes[0].unit}</span>
-          </div>
-          <div class="lunar-sub mono" id="lunar-sub">{discModes[0].sub}</div>
-        </div>
+  <section class="wrap hands-on" id="first-download" aria-labelledby="demo-title">
+    <div class="case-copy" id="workflow">
+      <p class="eyeline"><i></i>{t('Try Solen', '上手试用')}</p>
+      <h2 id="demo-title">{t('Keep a copy of this film.', '把这场日食存下来。')}</h2>
+      <p class="body-copy">{t('Paste the film’s page into Solen. Choose the HLS stream, pick a quality, and save eight seconds of eclipse to play offline.', '把《食既》的网页地址粘贴进 Solen。选中找到的 HLS 视频，再选画质，就能得到一段可以离线播放的 MP4。')}</p>
+      <div class="case-actions">
+        <button id="copy-film" class="outline-action" type="button" hidden data-film-page={watch} data-copy-text={new URL(watch, Astro.site).href} data-copied-label={t('Link copied', '已复制链接')} aria-live="polite">{t('Copy film page link', '复制短片网页地址')}</button>
+        <a class="inline-arrow" href={guide + '#first-download'}>{t('Walkthrough', '跟着指南下载')} <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <figure class="app-figure" id="interface">
+      <div class="frame-options" role="group" aria-label={t('Download steps', '下载步骤')} hidden>
+        {frames.map((frame, index) => <button type="button" class="frame-choice" aria-pressed={index === 0} aria-controls="case-images">{frame.label}</button>)}
+      </div>
+      <div id="case-images">{frames.map((frame,index) => <div class="case-frame" hidden={index !== 0}>
+        <a href={sample + '/' + frame.file + '.webp'} aria-label={t('Open full-size screenshot', '查看桌面实机大图') + ' · ' + frame.label}><img src={sample + '/' + frame.file + '.webp'} alt={frame.caption} width="1600" height="989" loading="lazy" /></a>
+        <p class="frame-caption">{frame.caption}</p>
+      </div>)}</div>
+    </figure>
+  </section>
 
-        <div class="lunar-triggers" role="group" aria-label={isZh ? '试玩日冕状态' : 'Preview corona task states'}>
-          {discModes.map((m, idx) => (
-            <button
-              type="button"
-              class="lunar-btn"
-              aria-pressed={idx === 0 ? 'true' : 'false'}
-              data-disc-mode={m.id}
-              data-state={m.state}
-              data-val={m.val}
-              data-unit={m.unit}
-              data-sub={m.sub}
-              data-hue={m.hue}
-            >
-              {m.btn}
-            </button>
-          ))}
-        </div>
+  <section class="record-section" id="live">
+    <div class="wrap record-grid" id="capabilities">
+      <figure class="record-figure">
+        <a href={sample + '/live.webp'} aria-label={t('View the full recording window', '查看直播录制窗口大图')}><img src={sample + '/live.webp'} loading="lazy" width="1600" height="989" alt={t('Solen’s red recording dial reads 00:12, with six segments recorded.', 'Solen 正在录制《食既》直播流，红色圆盘显示录制 00:12，已收到六个分片。')}/></a>
+        <figcaption>{t('Six segments recorded. With the stream disconnected, Solen saved a 12-second MP4.', '实测录到六个分片后关闭直播源，Solen 仍然写出了 12 秒的 MP4。')}</figcaption>
+      </figure>
+      <div class="record-copy">
+        <p class="eyeline"><i></i>{t('Live recording', '直播录制')}</p>
+        <h2>{t('Keep what you’ve recorded.', '断网了，已录的也能保存。')}</h2>
+        <p class="body-copy">{t('Start recording an HLS live stream. Solen shows which segments came through and where there are gaps. Even if the source goes offline, you can still save the footage already on disk.', '录制 HLS 直播时，时间线会标出已录时段与缺片。即使直播源断开，也能把已经收到的片段写成视频文件。')}</p>
+        <a class="inline-arrow" href={guide + '#live'}>{t('How to record a stream', '查看录制方法')} <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
 
-  <!-- ACT 2: Full-Scale 1148px Native Window Exhibition -->
-  <section class="band window-band" id="interface">
-    <div class="wrap">
-      <div class="window-head">
-        <h2 class="sec-h2">
-          {isZh ? '双栏工作台：左侧状态队列，右侧单任务舞台' : 'Dual-pane workspace: status queue and focused task stage'}
-        </h2>
-        <p>
-          {isZh
-            ? '基于 GPUI 与 wgpu 由 GPU 直接渲染。切换下方实机截图，查看传输监控、同心环选档、完成核验与血月主题。'
-            : 'Rendered directly on the GPU with GPUI and wgpu. Switch across the four v0.6.0 captures below.'}
-        </p>
-      </div>
-
-      <CaptureStage lang={lang} />
+  <section class="wrap field" id="plugins">
+    <div class="field-intro">
+      <p class="eyeline"><i></i>{t('Site plugins', '网站插件')}</p>
+      <h2>{t('More sites, on your terms.', '让 Solen 支持更多网站。')}</h2>
+      <p class="body-copy">{t('Plugins teach Solen how to read a site. When the site changes, its plugin can update on its own. Your downloads stay in the same queue.', '插件负责从网页找到视频。当网站改版时，插件可以独立更新。不同网站的下载，仍然出现在你熟悉的任务列表里。')}</p>
+    </div>
+    <div class="resource-list">
+      <a href={plugins + '/yt-dlp'}><span><strong>yt-dlp</strong><small>{t('Install the official catalog’s video extractor.', '从官方插件仓库安装网页视频解析器。')}</small></span><b aria-hidden="true">↗</b></a>
+      <a href={plugins + '/develop'}><span><strong>{t('Build a site plugin', '为一个网站写插件')}</strong><small>{t('Run a working Python example and resolve your first link.', '用可运行的 Python 示例解析第一条链接。')}</small></span><b aria-hidden="true">↗</b></a>
+      <a class="lesser" href={plugins}>{t('Explore plugins', '浏览插件目录')} <b aria-hidden="true">→</b></a>
     </div>
   </section>
 
-  <!-- ACT 3: Split Interactive Task Walkthrough -->
-  <section class="band-tinted" id="workflow">
-    <div class="wrap">
-      <div class="narrow-head">
-        <h2 class="sec-h2">
-          {isZh ? '单一输入入口，后台自动识别协议并分流' : 'Single input entry with automatic protocol routing'}
-        </h2>
-        <p>
-          {isZh
-            ? '无需预先区分直链下载、网页嗅探或解析脚本。切换左侧典型输入场景，查看后台自动推进链路与人工确认节点。'
-            : 'No upfront mode picking between URL dialogs, browser sniffers, or CLI scripts. Select a scenario to inspect its path.'}
-        </p>
+  <section class="project" id="roadmap">
+    <div class="wrap project-grid">
+      <div><p class="eyeline"><i></i>{t('Open source', '开源项目')}</p><h2>{t('Inside Solen', '一起做 Solen')}</h2>
+        <p class="body-copy">{t('Solen also handles file links and torrents. The next milestone focuses on sending links from your browser and organizing downloads in batches.', '日常的文件直链、磁力链接与种子也能放进 Solen。下一阶段计划把入口带进浏览器，并让一批下载可以一起管理。')}</p>
       </div>
-
-      <PipelineDiagram lang={lang} />
-    </div>
-  </section>
-
-  <!-- ACT 4: Asymmetric Video Depth + 3-Column Transport Strip -->
-  <section class="band" id="capabilities">
-    <div class="wrap">
-      <div class="narrow-head">
-        <h2 class="sec-h2">
-          {isZh ? '深度适配流媒体，原生集成直链分段与 BitTorrent' : 'Deep streaming support with native HTTP ranges and BitTorrent'}
-        </h2>
-        <p>
-          {isZh
-            ? '由自研 Rust 核心库 hs-m3u8、静态精简 FFmpeg 与静态 libtorrent 驱动，单一安装包独立运行，无外部依赖。'
-            : 'Powered by native Rust hs-m3u8, static minimal FFmpeg, and static libtorrent in one self-contained binary.'}
-        </p>
-      </div>
-
-      <!-- Flagship Split A: HLS VOD & Live Recording -->
-      <div class="feature-split">
-        <div class="feature-prose">
-          <h3>{isZh ? 'HLS 点播传输与支持离线导出的直播录制' : 'HLS VOD and offline-resilient live stream recording'}</h3>
-          <p>
-            {isZh
-              ? '自动解析多码率主播放列表、独立音轨、TS 与 fMP4 分片以及 AES-128 加密流；任务暂停或重启客户端后仅补齐未完成分片，下载完毕直接无损转封装为 MP4 或保留可离线播放的本地 HLS 目录。'
-              : 'Parses multi-bitrate master playlists, separate audio tracks, TS and fMP4 segments, and AES-128 encryption. Interrupted tasks fetch only missing segments and remux losslessly without re-encoding.'}
-          </p>
-          <p>
-            {isZh
-              ? '直播录制按小时粒度记录有效时段与缺片位置；无论直播结束或本机网络中断，执行「停止并写出」均可将已落盘分片完整封装导出。'
-              : 'Live recording maps every captured hour and marks any dropped segments; stop anytime—even while offline—to remux and export all captured segments cleanly.'}
-          </p>
-        </div>
-
-        <div class="feature-artifact panel">
-          <div class="art-head">
-            <span class="art-badge live">{isZh ? '直播录制中' : 'Recording Live'}</span>
-            <span class="mono" style="color:var(--ink-3); font-size:12px;">TS / fMP4 · AES-128 · Lossless MP4</span>
-          </div>
-          <div class="live-meter">
-            <div class="live-stats">
-              <div>
-                <small>{isZh ? '已录时长' : 'Recorded'}</small>
-                <strong class="mono">00:42:18</strong>
-              </div>
-              <div>
-                <small>{isZh ? '实时码率' : 'Bitrate'}</small>
-                <strong class="mono">6.4 MB/s</strong>
-              </div>
-              <div>
-                <small>{isZh ? '已收分片' : 'Segments'}</small>
-                <strong class="mono">1,269</strong>
-              </div>
-              <div>
-                <small>{isZh ? '断流记录' : 'Drops'}</small>
-                <strong class="mono" style="color:var(--warn);">{isZh ? '1 次 · 已自动重连' : '1 · Reconnected'}</strong>
-              </div>
-            </div>
-
-            <div class="hour-track" aria-label={isZh ? '当前小时录制时间线与缺片标记' : 'Current hour recording coverage and gap map'}>
-              <span class="seg-ok" style="width: 38%"></span>
-              <span class="seg-gap" style="width: 3%" title={isZh ? '缺片时段（警告色标出）' : 'Missing segment gap'}></span>
-              <span class="seg-ok" style="width: 30%"></span>
-              <span class="seg-rest" style="width: 29%"></span>
-            </div>
-            <div class="hour-caption mono">
-              <span>00:00</span>
-              <span style="color:var(--warn);">{isZh ? '22:40 缺 4 片（已自动重连）' : '22:40 · 4 segments missed (auto-resumed)'}</span>
-              <span>60:00</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Flagship Split B (Reversed): Built-in Webpage Sniffing -->
-      <div class="feature-split reverse">
-        <div class="feature-artifact panel">
-          <div class="art-head">
-            <span class="mono" style="color:var(--ink-2); font-size:12px;">{isZh ? '后台内置网页池（默认并发 2，可选 1–3）' : 'Background WebView Pool (2 slots default, 1–3 configurable)'}</span>
-            <span class="mono" style="color:var(--ink-3); font-size:12px;">WKWebView / WebView2 / WebKitGTK</span>
-          </div>
-          <div class="slot-list">
-            <div class="slot-row">
-              <span class="slot-dot ok"></span>
-              <div class="slot-main">
-                <strong>master.m3u8 · 2160p / 1080p / 720p</strong>
-                <span class="mono">{isZh ? '已自动合并主/子播放列表，继承同站 Cookie' : 'Merged master/sub playlists · inherited SameSite cookies'}</span>
-              </div>
-              <span class="slot-tag accent">{isZh ? '已采用' : 'Adopted'}</span>
-            </div>
-            <div class="slot-row">
-              <span class="slot-dot muted"></span>
-              <div class="slot-main">
-                <strong>preroll-sponsor.mp4 · 1.8 MiB</strong>
-                <span class="mono">{isZh ? '小于 5 MiB 直链不自动采用，避免误下贴片广告' : 'Under 5 MiB threshold — held back to avoid ad clips'}</span>
-              </div>
-              <span class="slot-tag">{isZh ? '已过滤' : 'Filtered'}</span>
-            </div>
-            <div class="slot-row warn">
-              <span class="slot-dot warn"></span>
-              <div class="slot-main">
-                <strong>{isZh ? '站点要求完成人机验证' : 'Site requires human verification'}</strong>
-                <span class="mono">{isZh ? '转入「等你处理」，在舞台内完成验证后自动收起并继续传输' : 'Paused in Needs Attention — verify right on stage, auto-collapses'}</span>
-              </div>
-              <span class="slot-tag warn">{isZh ? '等你处理' : 'Waiting'}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="feature-prose">
-          <h3>{isZh ? '内置网页流媒体嗅探：广告短片过滤与原位人机验证' : 'Built-in webpage media capture with ad filtering and in-place verification'}</h3>
-          <p>
-            {isZh
-              ? '针对未安装专属解析插件的网站，或拒绝非浏览器请求（HTTP 403 / 503）的防盗链页面，Solen 自动调用系统原生网页引擎在后台捕获 HLS 播放列表与 MP4 / WebM / MOV / M4V 直链视频，并自动拦截小于 5 MiB 的疑似贴片广告。'
-              : 'When no plugin covers a site—or plain HTTP hits 403 / 503—Solen opens the page in a background native webview, capturing HLS playlists and direct MP4 / WebM / MOV / M4V streams while holding back < 5 MiB ad clips.'}
-          </p>
-          <p>
-            {isZh
-              ? '遭遇 Cloudflare 人机验证或登录限制时，无需借助外部浏览器导出 Cookie——直接在任务舞台内完成验证或登录，内置网页随即自动收起，并按同站与 SameSite 规则携带有效会话凭据继续传输。'
-              : 'When a page presents a CAPTCHA or login wall, there is no need to export cookies from an external browser—complete verification directly on stage, and the webview collapses and hands off valid SameSite credentials automatically.'}
-          </p>
-        </div>
-      </div>
-
-      <!-- 3-Column Swiss Hairline Ledger for HTTP, BitTorrent, and Cloud/RPC -->
-      <div class="pillars-3">
-        <div class="pillar">
-          <h3>{isZh ? '动态分段 HTTP 与响应身份校验' : 'Dynamic segmented HTTP & identity checks'}</h3>
-          <p>
-            {isZh
-              ? '多连接动态切分未完成区间并行拉取，遇服务端限流自动退避降速。探测与续传阶段严格校验文件标识与响应类型，防止鉴权过期返回的 HTML 错误页覆盖有效数据；遭遇 HTTP 403 签名过期时，支持粘贴新 cURL 命令原地续传。'
-              : 'Splits direct files across dynamic work-stealing range connections and backs off under throttling. Verifies file identity so expired HTML error pages never corrupt downloads, supporting in-place cURL retry on HTTP 403.'}
-          </p>
-        </div>
-
-        <div class="pillar">
-          <h3>{isZh ? '静态链接 libtorrent 与网络连通性诊断' : 'Static libtorrent & network diagnostics'}</h3>
-          <p>
-            {isZh
-              ? '支持磁力链接、16 MiB 以内在线 .torrent 与本地种子文件勾选；非私有种子自动补充公共 Tracker（私有种子严格禁用），支持按分享率或做种时长达标自动停种，并内置直连与 SOCKS5 下的 DHT、UDP Tracker、IPv6、端口映射与 CGNAT 检测。'
-              : 'Supports magnets and torrents with file selection, ratio/duration seeding goals, and public tracker supplements (strictly disabled for private torrents). Includes one-click diagnostics for direct and SOCKS5 DHT, UDP, IPv6, port mapping, and CGNAT.'}
-          </p>
-        </div>
-
-        <div class="pillar">
-          <h3>{isZh ? 'PikPak 云离线与本机 JSON-RPC 控制' : 'PikPak offload & local JSON-RPC control'}</h3>
-          <p>
-            {isZh
-              ? '经系统浏览器设备码授权接入用户自有 PikPak 账号（客户端不接触密码），支持磁力任务一键转交云离线并按 GCID 校验多连接取回。同时提供默认关闭、仅绑定 127.0.0.1 且具备令牌鉴权与跨站 Origin 拦截的 WebSocket JSON-RPC 2.0 接口。'
-              : 'Authorize your own PikPak account via browser device code (zero password handling) for cloud magnet offload with GCID verification. Optional 127.0.0.1 WebSocket JSON-RPC 2.0 server supports local automation with token auth and Origin rejection.'}
-          </p>
-        </div>
-      </div>
-
-      <div class="drm-line">
-        <strong>{isZh ? '合规边界：不支持 DRM 加密内容' : 'Compliance boundary: DRM is not supported'}</strong>
-        <span>
-          {isZh
-            ? '命中 Widevine、PlayReady、FairPlay 等 DRM 保护流时立即明确终止并提示原因，不提供绕过机制。客户端不内置任何影视资源源或资源搜索。'
-            : 'Widevine, PlayReady, and FairPlay protected streams terminate immediately with an explicit notice. Solen provides no DRM bypass and ships zero built-in media sources or content search.'}
-        </span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ACT 5: Sandboxed Plugins (Prose + Tabbed Inspector) -->
-  <section class="band-tinted" id="plugins">
-    <div class="wrap plugin-split">
-      <div>
-        <h2 class="sec-h2">
-          {isZh ? '站点解析与主程序解耦，运行于系统级沙盒' : 'Decoupled site extractors inside OS sandboxes'}
-        </h2>
-        <p class="lead" style="font-size:15.5px;">
-          {isZh
-            ? '主程序不含特定站点硬编码，内置隔离的 CPython 3.13 与 QuickJS-NG 运行时，所有插件遵循统一子进程协议：'
-            : 'Zero hardcoded site rules in the core binary. Bundled CPython 3.13 and QuickJS-NG execute every plugin under Protocol v1:'}
-        </p>
-
-        <dl class="iso-list">
-          <div>
-            <dt>macOS</dt>
-            <dd>{isZh ? '启用 Seatbelt 沙盒并调用 responsibility_spawnattrs_setdisclaim 脱离宿主 TCC 权限责任链，未声明特殊权限的插件无法访问用户主目录与系统钥匙串。' : 'Enforces Seatbelt profiles paired with responsibility_spawnattrs_setdisclaim to detach plugins from the host TCC permission chain.'}</dd>
-          </div>
-          <div>
-            <dt>Linux</dt>
-            <dd>{isZh ? '通过内核 Landlock 强制路径白名单，仅允许只读访问运行时与依赖库，仅允许读写插件私有数据、缓存及当前任务目录。' : 'Applies kernel Landlock path allowlists restricting plugins to read-only runtimes and their own private data, cache, and task directories.'}</dd>
-          </div>
-          <div>
-            <dt>{isZh ? '离线锁包' : 'Locked wheels'}</dt>
-            <dd>{isZh ? '全部第三方 PyPI wheel 均锁定 files.pythonhosted.org 来源、字节大小与 SHA-256 哈希，离线解包安装，支持渠道切换与一键回退上一版本。' : 'Pins every PyPI wheel to files.pythonhosted.org with exact byte size and SHA-256, unpacking offline with channel switching and one-click rollback.'}</dd>
-          </div>
-        </dl>
-
-        <div style="margin-top: 26px; display: flex; gap: 12px; flex-wrap: wrap;">
-          <a class="btn-secondary" href={routePath(lang, 'plugins')}>
-            {isZh ? '阅读插件协议与沙盒详情' : 'Read Plugin Protocol v1 & sandbox spec'}
-          </a>
-          <a class="btn-secondary" href={RELEASE.pluginsRepoUrl} target="_blank" rel="noopener">
-            solen-app/plugins
-          </a>
-        </div>
-      </div>
-
-      <div class="inspector panel" data-home-inspector>
-        <div class="inspector-bar" role="tablist" aria-label={isZh ? '插件结构与协议示例' : 'Plugin structure and manifest'}>
-          <button type="button" role="tab" class="lit-top" aria-selected="true" data-ins-tab="boundary">
-            {isZh ? '沙盒隔离边界' : 'Sandbox boundary'}
-          </button>
-          <button type="button" role="tab" class="lit-top" aria-selected="false" data-ins-tab="repo">
-            solen-app/plugins
-          </button>
-          <button type="button" role="tab" class="lit-top" aria-selected="false" data-ins-tab="manifest">
-            plugin.json
-          </button>
-        </div>
-
-        <div class="inspector-pane" data-ins-pane="boundary">
-<pre><code><span class="tok-i">Solen Host (Rust)</span>
-  │  1. Matches URL against in-memory fancy-regex claim index
-  │  2. Clears HTTP_PROXY / HTTPS_PROXY / ALL_PROXY env vars
-  │  3. Spawns python -I -X utf8 subprocess (ASCII JSON lines)
-  ▼
-<span class="tok-k">OS Sandbox Boundary</span> (when browser-cookies is not declared)
-  ├─ macOS : Seatbelt + responsibility_spawnattrs_setdisclaim
-  ├─ Linux : Landlock filesystem allowlist
-  └─ Win   : Scheduled for future release (disclosed in UI)
-
-  <span class="tok-k">Allowed</span> : RO runtime &amp; wheels · RW own data/cache &amp; task dir · outbound IP
-  <span class="tok-w">Blocked</span> : App SQLite DB · user home · Keychain · local ports · external exec</code></pre>
-        </div>
-
-        <div class="inspector-pane" data-ins-pane="repo" hidden>
-<pre><code>plugins/
-  yt-dlp/
-    <span class="tok-k">plugin.json</span>       <span class="tok-c"># protocol 1, follow: "yt-dlp", stable &amp; nightly</span>
-    <span class="tok-k">main.py</span>           <span class="tok-c"># resolve, download, claim, options</span>
-    README.md
-    CHANGELOG.md
-    build.py          <span class="tok-c"># builds claims.json in isolated CI staging</span>
-    locks/
-      <span class="tok-i">stable.json</span>     <span class="tok-c"># per-OS wheel URLs, byte sizes, SHA-256</span>
-      <span class="tok-i">nightly.json</span>    <span class="tok-c"># deterministic .zip + scheduled follow CI</span>
-  example/
-    plugin.json
-    main.py</code></pre>
-        </div>
-
-        <div class="inspector-pane" data-ins-pane="manifest" hidden>
-<pre><code>&#123;
-  <span class="tok-k">"protocol"</span>: 1,
-  <span class="tok-k">"id"</span>: <span class="tok-i">"example"</span>,
-  <span class="tok-k">"version"</span>: <span class="tok-i">"1.0.0"</span>,
-  <span class="tok-k">"entry"</span>: <span class="tok-i">"main.py"</span>,
-  <span class="tok-k">"ops"</span>: [<span class="tok-i">"resolve"</span>, <span class="tok-i">"claim"</span>, <span class="tok-i">"options"</span>],
-  <span class="tok-k">"runtimes"</span>: [<span class="tok-i">"python"</span>],
-  <span class="tok-k">"permissions"</span>: [],
-  <span class="tok-k">"claims"</span>: [&#123;
-    <span class="tok-k">"hosts"</span>: [<span class="tok-i">"example.test"</span>, <span class="tok-i">"*.example.test"</span>],
-    <span class="tok-k">"pattern"</span>: <span class="tok-i">"^https?://(?:[a-z0-9-]+\\.)*example\\.test/v/[^/?#]+"</span>
-  &#125;]
-&#125;</code></pre>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ACT 6: Roadmap Rail & Honest Privacy Closing Strip -->
-  <section class="band" id="roadmap">
-    <div class="wrap">
-      <h2 class="sec-h2">{isZh ? '演进路线' : 'Roadmap'}</h2>
-      <div class="road-rail">
-        {roadmap.map((r) => (
-          <div class:list={['road-col', { current: r.current }]}>
-            <div class="road-top">
-              <strong class="mono">{r.ver}</strong>
-              <span>{r.state}</span>
-            </div>
-            <p>{r.body}</p>
-          </div>
-        ))}
-      </div>
-
-      <div class="closing-bar panel">
-        <div class="closing-copy">
-          <h3>
-            {isZh
-              ? '免账号登录、零遥测采集，全部外部联网请求公开可查'
-              : 'Zero accounts, zero telemetry, and a complete outbound network disclosure'}
-          </h3>
-          <p>
-            {isZh
-              ? '除用户主动提交的下载目标外，客户端仅在检查版本更新（GitHub Releases，经 minisign 验签）、访问插件仓库（solen-app/plugins）及为非私有 BT 任务补充公共 Tracker（ngosang/trackerslist）时发起网络请求。'
-              : 'Outside the download targets you explicitly submit, Solen connects only to GitHub Releases (minisign-verified updates), solen-app/plugins (when managing plugins), and ngosang/trackerslist (public torrents only).'}
-          </p>
-        </div>
-        <div class="closing-actions">
-          <a class="btn-primary" href={routePath(lang, 'download')}>
-            {isZh ? '下载 Solen v0.6.0' : 'Download Solen v0.6.0'}
-          </a>
-          <a class="btn-secondary" href={routePath(lang, 'privacy')}>
-            {isZh ? '查看联网与隐私清单' : 'View Privacy & Network list'}
-          </a>
-        </div>
-      </div>
+      <nav class="project-links" aria-label={t('Project resources', '项目资源')}>
+        <a href={guide + '#paste'}>{t('Files and BitTorrent', '文件与 BT 使用指南')}<b aria-hidden="true">→</b></a>
+        <a href={RELEASE.repoUrl}>{t('Source on GitHub', '在 GitHub 查看源代码')}<b aria-hidden="true">↗</b></a>
+        <a href={RELEASE.repoUrl + '/issues'}>{t('Report a problem or share an idea', '反馈问题或提出想法')}<b aria-hidden="true">↗</b></a>
+      </nav>
     </div>
   </section>
 </BaseLayout>
 
+<script>
+  const player = document.querySelector<HTMLDialogElement>('#film-player')!;
+  const video = player.querySelector('video')!;
+  const opener = document.querySelector<HTMLAnchorElement>('#play-film')!;
+  opener.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !player.showModal) return;
+    event.preventDefault();
+    player.showModal();
+    video.play().catch(() => video.focus());
+  });
+  player.addEventListener('close', () => { video.pause(); opener.focus(); });
+  player.addEventListener('click', event => { if (event.target === player) player.close(); });
+
+  const copy = document.querySelector<HTMLButtonElement>('#copy-film')!;
+  if (window.isSecureContext && 'clipboard' in navigator) {
+    copy.dataset.copyText = new URL(copy.dataset.filmPage!, location.origin).href;
+    copy.hidden = false;
+  }
+  const selector = document.querySelector<HTMLElement>('.frame-options')!;
+  const choices = Array.from(selector.querySelectorAll<HTMLButtonElement>('button'));
+  const shots = Array.from(document.querySelectorAll<HTMLElement>('.case-frame'));
+  selector.hidden = false;
+  choices.forEach((choice, index) => choice.addEventListener('click', () => {
+    choices.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    shots.forEach((shot, i) => { shot.hidden = i !== index; });
+  }));
+</script>
+
 <style>
-  /* Act 1: Hero Stage */
-  .hero-stage {
-    position: relative;
-    overflow: hidden;
-    padding: 72px 0 84px;
-  }
-  #hero-corona-canvas {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .no-webgl .hero-stage::before {
-    content: "";
-    position: absolute;
-    right: 12%;
-    top: 46%;
-    width: 520px;
-    height: 520px;
-    transform: translateY(-50%);
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--moon) 0 38%, color-mix(in srgb, var(--accent) 44%, transparent) 41%, color-mix(in srgb, var(--deep) 22%, transparent) 58%, transparent 74%);
-    pointer-events: none;
-    z-index: 0;
-  }
-  .hero-grid {
-    position: relative;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr);
-    gap: 48px;
-    align-items: center;
-  }
-  .hero-copy-col {
-    min-width: 0;
-  }
-  .hero-disc-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 20px 0;
-  }
-  .lunar-disc {
-    position: relative;
-    width: 276px;
-    height: 276px;
-    border-radius: 50%;
-    background: var(--moon);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 24px;
-    user-select: none;
-    transition: background-color 360ms ease;
-  }
-  .lunar-rings {
-    position: absolute;
-    inset: 10px;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 240ms ease;
-  }
-  .lunar-disc[data-mode="choosing"] .lunar-rings {
-    opacity: 1;
-  }
-  .lunar-rings circle {
-    fill: none;
-    stroke: var(--rule);
-    stroke-width: 1;
-  }
-  .lunar-rings circle.on {
-    stroke: var(--accent);
-    stroke-opacity: 0.75;
-  }
-  .lunar-state {
-    position: relative;
-    z-index: 1;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--accent);
-    margin-bottom: 6px;
-  }
-  .lunar-disc[data-hue="warn"] .lunar-state { color: var(--warn); }
-  .lunar-disc[data-hue="live"] .lunar-state { color: var(--live); }
-
-  .lunar-val {
-    position: relative;
-    z-index: 1;
-    font-size: 52px;
-    font-weight: 500;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    color: var(--ink);
-    font-variant-numeric: tabular-nums;
-  }
-  .lunar-val span {
-    font-size: 22px;
-    font-weight: 400;
-    color: var(--ink-2);
-    margin-left: 2px;
-  }
-  .lunar-sub {
-    position: relative;
-    z-index: 1;
-    margin-top: 10px;
-    font-size: 12px;
-    color: var(--ink-3);
-  }
-  .lunar-triggers {
-    margin-top: 34px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-  }
-  .lunar-btn {
-    min-height: 32px;
-    padding: 0 11px;
-    border-radius: var(--r-ctrl);
-    border: 1px solid var(--rule);
-    background: color-mix(in srgb, var(--bg) 72%, transparent);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    font-size: 12.5px;
-    color: var(--ink-2);
-    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
-  }
-  .lunar-btn:hover {
-    color: var(--ink);
-    background: var(--wash);
-  }
-  .lunar-btn[aria-pressed="true"] {
-    color: var(--ink);
-    background: linear-gradient(180deg, var(--accent-wash-hi), var(--accent-wash-lo));
-    border-color: var(--accent-edge);
-  }
-
-  /* Act 2: Window Showcase */
-  .window-band {
-    padding-top: 72px;
-  }
-  .window-head,
-  .narrow-head {
-    max-width: 720px;
-    margin-bottom: 36px;
-  }
-  .window-head p,
-  .narrow-head p {
-    margin: 14px 0 0;
-    font-size: 16px;
-    line-height: 1.7;
-    color: var(--ink-2);
-  }
-
-  /* Act 4: Asymmetric Feature Splits */
-  .feature-split {
-    display: grid;
-    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
-    gap: 44px;
-    align-items: center;
-    padding: 36px 0 48px;
-    border-top: 1px solid var(--rule);
-  }
-  .feature-split.reverse {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  }
-  .feature-prose h3 {
-    margin: 0 0 14px;
-    font-size: clamp(20px, 2.1vw, 25px);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: 1.28;
-  }
-  html:lang(zh-CN) .feature-prose h3 {
-    letter-spacing: 0;
-  }
-  .feature-prose p {
-    margin: 0 0 14px;
-    font-size: 15.5px;
-    line-height: 1.74;
-    color: var(--ink-2);
-  }
-  .feature-prose p:last-child {
-    margin-bottom: 0;
-  }
-
-  .feature-artifact {
-    overflow: hidden;
-    min-width: 0;
-  }
-  .art-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--rule);
-    background: var(--sunken);
-    flex-wrap: wrap;
-  }
-  .art-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--live);
-  }
-  .art-badge.live::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--live);
-  }
-
-  .live-meter {
-    padding: 22px 20px;
-  }
-  .live-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin-bottom: 22px;
-  }
-  .live-stats small {
-    display: block;
-    font-size: 12px;
-    color: var(--ink-3);
-    margin-bottom: 4px;
-  }
-  .live-stats strong {
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .hour-track {
-    height: 12px;
-    border-radius: var(--r-ctrl);
-    overflow: hidden;
-    background: var(--moon);
-    border: 1px solid var(--rule);
-    display: flex;
-  }
-  .seg-ok { background: var(--live); opacity: 0.85; }
-  .seg-gap { background: var(--warn); }
-  .seg-rest { background: transparent; }
-  .hour-caption {
-    margin-top: 10px;
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 11.5px;
-    color: var(--ink-3);
-  }
-
-  .slot-list {
-    display: flex;
-    flex-direction: column;
-  }
-  .slot-row {
-    display: grid;
-    grid-template-columns: 12px minmax(0, 1fr) auto;
-    gap: 14px;
-    align-items: center;
-    padding: 15px 18px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .slot-row:last-child {
-    border-bottom: 0;
-  }
-  .slot-row.warn {
-    background: linear-gradient(90deg, var(--warn-wash), transparent);
-  }
-  .slot-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-  }
-  .slot-dot.ok { background: var(--accent); }
-  .slot-dot.muted { background: var(--ink-3); opacity: 0.5; }
-  .slot-dot.warn { background: var(--warn); }
-  .slot-main {
-    min-width: 0;
-  }
-  .slot-main strong {
-    display: block;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink);
-  }
-  .slot-main span {
-    display: block;
-    margin-top: 3px;
-    font-size: 12px;
-    color: var(--ink-3);
-    line-height: 1.45;
-  }
-  .slot-tag {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    padding: 3px 9px;
-    border-radius: var(--r-ctrl);
-    border: 1px solid var(--rule);
-    color: var(--ink-3);
-    white-space: nowrap;
-  }
-  .slot-tag.accent {
-    color: var(--accent);
-    border-color: var(--accent-edge);
-  }
-  .slot-tag.warn {
-    color: var(--warn);
-    border-color: var(--warn-edge);
-  }
-
-  .pillars-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-  }
-  .pillar {
-    padding: 32px 28px 32px 0;
-    border-right: 1px solid var(--rule);
-  }
-  .pillar:not(:first-child) {
-    padding-left: 28px;
-  }
-  .pillar:last-child {
-    border-right: 0;
-    padding-right: 0;
-  }
-  .pillar h3 {
-    margin: 0 0 10px;
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .pillar p {
-    margin: 0;
-    font-size: 14.5px;
-    line-height: 1.72;
-    color: var(--ink-2);
-  }
-
-  .drm-line {
-    margin-top: 22px;
-    display: flex;
-    align-items: baseline;
-    gap: 14px;
-    flex-wrap: wrap;
-    font-size: 13.5px;
-    color: var(--ink-3);
-  }
-  .drm-line strong {
-    color: var(--warn);
-    font-weight: 600;
-  }
-
-  /* Act 5: Plugin Split */
-  .plugin-split {
-    display: grid;
-    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
-    gap: 48px;
-    align-items: start;
-  }
-  .iso-list {
-    margin: 24px 0 0;
-    border-top: 1px solid var(--rule);
-  }
-  .iso-list > div {
-    display: grid;
-    grid-template-columns: 92px minmax(0, 1fr);
-    gap: 16px;
-    padding: 14px 0;
-    border-bottom: 1px solid var(--rule);
-    font-size: 14.5px;
-  }
-  .iso-list dt {
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .iso-list dd {
-    margin: 0;
-    color: var(--ink-2);
-    line-height: 1.64;
-  }
-
-  .inspector {
-    overflow: hidden;
-    min-width: 0;
-  }
-  .inspector-bar {
-    display: flex;
-    border-bottom: 1px solid var(--rule);
-    background: var(--sunken);
-    flex-wrap: wrap;
-  }
-  .inspector-bar button {
-    min-height: 44px;
-    padding: 0 16px;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    color: var(--ink-3);
-    border-right: 1px solid var(--rule);
-    transition: background-color 150ms ease, color 150ms ease;
-  }
-  .inspector-bar button:hover:not([aria-selected="true"]) {
-    color: var(--ink);
-    background: var(--wash);
-  }
-  .inspector-pane[hidden] {
-    display: none;
-  }
-  .inspector-pane pre {
-    margin: 0;
-    padding: 22px;
-    overflow-x: auto;
-    font-size: 12.5px;
-    line-height: 1.7;
-    color: var(--ink-2);
-  }
-
-  /* Act 6: Roadmap Rail & Closing Bar */
-  .road-rail {
-    margin-top: 32px;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-  }
-  .road-col {
-    padding: 24px 20px;
-    border-right: 1px solid var(--rule);
-  }
-  .road-col:last-child {
-    border-right: 0;
-  }
-  .road-col.current {
-    background: linear-gradient(180deg, var(--accent-wash-hi), transparent 65%);
-    box-shadow: inset 0 2px 0 var(--accent-edge);
-  }
-  .road-top {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-  .road-top strong {
-    font-size: 18px;
-    color: var(--ink);
-  }
-  .road-col.current .road-top strong {
-    color: var(--accent);
-  }
-  .road-top span {
-    font-size: 12px;
-    color: var(--ink-3);
-  }
-  .road-col p {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.65;
-    color: var(--ink-2);
-  }
-
-  .closing-bar {
-    margin-top: 56px;
-    padding: 32px 36px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
-    background: linear-gradient(90deg, var(--accent-wash-lo), transparent 55%), var(--panel-bg);
-    box-shadow: inset 2px 0 0 var(--accent-edge);
-  }
-  .closing-copy {
-    max-width: 680px;
-  }
-  .closing-copy h3 {
-    margin: 0 0 8px;
-    font-size: clamp(19px, 2vw, 23px);
-    font-weight: 600;
-  }
-  .closing-copy p {
-    margin: 0;
-    font-size: 14.5px;
-    line-height: 1.68;
-    color: var(--ink-2);
-  }
-  .closing-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
-
-  @media (max-width: 1040px) {
-    .hero-grid {
-      grid-template-columns: 1fr;
-      gap: 40px;
-    }
-    .feature-split,
-    .feature-split.reverse,
-    .plugin-split {
-      grid-template-columns: 1fr;
-      gap: 24px;
-    }
-    .feature-split.reverse .feature-prose {
-      order: -1;
-    }
-    .pillars-3 {
-      grid-template-columns: 1fr;
-    }
-    .pillar,
-    .pillar:not(:first-child) {
-      padding: 24px 0;
-      border-right: 0;
-      border-bottom: 1px solid var(--rule);
-    }
-    .pillar:last-child {
-      border-bottom: 0;
-    }
-    .road-rail {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .road-col {
-      border-bottom: 1px solid var(--rule);
-    }
-    .closing-bar {
-      flex-direction: column;
-      align-items: flex-start;
-      padding: 24px;
-    }
-  }
-
-  @media (max-width: 680px) {
-    .hero-stage {
-      padding: 36px 0 52px;
-    }
-    .lunar-disc {
-      width: 218px;
-      height: 218px;
-      padding: 18px;
-    }
-    .lunar-val {
-      font-size: 40px;
-    }
-    .lunar-val span {
-      font-size: 18px;
-    }
-    .live-stats {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .slot-row {
-      grid-template-columns: 12px minmax(0, 1fr);
-    }
-    .slot-tag {
-      grid-column: 2;
-      justify-self: start;
-    }
-    .inspector-pane pre {
-      font-size: 11.5px;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .road-rail {
-      grid-template-columns: 1fr;
-    }
-    .road-col {
-      border-right: 0;
-      padding: 20px 14px;
-    }
-    .closing-actions {
-      width: 100%;
-      flex-direction: column;
-    }
-    .closing-actions a {
-      width: 100%;
-    }
+  section[id], #workflow, #interface, #capabilities { scroll-margin-top: 78px; }
+  .cover { position: relative; isolation: isolate; overflow: hidden; background: #060a13; }
+  .landscape, .cover-shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .landscape { left: 14%; width: 91%; object-fit: cover; object-position: 50% 49%; }
+  .cover-shade { background: linear-gradient(90deg, #050912 3%, rgba(5,9,18,.98) 17%, rgba(5,9,18,.88) 31%, rgba(5,9,18,.22) 55%, transparent 80%), linear-gradient(0deg, #05080f 0%, transparent 18%); }
+  .cover-inner { position: relative; display: flex; align-items: center; min-height: clamp(475px, 40.5vw, 605px); }
+  .cover-copy { padding-block: 60px 76px; }
+  h1, h2, p, figure { margin: 0; }
+  h1 { font-size: clamp(64px,6.6vw,100px); font-weight: 600; letter-spacing: -.077em; line-height: .98; color: #f5f7fb; }
+  h1 span { display: block; }
+  :global(html:lang(zh-CN)) h1 { font-size: clamp(62px,6.25vw,92px); letter-spacing: -.066em; line-height: 1.09; }
+  .cover-copy > p { max-width: 41ch; margin: 23px 0 25px; color: #bec9d6; font-size: clamp(16px,1.3vw,19px); line-height: 1.58; }
+  :global(html:lang(zh-CN)) .cover-copy > p { max-width: 23em; }
+  .watch { position: absolute; right: clamp(20px,4vw,60px); bottom: 29px; display: inline-flex; align-items: center; gap: 12px; color: #eff3f9; }
+  .play-mark { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid #a1aab7; border-radius: 50%; background: #0b14298c; }
+  .watch:hover .play-mark { background: #eaf4ff; color: #081422; }
+  .watch strong, .watch small { display: block; }
+  .watch strong { font-size: 15px; font-weight: 600; }
+  .watch small { color: #aebaca; font: 11px/1.6 var(--font-mono); }
+  .watch small span { color: #6c788f; padding: 0 4px; }
+  #film-player { color: var(--ink); border: 1px solid var(--outline); border-radius: 12px; padding: 0; width: min(90vw, 1080px); max-height: 94dvh; background: #080b10; }
+  #film-player::backdrop { background: #01030af0; }
+  #film-player video { display: block; width: 100%; height: auto; max-height: 80dvh; }
+  .player-bar { padding: 5px 9px 5px 18px; display: flex; align-items: center; justify-content: space-between; }
+  .player-bar a { margin-left: auto; margin-right: 10px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+  .player-bar button { width: 44px; height: 44px; font-size: 26px; }
+  .hands-on, .record-grid, .field, .project-grid { display: grid; align-items: center; gap: clamp(32px,5vw,88px); padding-block: clamp(52px,6.2vw,95px); }
+  .hands-on { grid-template-columns: .68fr 1.32fr; }
+  .case-copy, .field-intro, .record-copy { min-width: 0; }
+  .case-copy { align-self: start; padding-top: clamp(22px, 3.7vw, 54px); }
+  .eyeline { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 560; color: var(--ink-2); margin-bottom: 21px; }
+  .eyeline i { width: 23px; height: 1px; background: var(--accent); }
+  h2 { font-size: clamp(34px,3.7vw,56px); line-height: 1.08; font-weight: 600; letter-spacing: -.055em; text-wrap: balance; }
+  :global(html:lang(zh-CN)) h2 { line-height: 1.2; letter-spacing: -.047em; }
+  .body-copy { margin-top: 18px; max-width: 46ch; color: var(--ink-2); font-size: 16px; line-height: 1.75; }
+  .case-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 11px 21px; margin-top: 24px; }
+  .outline-action, .inline-arrow { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; font-weight: 580; font-size: 14px; }
+  .outline-action { padding: 0 16px; border: 1px solid var(--outline); border-radius: 8px; }
+  .outline-action:hover { border-color: var(--accent); }
+  .outline-action[hidden], .frame-options[hidden], .case-frame[hidden] { display: none; }
+  .inline-arrow span, .lesser b { color: var(--accent); }
+  .inline-arrow:hover, .project-links a:hover, .resource-list a:hover { color: var(--accent); }
+  .app-figure, .record-figure { min-width: 0; }
+  .frame-options { display: flex; justify-content: flex-start; gap: 15px; margin: -10px 0 14px; }
+  .frame-choice { position: relative; padding: 6px 0; min-height: 36px; font-size: 13px; color: var(--ink-2); }
+  .frame-choice[aria-pressed="true"] { color: var(--ink); }
+  .frame-choice[aria-pressed="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; background: var(--accent); height: 2px; }
+  .case-frame img, .record-figure img { display: block; width: 100%; height: auto; border-radius: 9px; border: 1px solid var(--outline); }
+  .case-frame a, .record-figure a { display: block; cursor: zoom-in; }
+  .frame-caption, .record-figure figcaption { margin-top: 10px; color: var(--ink-3); font-size: 13px; }
+  .record-section, .project { border-block: 1px solid var(--rule); background: color-mix(in srgb, var(--ink) 2.4%, var(--bg)); }
+  .record-grid { grid-template-columns: 1.1fr .88fr; }
+  .record-copy .inline-arrow { margin-top: 16px; }
+  .field { grid-template-columns: 1fr 1fr; }
+  .resource-list a, .project-links a { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--outline); padding-block: 19px; }
+  .resource-list strong, .resource-list small { display: block; }
+  .resource-list strong { font-size: 23px; letter-spacing: -.025em; font-weight: 560; }
+  .resource-list small { color: var(--ink-2); margin-top: 4px; font-size: 14px; }
+  .resource-list b, .project-links b { font-weight: 400; }
+  .resource-list .lesser { justify-content: flex-start; font-size: 14px; padding-bottom: 0; }
+  .project { border-bottom: 0; }
+  .project-grid { grid-template-columns: 1fr 1fr; }
+  .project-links a { padding-block: 14px; font-size: 15px; }
+  @media(max-width: 820px) {
+    .hands-on { grid-template-columns: .79fr 1.21fr; gap: 26px; }
+    .record-grid, .project-grid, .field { gap: 30px; }
+    .cover-copy > p { max-width: 34ch; }
+    :global(html:lang(zh-CN)) .cover-copy > p { max-width: 20em; }
+  }
+  @media(max-width: 650px) {
+    .cover-inner { min-height: 0; display: block; }
+    .landscape { left: 0; top: auto; bottom: 0; width: 100%; height: 300px; object-position: 60% 52%; }
+    .cover-shade { background: linear-gradient(180deg,#050912 0%,#050912 calc(100% - 291px),transparent calc(100% - 182px)),linear-gradient(0deg,rgba(5,8,15,.62),transparent 12%); }
+    .cover-copy { padding: 39px 0 229px; }
+    h1, :global(html:lang(zh-CN)) h1 { font-size: clamp(53px,12.8vw,69px); }
+    .cover-copy > p { font-size: 16px; margin: 14px 0 18px; }
+    .watch { left: 20px; bottom: 17px; right: auto; gap: 9px; }
+    .play-mark { width: 34px; height: 34px; }
+    .watch strong { font-size: 13px; }
+    .hands-on, .record-grid, .field, .project-grid { grid-template-columns: 1fr; gap: 30px; padding-block: 44px; }
+    .eyeline { margin-bottom: 11px; }
+    .body-copy { margin-top: 13px; }
+    .case-actions { margin-top: 15px; }
+    .case-copy { padding-top: 0; }
+    .record-copy { grid-row: 1; }
+    .frame-options { margin: 0 0 10px; }
+    .resource-list a { padding-block: 14px; }
   }
 </style>
-
-<script>
-  import { initHeroDiscCorona, type DiscModeKey } from '../scripts/corona';
-
-  const canvas = document.getElementById('hero-corona-canvas') as HTMLCanvasElement | null;
-  const stage = document.getElementById('hero-stage');
-  const disc = document.getElementById('hero-disc');
-
-  if (canvas && stage && disc) {
-    const setMode = initHeroDiscCorona(canvas, stage, disc);
-    const stateEl = document.getElementById('lunar-state');
-    const valEl = document.getElementById('lunar-val');
-    const subEl = document.getElementById('lunar-sub');
-
-    document.querySelectorAll<HTMLButtonElement>('[data-disc-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = (btn.dataset.discMode || 'downloading') as DiscModeKey;
-        document.querySelectorAll<HTMLButtonElement>('[data-disc-mode]').forEach((b) => {
-          b.setAttribute('aria-pressed', String(b === btn));
-        });
-        disc.dataset.mode = mode;
-        disc.dataset.hue = btn.dataset.hue || 'accent';
-        if (stateEl) stateEl.textContent = btn.dataset.state || '';
-        if (valEl) {
-          const u = btn.dataset.unit || '';
-          valEl.innerHTML = u ? `${btn.dataset.val || ''}<span>${u}</span>` : (btn.dataset.val || '');
-        }
-        if (subEl) subEl.textContent = btn.dataset.sub || '';
-        setMode(mode);
-      });
-    });
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-home-inspector]').forEach((root) => {
-    root.querySelectorAll<HTMLButtonElement>('[data-ins-tab]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.insTab;
-        root.querySelectorAll<HTMLButtonElement>('[data-ins-tab]').forEach((b) => {
-          b.setAttribute('aria-selected', String(b.dataset.insTab === target));
-        });
-        root.querySelectorAll<HTMLElement>('[data-ins-pane]').forEach((p) => {
-          p.hidden = p.dataset.insPane !== target;
-        });
-      });
-    });
-  });
-</script>

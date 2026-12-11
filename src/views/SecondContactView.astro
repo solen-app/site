@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { routePath, type Lang } from '../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const film = t('Second Contact', '食既');
+const sample = '/sample/eclipse';
+const webpage = routePath(lang, 'watch/second-contact');
+const description = t(
+  'An eight-second silent film of a solar eclipse over the mountains. Watch it here or paste this page into Solen to save a copy.',
+  '月影掠过群山上空的太阳。在线观看这部八秒无声短片，或把本页地址粘贴到 Solen，将它保存下来。',
+);
+---
+<BaseLayout lang={lang} page="watch/second-contact" title={film + ' — Solen'} description={description} image={sample + '/poster.jpg'}>
+  <article class="wrap cinema">
+    <header>
+      <h1>{film}</h1>
+      <p>{t('A Solen original · 00:08 · Silent film', 'Solen 原创 · 00:08 · 无声短片')}</p>
+    </header>
+    <video width="1280" height="720" controls playsinline preload="none" poster={sample + '/poster.jpg'}
+      aria-label={t('Second Contact, a solar eclipse above mountain ridges', '《食既》，群山上空的日全食')}>
+      <source src={sample + '/master.m3u8'} type="application/vnd.apple.mpegurl" />
+      <source src={sample + '/eclipse.mp4'} type="video/mp4" />
+      <a href={sample + '/eclipse.mp4'}>{t('Watch the MP4', '播放 MP4')}</a>
+    </video>
+    <section class="save-film">
+      <div>
+        <h2>{t('Save this film with Solen', '用 Solen 保存这部短片')}</h2>
+        <p>{t('Paste this page’s address into the desktop app.', '复制本页地址，粘贴到桌面应用中。')}</p>
+        <a class="address" id="film-address" href={webpage}>{new URL(webpage, Astro.site).href}</a>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" type="button" id="copy-page" hidden data-copy-text={new URL(webpage, Astro.site).href}
+          data-copied-label={t('Link copied', '已复制链接')} aria-live="polite">{t('Copy page link', '复制本页链接')}</button>
+        <div class="more-links">
+          <a href={routePath(lang, 'guide') + '#tour'}>{t('Walkthrough', '下载步骤')}</a>
+          <a href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')}</a>
+        </div>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+<script>
+  const link = document.querySelector<HTMLAnchorElement>('#film-address')!;
+  const button = document.querySelector<HTMLButtonElement>('#copy-page')!;
+  link.textContent = link.href;
+  button.dataset.copyText = link.href;
+  if (window.isSecureContext && navigator.clipboard) button.hidden = false;
+</script>
+<style>
+  .cinema { max-width: 1250px; padding-block: clamp(34px, 5vw, 76px); }
+  .cinema header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px 24px; margin-bottom: 24px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(44px, 7vw, 90px); line-height: 1.08; letter-spacing: -.065em; font-weight: 560; }
+  header p { color: var(--ink-2); font: 13px/1.65 var(--font-mono); }
+  video { display: block; width: 100%; height: auto; max-height: 70vh; aspect-ratio: 16/9; background: #050910; border: 1px solid var(--rule); border-radius: 9px; }
+  .save-film { display: flex; justify-content: space-between; align-items: start; gap: 22px; flex-wrap: wrap; margin-top: 26px; }
+  h2 { font-size: clamp(20px, 2.4vw, 28px); line-height: 1.3; font-weight: 570; letter-spacing: -.03em; }
+  .save-film p { margin: 7px 0 4px; color: var(--ink-2); }
+  .address { color: var(--ink-2); font: 12px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+  .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+  .actions [hidden] { display: none; }
+  .more-links { display: flex; gap: 16px; }
+  .more-links a { font-size: 14px; }
+  .more-links a, .address { text-decoration: underline; text-decoration-color: var(--outline); text-underline-offset: 4px; }
+  .more-links a:hover, .address:hover { text-decoration-color: var(--accent); }
+  @media (max-width: 690px) {
+    .cinema header { display: block; margin-bottom: 18px; }
+    header p { margin-top: 8px; }
+    .save-film { display: grid; gap: 14px; margin-top: 21px; }
+    .actions { gap: 16px; }
+    .btn-primary { padding: 0 14px; }
+  }
+</style>

@@ -1,8 +1,8 @@
 # Solen Plugin Developer Specification (Protocol v1)
 # Self-contained guide for human developers and AI coding assistants.
-# Canonical spec: https://github.com/solen-app/solen/blob/main/PLUGINS.md
+# Canonical spec: https://github.com/solen-app/solen/blob/v0.6.1/PLUGINS.md
 # Official plugin repository: https://github.com/solen-app/plugins
-# Standalone helper & wheel locker: https://raw.githubusercontent.com/solen-app/solen/main/crates/plugin/src/solen_plugin.py
+# Standalone helper & wheel locker: https://raw.githubusercontent.com/solen-app/solen/v0.6.1/crates/plugin/src/solen_plugin.py
 
 ---
 
@@ -18,7 +18,7 @@ A Solen plugin is a directory containing `plugin.json` and a Python entry script
 ### Hard Sandbox Rules (CRITICAL — violating these causes runtime crashes or CI rejection)
 1. **No executable binaries** may be shipped inside a plugin package.
 2. **Proxy env vars are cleared**: Solen strips `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (upper & lower case) before spawning. Always read `req["proxy"]` (`""` for direct, or an `http(s)://` / `socks5://` URL) and pass it explicitly to your HTTP client. Note: Python stdlib `urllib.request` supports HTTP(S) proxies only; if you need `socks5://` proxy or browser TLS impersonation, declare `httpx[socks]` or `curl-cffi` in `requires`.
-3. **Read-only code & dependencies**: When `"browser-cookies"` is NOT declared, plugins run inside OS sandboxes (macOS Seatbelt + `responsibility_spawnattrs_setdisclaim`; Linux Landlock):
+3. **Read-only code & dependencies**: When `"browser-cookies"` is NOT declared, plugins on macOS and Linux run inside OS sandboxes (macOS Seatbelt + `responsibility_spawnattrs_setdisclaim`; Linux Landlock):
    - **Read-only**: bundled runtime, plugin directory, plugin `site-packages`. Never write files into your plugin directory!
    - **Read-write**: `ctx.data_dir` (persistent), `ctx.cache_dir` (and `TMPDIR`/`TEMP`/`TMP` -> `<cache_dir>/tmp`), and `req["dir"]` during `download` / temp paths during `segment`.
    - **Network**: outbound IP & system DNS only. Listening on local ports, connecting to local Unix sockets, or executing arbitrary host commands are blocked.
@@ -222,7 +222,7 @@ Request:
 - `key` Req: `{"id": 5, "op": "key", "url": "<page>", "key_url": "<key_url>", "raw": "<base64 <=64KiB>", "iv": "<hex|null>"}` -> Ok: `{"key": "<16-byte base64>"}`
 - `segment` Req: `{"id": 6, "op": "segment", "url": "<page>", "segment_url": "<seg_url>", "sequence": <int|null>, "init": <bool>, "input": "<path>", "output": "<path>"}` -> write non-empty output file -> Ok: `{}`
 
-### 5.7 `search` (defined in v1, UI planned for 0.10)
+### 5.7 `search` (wire operation; no end-user search screen in Solen 0.6)
 - Req: `{"id": 7, "op": "search", "query": "...", "page": 1, "proxy": ""}`
 - Ok: `{"items": [{"title", "url", "size"?, "duration"?, "uploader"?, "published_at"?}], "has_more": bool}`
 
@@ -247,160 +247,49 @@ Request:
 
 ---
 
-## 6. Real-World Complete Starter (`main.py`)
+## 6. Run the official example
 
-```python
-from __future__ import annotations
+Download and extract https://solenapp.org/kits/solen-plugin-example.zip.
+Open a terminal in the directory containing run_example.py. Install Python 3.13 for
+local development. No third-party packages or network access are needed for this test.
 
-import json
-import subprocess
-import urllib.error
-import urllib.parse
-import urllib.request
-from collections.abc import Mapping
-from pathlib import Path
+macOS / Linux: python3.13 run_example.py
+Windows: py -3.13 run_example.py
 
-from solen_plugin import Context, Plugin, as_list, as_mapping, fail
+Expected terminal output:
+    hello    example 1.0.0
+    resolve  100  mp4-720  1280x720  http
 
-plugin = Plugin.from_manifest(Path(__file__).with_name("plugin.json"))
+The driver launches the bundled SDK in isolated mode and sends two JSON lines. It
+keeps stdin open until it reads a final reply with the matching id. Closing stdin
+signals cancellation even while the plugin is working. The resolve request is:
+{"id":1,"op":"resolve","url":"https://example.test/v/100","proxy":"","cookies":[],"site":"example.test","expected_id":null}
 
+Use example/plugin.json, main.py and claims.tests.json as a working starting point.
+The kit includes the original sources and their MIT licenses:
+- Plugin: https://github.com/solen-app/plugins/tree/a761ed525c1a0af9b828a529ec842201c652532d/plugins/example
+- SDK: https://github.com/solen-app/solen/blob/v0.6.1/crates/plugin/src/solen_plugin.py
 
-def _cookie_header(req: Mapping[str, object], url: str) -> str:
-    """Build an HTTP Cookie header matching the target URL from host-supplied cookies."""
-    host = (urllib.parse.urlsplit(url).hostname or "").lower()
-    pairs: list[str] = []
-    for raw in as_list(req.get("cookies")):
-        c = as_mapping(raw)
-        if not c:
-            continue
-        domain = str(c.get("domain") or "").lstrip(".").lower()
-        sub = bool(c.get("include_subdomains"))
-        if host == domain or (sub and host.endswith(f".{domain}")):
-            pairs.append(f"{c['name']}={c['value']}")
-    return "; ".join(pairs)
+## 7. Try a real file, then adapt the plugin
 
+In Solen, open Plugins -> Manual install -> Local folder. Select the extracted
+example directory containing plugin.json. Paste the following in the main window:
+https://example.test/jump/eclipse?to=https%3A%2F%2Fsolenapp.org%2Fsample%2Feclipse%2Feclipse.mp4
 
-def _open(url: str, *, proxy: str, headers: dict[str, str], timeout: int = 20):
-    """Issue an HTTP request explicitly honoring req['proxy'] (env *_PROXY is cleared)."""
-    handlers = [urllib.request.ProxyHandler({"http": proxy, "https": proxy})] if proxy else []
-    opener = urllib.request.build_opener(*handlers)
-    return opener.open(urllib.request.Request(url, headers=headers), timeout=timeout)
+The example handles this share link locally, returning a redirect to its to
+parameter. Solen retrieves the real MP4 with its file downloader. The offline
+terminal test above exercises the media response with a different test URL.
+For another site, change the manifest ID, folder name, claims and claim fixtures,
+then implement resolve for that site. Return results only for supported URLs.
 
-
-@plugin.on_hello
-def on_hello(ctx: Context) -> str | None:
-    # Verify optional runtimes or third-party imports here; call fail("other", ...) if broken.
-    # Return None (or upstream package version string if plugin.json declares "follow").
-    return None
-
-
-@plugin.on("resolve")
-def on_resolve(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
-    url = str(req.get("url") or "")
-    proxy = str(req.get("proxy") or "")
-    ctx.stage("resolving")
-
-    parsed = urllib.parse.urlsplit(url)
-    parts = [p for p in parsed.path.split("/") if p]
-    if len(parts) < 2 or parts[0] != "watch":
-        fail("unsupported", f"Unsupported path: {parsed.path}")
-
-    video_id = parts[1]
-    headers = {"User-Agent": "Mozilla/5.0"}
-    cookie_str = _cookie_header(req, url)
-    if cookie_str:
-        headers["Cookie"] = cookie_str
-
-    api_url = f"https://demo.example.com/api/v1/videos/{video_id}"
-    try:
-        with _open(api_url, proxy=proxy, headers=headers) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code in (401, 403):
-            fail("login", f"Sign-in required (HTTP {exc.code})")
-        if exc.code in (404, 410):
-            fail("unavailable", "Video not found")
-        if exc.code == 429:
-            fail("rate_limited", "Rate limited by site")
-        fail("network", f"HTTP {exc.code}")
-    except TimeoutError:
-        fail("unreachable", "Timed out connecting to server")
-    except urllib.error.URLError as exc:
-        fail("network", str(exc.reason))
-
-    return {
-        "media": {
-            "id": video_id,
-            "title": str(data.get("title") or f"Video {video_id}"),
-            "page_url": url,
-            "duration": float(data.get("duration") or 0.0),
-            "formats": [
-                {
-                    "id": "hls-1080p",
-                    "url": str(data["hls_url"]),
-                    "protocol": "hls",
-                    "ext": "mp4",
-                    "video": "avc1.640028",
-                    "audio": "mp4a.40.2",
-                    "width": 1920,
-                    "height": 1080,
-                    "headers": {"Referer": url},
-                    "cookie": cookie_str or None,
-                    "download": "auto",
-                }
-            ],
-        }
-    }
-
-
-# Optional: invoking bundled QuickJS-NG when manifest declares "runtimes": ["python", "quickjs"]
-def solve_js_challenge(ctx: Context, js_expr: str) -> str:
-    qjs = ctx.runtimes.get("quickjs")
-    if not qjs:
-        fail("other", "quickjs runtime not provided")
-    proc = subprocess.run([qjs, "-e", f"print({js_expr})"], capture_output=True, text=True, timeout=10, check=True)
-    return proc.stdout.strip()
-
-
-if __name__ == "__main__":
-    plugin.run()
-```
-
----
-
-## 7. Local Testing & Dependency Locking (No Rust Required)
-
-### 7.1 Download the standalone `solen_plugin.py`
-```bash
-curl -fsSLO https://raw.githubusercontent.com/solen-app/solen/main/crates/plugin/src/solen_plugin.py
-```
-
-### 7.2 Test your plugin directly in the terminal via `--boot`
-```bash
-printf '%s\n%s\n' \
-  '{"id":0,"op":"hello","protocol":1,"runtimes":{"python":"python3"},"data_dir":"/tmp","cache_dir":"/tmp","settings":{}}' \
-  '{"id":1,"op":"resolve","url":"https://demo.example.com/watch/abc123","proxy":"","cookies":[],"site":"example.com","expected_id":null}' \
-  | python3 solen_plugin.py --boot ./plugins/demo-video main.py
-```
-If your plugin uses third-party packages installed into `./.venv_site`, pass the 3rd argument:
-`python3 solen_plugin.py --boot ./plugins/demo-video main.py ./.venv_site`.
-
-### 7.3 Lock third-party PyPI dependencies (only when `requires` is non-empty)
-```bash
-# Generates locks/<channel>.json pinning files.pythonhosted.org .whl URLs, sizes, and SHA-256
-# across any, aarch64-apple-darwin, x86_64-unknown-linux-gnu, and x86_64-pc-windows-msvc:
-python3 solen_plugin.py lock ./plugins/demo-video
-python3 solen_plugin.py verify-lock ./plugins/demo-video --channel stable
-
-# For unpacked Local Folder testing in Solen desktop app with PyPI dependencies:
-python3 solen_plugin.py lock ./plugins/demo-video --channel stable --output ./plugins/demo-video/requirements.lock.json
-```
-
-### 7.4 Load in Solen Desktop App & Optional Rust `plugin-check`
-1. In Solen desktop app: open `Plugins -> Manual Install -> Local Folder`, select `./plugins/demo-video`, and paste a test URL in the main window.
-2. (Optional if you have Rust + a clone of `solen-app/solen`):
-   `cargo run -p solen-plugin --bin plugin-check -- /path/to/plugins/demo-video`
-   Note: When you open a PR or push to a GitHub repo using `verify.yml`, GitHub Actions automatically runs `plugin-check` inside real macOS Seatbelt and Linux Landlock sandboxes for you.
+If requires is non-empty, the following commands (run from the repository root
+with solen_plugin.py available) generate and check the channel wheel lockfile:
+    python3.13 solen_plugin.py lock plugins/<id>
+    python3.13 solen_plugin.py verify-lock plugins/<id> --channel stable
+For unpacked desktop testing, generate the active lockfile inside the plugin:
+    python3.13 solen_plugin.py lock plugins/<id> --channel stable --output plugins/<id>/requirements.lock.json
+Commit locks/<channel>.json in the plugin repository. CI places the active lock
+inside the distributed ZIP as requirements.lock.json.
 
 ---
 

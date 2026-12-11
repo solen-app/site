@@ -1,62 +1,7 @@
-// 1:1 WebGL2 port of crates/scene/src/scene.wgsl + crates/scene/src/corona.rs
-// Supports two spatial modes:
-// 1. Hero Disc Stage (Home): centers the corona around the full obsidian lunar disc element
-//    with interactive corona.rs Mode presets (downloading, choosing, recording, asking, seeding).
-// 2. Ambient Limb (Subpages): calm lower-right horizon arc that never competes with prose.
-
-export type CoronaTheme = 'eclipse' | 'blood';
-export type CoronaHue = 'accent' | 'warn' | 'live' | 'deep';
-export type PagePreset = 'home' | 'download' | 'guide' | 'plugins' | 'privacy';
-export type DiscModeKey = 'downloading' | 'choosing' | 'recording' | 'asking' | 'seeding';
-
-interface LinearPalette {
-  light: [number, number, number];
-  deep: [number, number, number];
-  core: [number, number, number];
-}
-
-export interface DiscModeSpec {
-  progress: number;
-  reach: number;
-  strength: number;
-  bead: number;
-  hue: CoronaHue;
-  pace: number;
-  spin: boolean;
-}
-
-export function calcReach(bytesPerSec: number): number {
-  const hundreds = Math.max(0, bytesPerSec) / 1e5;
-  return Math.min(1.6, 0.45 + 0.39 * Math.log10(1 + hundreds));
-}
-
-export const DISC_MODES: Record<DiscModeKey, DiscModeSpec> = {
-  downloading: { progress: 0.56, reach: calcReach(22.3e6), strength: 1.0, bead: 1.0, hue: 'accent', pace: 1.0, spin: false },
-  choosing: { progress: 1.0, reach: 0.72, strength: 0.84, bead: 0.0, hue: 'accent', pace: 0.5, spin: false },
-  recording: { progress: 0.7, reach: calcReach(6.4e6), strength: 1.0, bead: 1.0, hue: 'live', pace: 1.0, spin: false },
-  asking: { progress: 1.0, reach: 0.32, strength: 0.72, bead: 0.0, hue: 'warn', pace: 0.0, spin: false },
-  seeding: { progress: 1.0, reach: calcReach(4.8e6), strength: 0.74, bead: 0.0, hue: 'deep', pace: 1.0, spin: false },
-};
-
-const PALETTES: Record<CoronaTheme, { ground: [number, number, number]; hues: Record<CoronaHue, LinearPalette> }> = {
-  eclipse: {
-    ground: [4 / 255, 6 / 255, 10 / 255],
-    hues: {
-      accent: { light: [0.25, 0.85, 1.0], deep: [0.10, 0.18, 1.0], core: [0.85, 0.97, 1.0] },
-      warn: { light: [1.0, 0.42, 0.12], deep: [0.55, 0.12, 0.02], core: [1.0, 0.88, 0.70] },
-      live: { light: [1.0, 0.13, 0.16], deep: [0.45, 0.02, 0.06], core: [1.0, 0.85, 0.85] },
-      deep: { light: [0.05, 0.13, 1.0], deep: [0.03, 0.05, 0.55], core: [0.72, 0.80, 1.0] },
-    },
-  },
-  blood: {
-    ground: [9 / 255, 5 / 255, 4 / 255],
-    hues: {
-      accent: { light: [1.0, 0.26, 0.05], deep: [0.32, 0.01, 0.015], core: [1.0, 0.80, 0.50] },
-      warn: { light: [1.0, 0.68, 0.16], deep: [0.50, 0.20, 0.02], core: [1.0, 0.94, 0.76] },
-      live: { light: [1.0, 0.12, 0.33], deep: [0.40, 0.02, 0.10], core: [1.0, 0.85, 0.90] },
-      deep: { light: [0.55, 0.016, 0.006], deep: [0.20, 0.005, 0.004], core: [1.0, 0.62, 0.42] },
-    },
-  },
+// The accent palettes and fragment shader match the desktop eclipse and blood moon scenes.
+const palettes = {
+  eclipse: { ground: [4 / 255, 6 / 255, 10 / 255], light: [0.25, 0.85, 1], deep: [0.10, 0.18, 1], core: [0.85, 0.97, 1] },
+  blood: { ground: [9 / 255, 5 / 255, 4 / 255], light: [1, 0.26, 0.05], deep: [0.32, 0.01, 0.015], core: [1, 0.80, 0.50] },
 };
 
 const VS = `#version 300 es
@@ -164,11 +109,6 @@ void main() {
   outColor = vec4(max(color, u_ground), 1.0);
 }`;
 
-function approach(v: number, target: number, share: number): number {
-  const next = v + (target - v) * share;
-  return Math.abs(target - next) < 1e-3 ? target : next;
-}
-
 interface GlBundle {
   ctx: WebGL2RenderingContext;
   loc: {
@@ -188,7 +128,7 @@ function setupGl(canvas: HTMLCanvasElement): GlBundle | null {
     alpha: false,
     depth: false,
     stencil: false,
-    powerPreference: 'high-performance',
+    powerPreference: 'low-power',
   });
   if (!gl) {
     document.documentElement.classList.add('no-webgl');
@@ -248,229 +188,53 @@ function setupGl(canvas: HTMLCanvasElement): GlBundle | null {
   };
 }
 
-const getTheme = (): CoronaTheme =>
-  document.documentElement.getAttribute('data-theme') === 'blood' ? 'blood' : 'eclipse';
-
-/** Home Hero Stage: centers WebGL2 corona precisely around the interactive full obsidian lunar disc */
-export function initHeroDiscCorona(
-  canvas: HTMLCanvasElement,
-  stageEl: HTMLElement,
-  discEl: HTMLElement
-): (mode: DiscModeKey) => void {
-  const bundle = setupGl(canvas);
-  let activeMode: DiscModeKey = 'downloading';
-  if (!bundle) {
-    return (m: DiscModeKey) => {
-      activeMode = m;
-    };
-  }
-  const { ctx, loc } = bundle;
-
-  const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let reducedMotion = reducedMedia.matches;
-  let rafId = 0;
-
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const rect = stageEl.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width * dpr));
-    const h = Math.max(1, Math.round(rect.height * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-      ctx.viewport(0, 0, w, h);
-    }
-    if (reducedMotion) renderFrame(performance.now(), true);
-  };
-  resize();
-  new ResizeObserver(resize).observe(stageEl);
-
-  const initPal = PALETTES[getTheme()];
-  const m0 = DISC_MODES[activeMode];
-  const cur = {
-    phase: 0.16,
-    turn: 0.0,
-    progress: m0.progress,
-    reach: m0.reach,
-    strength: reducedMotion ? m0.strength : 0.0,
-    bead: m0.bead,
-    light: [...initPal.hues[m0.hue].light] as [number, number, number],
-    deep: [...initPal.hues[m0.hue].deep] as [number, number, number],
-    core: [...initPal.hues[m0.hue].core] as [number, number, number],
-    ground: [...initPal.ground] as [number, number, number],
-  };
-
-  let last = performance.now();
-
-  function renderFrame(now: number, snap = false) {
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    last = now;
-    const target = DISC_MODES[activeMode];
-    const share = snap || reducedMotion ? 1.0 : 1.0 - Math.exp(-dt / 0.1);
-
-    if (!reducedMotion) {
-      cur.phase = (cur.phase + (dt * target.pace) / 24.0) % 1.0;
-    }
-    if (reducedMotion) {
-      cur.turn = 0;
-    } else if (target.spin) {
-      cur.turn = (cur.turn + dt / 2.4) % 1.0;
-    } else if (cur.turn > 0) {
-      const nt = approach(cur.turn, 1.0, share);
-      cur.turn = nt >= 1.0 ? 0.0 : nt;
-    }
-
-    cur.progress = approach(cur.progress, target.progress, share);
-    cur.reach = approach(cur.reach, target.reach, share);
-    cur.strength = approach(cur.strength, target.strength, share);
-    cur.bead = approach(cur.bead, target.bead, share);
-
-    const tp = PALETTES[getTheme()];
-    const pal = tp.hues[target.hue];
-    for (let i = 0; i < 3; i++) {
-      cur.light[i] = approach(cur.light[i], pal.light[i], share);
-      cur.deep[i] = approach(cur.deep[i], pal.deep[i], share);
-      cur.core[i] = approach(cur.core[i], pal.core[i], share);
-      cur.ground[i] = approach(cur.ground[i], tp.ground[i], share);
-    }
-
-    const sRect = stageEl.getBoundingClientRect();
-    const dRect = discEl.getBoundingClientRect();
-    const cx = (dRect.left - sRect.left + dRect.width * 0.5) * dpr;
-    const cy = (dRect.top - sRect.top + dRect.height * 0.5) * dpr;
-    const rad = dRect.width * 0.5 * dpr;
-
-    ctx.uniform4f(loc.size, canvas.width, canvas.height, 0, cur.phase);
-    ctx.uniform4f(loc.disc, cx, cy, rad, cur.strength);
-    ctx.uniform4f(loc.arc, cur.progress, cur.turn, cur.reach, cur.bead);
-    ctx.uniform3fv(loc.light, cur.light);
-    ctx.uniform3fv(loc.deep, cur.deep);
-    ctx.uniform3fv(loc.core, cur.core);
-    ctx.uniform3fv(loc.ground, cur.ground);
-    ctx.drawArrays(ctx.TRIANGLES, 0, 3);
-  }
-
-  function loop(now: number) {
-    renderFrame(now, false);
-    if (!reducedMotion) rafId = requestAnimationFrame(loop);
-  }
-
-  reducedMedia.addEventListener('change', (e) => {
-    reducedMotion = e.matches;
-    if (reducedMotion) {
-      cancelAnimationFrame(rafId);
-      renderFrame(performance.now(), true);
-    } else {
-      last = performance.now();
-      rafId = requestAnimationFrame(loop);
-    }
-  });
-
-  window.addEventListener('solen:theme', () => {
-    if (reducedMotion) renderFrame(performance.now(), true);
-  });
-
-  if (reducedMotion) renderFrame(performance.now(), true);
-  else rafId = requestAnimationFrame(loop);
-
-  return (nextMode: DiscModeKey) => {
-    activeMode = nextMode;
-    if (reducedMotion) renderFrame(performance.now(), true);
-  };
-}
-
-/** Subpages: subtle lower-right horizon limb matching the desktop settings overlay */
-export function initCorona(canvas: HTMLCanvasElement, _preset: PagePreset): void {
+export function initCorona(canvas: HTMLCanvasElement) {
   const bundle = setupGl(canvas);
   if (!bundle) return;
   const { ctx, loc } = bundle;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let visible = false;
+  let frame = 0;
+  let lastDraw = 0;
 
-  const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let reducedMotion = reducedMedia.matches;
-  let rafId = 0;
-
-  let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    const w = Math.max(1, Math.round(window.innerWidth * dpr));
-    const h = Math.max(1, Math.round(window.innerHeight * dpr));
+  function draw(now: number) {
+    const dpr = Math.min(devicePixelRatio, 1.25);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
+    const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
       ctx.viewport(0, 0, w, h);
     }
-    if (reducedMotion) renderFrame(performance.now(), true);
-  };
-  resize();
-  window.addEventListener('resize', resize);
-
-  const initPal = PALETTES[getTheme()];
-  const cur = {
-    phase: 0.22,
-    light: [...initPal.hues.accent.light] as [number, number, number],
-    deep: [...initPal.hues.accent.deep] as [number, number, number],
-    core: [...initPal.hues.accent.core] as [number, number, number],
-    ground: [...initPal.ground] as [number, number, number],
-    strength: reducedMotion ? 0.36 : 0.0,
-  };
-
-  let last = performance.now();
-
-  function renderFrame(now: number, snap = false) {
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    last = now;
-    const share = snap || reducedMotion ? 1.0 : 1.0 - Math.exp(-dt / 0.14);
-    const narrow = window.innerWidth < 900;
-
-    if (!reducedMotion) {
-      cur.phase = (cur.phase + (dt * 0.4) / 24.0) % 1.0;
-    }
-    cur.strength = approach(cur.strength, narrow ? 0.24 : 0.38, share);
-
-    const tp = PALETTES[getTheme()];
-    for (let i = 0; i < 3; i++) {
-      cur.light[i] = approach(cur.light[i], tp.hues.accent.light[i], share);
-      cur.deep[i] = approach(cur.deep[i], tp.hues.accent.deep[i], share);
-      cur.core[i] = approach(cur.core[i], tp.hues.accent.core[i], share);
-      cur.ground[i] = approach(cur.ground[i], tp.ground[i], share);
-    }
-
-    // Disc sits just outside bottom-right corner casting a quiet horizon arc
-    const cx = window.innerWidth * (narrow ? 1.2 : 1.06) * dpr;
-    const cy = window.innerHeight * (narrow ? 0.96 : 0.92) * dpr;
-    const rad = Math.min(340, Math.max(180, window.innerWidth * 0.23)) * dpr;
-
-    ctx.uniform4f(loc.size, canvas.width, canvas.height, 0, cur.phase);
-    ctx.uniform4f(loc.disc, cx, cy, rad, cur.strength);
-    ctx.uniform4f(loc.arc, 1.0, 0.0, 0.5, 0.0);
-    ctx.uniform3fv(loc.light, cur.light);
-    ctx.uniform3fv(loc.deep, cur.deep);
-    ctx.uniform3fv(loc.core, cur.core);
-    ctx.uniform3fv(loc.ground, cur.ground);
+    const color = palettes[document.documentElement.dataset.theme === 'blood' ? 'blood' : 'eclipse'];
+    ctx.uniform4f(loc.size, w, h, 0, motion.matches ? 0.22 : (now / 60000) % 1);
+    ctx.uniform4f(loc.disc, w * 1.04, h * 1.12, Math.min(w * 0.28, h * 0.58), 0.37);
+    ctx.uniform4f(loc.arc, 1, 0, 0.6, 0);
+    ctx.uniform3fv(loc.light, color.light);
+    ctx.uniform3fv(loc.deep, color.deep);
+    ctx.uniform3fv(loc.core, color.core);
+    ctx.uniform3fv(loc.ground, color.ground);
     ctx.drawArrays(ctx.TRIANGLES, 0, 3);
   }
-
-  function loop(now: number) {
-    renderFrame(now, false);
-    if (!reducedMotion) rafId = requestAnimationFrame(loop);
-  }
-
-  reducedMedia.addEventListener('change', (e) => {
-    reducedMotion = e.matches;
-    if (reducedMotion) {
-      cancelAnimationFrame(rafId);
-      renderFrame(performance.now(), true);
-    } else {
-      last = performance.now();
-      rafId = requestAnimationFrame(loop);
+  function tick(now: number) {
+    if (now - lastDraw >= 1000 / 24) {
+      draw(now);
+      lastDraw = now;
     }
-  });
-
-  window.addEventListener('solen:theme', () => {
-    if (reducedMotion) renderFrame(performance.now(), true);
-  });
-
-  if (reducedMotion) renderFrame(performance.now(), true);
-  else rafId = requestAnimationFrame(loop);
+    frame = requestAnimationFrame(tick);
+  }
+  function refresh() {
+    cancelAnimationFrame(frame);
+    if (!visible || document.hidden) return;
+    draw(performance.now());
+    if (!motion.matches) frame = requestAnimationFrame(tick);
+  }
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    refresh();
+  }).observe(canvas);
+  new ResizeObserver(refresh).observe(canvas);
+  motion.addEventListener('change', refresh);
+  window.addEventListener('solen:theme', refresh);
+  document.addEventListener('visibilitychange', refresh);
 }

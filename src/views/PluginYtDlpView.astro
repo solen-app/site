@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { RELEASE, routePath, type Lang } from '../data/site';
+import '../styles/plugins.css';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const base = routePath(lang, 'plugins');
+const repo = RELEASE.pluginsRepoUrl;
+const description = t('Install the yt-dlp plugin in Solen, choose a format from a video page, and manage its permissions and update channels.', '在 Solen 里安装 yt-dlp 插件，从视频网页选择画质和音轨，管理登录权限和更新渠道。');
+---
+<BaseLayout lang={lang} page="plugins" image="/screenshots/plugins.jpg" title={t('yt-dlp for Solen · Install & use', 'yt-dlp 插件 · 安装与使用 · Solen')} description={description}>
+  <article class="plug-page wrap">
+    <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航')}><a href={base}>{t('Plugins', '插件目录')}</a><span aria-hidden="true">/</span>yt-dlp</nav>
+    <header class="plug-hero plug-detail-hero">
+      <div>
+        <h1>yt-dlp</h1>
+        <p class="plug-lead">{t('Paste a video page into Solen. Choose a picture quality, save an audio track, or start recording a live stream when the site offers one.', '把视频网页粘贴到 Solen，挑选画质、保存单独的音轨，或录制站点提供的直播流。')}</p>
+        <div class="plug-actions">
+          <a class="plug-button" href="#install">{t('Install in Solen', '在 Solen 中安装')} <span aria-hidden="true">↓</span></a>
+          <a class="plug-link" href={repo + '/tree/main/plugins/yt-dlp'}>{t('Plugin source', '插件源码')} <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <dl class="plug-facts">
+        <div><dt>{t('Repository', '插件仓库')}</dt><dd><a href={repo}>solen-app/plugins</a></dd></div>
+        <div><dt>{t('Site support', '支持的站点')}</dt><dd><a href="https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md">{t('yt-dlp site list', 'yt-dlp 站点列表')} ↗</a></dd></div>
+        <div><dt>{t('Update channels', '更新渠道')}</dt><dd>stable / nightly</dd></div>
+      </dl>
+    </header>
+    <section class="plug-section plug-info" id="install">
+      <h2>{t('Install & try a link', '安装并试用')}</h2>
+      <div>
+        <ol class="plug-steps">
+          <li><strong>{t('Find the plugin.', '查找插件。')}</strong> {t('Open the puzzle-piece button in the upper right of Solen. Search for yt-dlp or paste a video URL to find matching plugins.', '点击 Solen 右上角的拼图按钮。搜索 yt-dlp，或粘贴视频网页，查找支持该网址的插件。')}</li>
+          <li><strong>{t('Review and install.', '确认权限并安装。')}</strong> {t('Open the yt-dlp entry from solen-app/plugins. Read its permissions, then install the stable channel. Solen sets up the runtimes and dependencies.', '选中 solen-app/plugins 仓库的 yt-dlp，查看所需权限，安装稳定渠道。Solen 会准备运行时和依赖。')}</li>
+          <li><strong>{t('Choose a format.', '选择格式。')}</strong> {t('Back in the main window, paste a supported page URL. Select from the video and audio formats the site returns, then start the task.', '回到主窗口，粘贴受支持的网页地址，从站点返回的视频画质或音轨中选择，再开始任务。')}</li>
+        </ol>
+        <a class="plug-link" href={routePath(lang, 'download')}>{t('Get Solen for your computer', '下载桌面版 Solen')} <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="plug-section plug-info" id="permissions">
+      <h2>{t('Permissions & sign-in', '权限与登录')}</h2>
+      <div>
+        <p><strong>browser-cookies</strong> · {t('The plugin declares access to local browser profiles and the system keychain. Declaring this permission disables Solen’s filesystem sandbox for the plugin process. Solen asks you to confirm at installation.', '插件声明了读取本机浏览器资料和系统钥匙串的权限。声明此权限会关闭该插件进程的文件系统沙盒，安装时需要你确认。')}</p>
+        <p>{t('Reading a browser profile is off by default. If a page requires your account, select the browser and profile in the plugin’s settings. On macOS, access to a protected profile can require Full Disk Access.', '插件默认不读取浏览器登录信息。遇到需要账号的页面时，可在插件设置中选择浏览器和具体用户资料。macOS 上读取受保护的资料可能需要授予「完全磁盘访问权限」。')}</p>
+        <p><strong>any-host</strong> · {t('Lets the plugin recognize matching URL patterns on sites that use their own domain names.', '允许插件通过网址规则匹配使用独立域名的站点实例。')}</p>
+      </div>
+    </section>
+    <section class="plug-section plug-info" id="updates">
+      <h2>{t('When a site changes', '网站改版之后')}</h2>
+      <div><p>{t('This plugin tracks upstream yt-dlp independently of Solen releases. Stable follows regular releases. Nightly picks up prerelease fixes after the plugin repository’s checks pass.', '插件独立跟进上游 yt-dlp。stable 跟随正式版，nightly 在插件仓库检查通过后提供预发布修复，站点适配可以单独更新。')}</p>
+      <p>{t('In the plugin details, refresh and install an available update or switch channels. If an update breaks a site, use the previous-version action when a previous version is available.', '在插件管理器刷新后，可以在详情里安装更新或切换渠道。如果升级后某个站点无法解析，保留有旧版本时可点「换回上一版」。')}</p>
+      <a class="plug-link" href={repo + '/issues'}>{t('Report a plugin issue', '反馈插件问题')} <span aria-hidden="true">↗</span></a></div>
+    </section>
+  </article>
+</BaseLayout>

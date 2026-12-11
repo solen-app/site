@@ -5,12 +5,42 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "19 3 * * *"
 
 permissions:
   contents: read
 
 jobs:
+  release:
+    name: Resolve published desktop release
+    runs-on: ubuntu-latest
+    outputs:
+      snapshot: ${{ steps.release.outputs.snapshot }}
+      build: ${{ steps.release.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/solen-app/solen/releases/latest | node scripts/sync-release.mjs
+          echo "snapshot=$(jq -c . src/data/release.json)" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            curl --fail --silent --show-error --retry 2 "https://solenapp.org/release.json" > "$RUNNER_TEMP/live-release.json"
+            matches=$(jq -s 'if length == 2 then .[0] == .[1] else error("Invalid live release snapshot") end' src/data/release.json "$RUNNER_TEMP/live-release.json")
+            if [[ "$matches" == true ]]; then
+              echo "build=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "build=true" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: release
+    if: needs.release.outputs.build == 'true'
     name: Build & Check
     runs-on: ubuntu-latest
     steps:
@@ -22,6 +52,11 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
+
+      - name: Select release for this deployment
+        env:
+          RELEASE_SNAPSHOT: ${{ needs.release.outputs.snapshot }}
+        run: echo "$RELEASE_SNAPSHOT" > src/data/release.json
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

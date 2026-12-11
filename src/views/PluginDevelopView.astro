@@ -1,0 +1,109 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { RELEASE, routePath, type Lang } from '../data/site';
+import '../styles/plugins.css';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const base = routePath(lang, 'plugins');
+const spec = RELEASE.repoUrl + '/blob/v0.6.1/PLUGINS.md';
+const source = RELEASE.pluginsRepoUrl + '/tree/a761ed525c1a0af9b828a529ec842201c652532d/plugins/example';
+const sample = new URL('https://example.test/jump/eclipse');
+sample.searchParams.set('to', 'https://solenapp.org/sample/eclipse/eclipse.mp4');
+const kit = '/kits/solen-plugin-example.zip';
+const transcript = '$ python3.13 run_example.py\n\nhello    example 1.0.0\nresolve  100  mp4-720  1280x720  http';
+const description = t('Run a working Solen plugin in Python, load it in the desktop app, and publish it in the official directory or your own repository.', '用 Python 运行 Solen 官方示例插件，在桌面端下载一段样片，再把自己的插件发布到官方目录或独立仓库。');
+---
+<BaseLayout lang={lang} page="plugins" image="/screenshots/plugins.jpg" title={t('Build your first Solen plugin', '开发第一个 Solen 插件')} description={description}>
+  <article class="plug-page wrap">
+    <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航')}><a href={base}>{t('Plugins', '插件目录')}</a><span aria-hidden="true">/</span>{t('Developer guide', '开发指南')}</nav>
+    <header class="plug-hero plug-detail-hero">
+      <div>
+        <h1>{t('Build your first plugin.', '写出第一个插件。')}</h1>
+        <p class="plug-lead">{t('Teach Solen to read a page from your site. The official Python example resolves a page into an MP4 format. Run it locally, then load the same code in Solen.', '让 Solen 识别你的网站。官方 Python 示例演示如何从一个网页地址返回 MP4 格式。先在终端运行，再把同一份代码载入桌面端。')}</p>
+        <div class="plug-actions">
+          <a class="plug-button" href={kit} download>{t('Download example + SDK', '下载示例与 SDK')} <span aria-hidden="true">↓</span></a>
+          <a class="plug-link" href={source}>{t('Example source', '示例源码')} <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <figure class="plug-terminal">
+        <figcaption>run_example.py</figcaption>
+        <pre><code set:text={transcript}></code></pre>
+      </figure>
+    </header>
+    <section class="plug-section plug-info" id="run">
+      <h2>{t('Run the example', '运行官方示例')}</h2>
+      <div><p>{t('Unzip the download and open a terminal in the folder containing run_example.py. With Python 3.13 installed, run the command for your system. The example uses only the standard library and resolves the test URL offline.', '解压后，在含有 run_example.py 的目录打开终端。安装 Python 3.13 后，运行适合当前系统的命令。示例仅用标准库，可以离线解析测试地址。')}</p>
+        <div class="plug-commands"><div><span>macOS / Linux</span><code>python3.13 run_example.py</code></div><div><span>Windows</span><code>py -3.13 run_example.py</code></div></div>
+        <p>{t('The first line is the plugin’s handshake. The second reports the media ID, format ID, dimensions and protocol from the reply to https://example.test/v/100.', '第一行显示握手返回的插件编号和版本。第二行来自对 https://example.test/v/100 的解析响应，依次列出媒体编号、格式编号、尺寸和协议。')}</p>
+      </div>
+    </section>
+    <section class="plug-section plug-info" id="use">
+      <h2>{t('Download the sample in Solen', '在 Solen 里下载样片')}</h2>
+      <div><p>{t('In the desktop app, open Plugins → Manual install → Local folder and select the extracted example folder containing plugin.json. Paste the share link below in the main window. Solen downloads the MP4 and asks for confirmation if you have enabled that setting.', '在桌面端打开「插件 → 手动安装 → 本地目录」，选中解压后含有 plugin.json 的 example 文件夹。回到主窗口粘贴下面的分享链接。Solen 会下载 MP4，开启了开始前确认时需先确认保存。')}</p>
+        <div class="plug-copy-box"><code data-example-url>{sample.href}</code><button class="plug-copy" hidden data-example-copy data-copy-text={sample.href} data-copy-label={t('Copy URL', '复制网址')} data-copied-label={t('Copied', '已复制')}>{t('Copy URL', '复制网址')}</button></div>
+        <p>{t('Here the same plugin returns a redirect. It reads the target from the share link’s to parameter and hands the sample URL to Solen’s file downloader.', '这次示例插件返回重定向地址。它从分享链接的 to 参数中取出样片直链，交给 Solen 下载文件。')}</p>
+      </div>
+    </section>
+    <section class="plug-section plug-info" id="protocol">
+      <h2>{t('Adapt it to your site', '接入自己的站点')}</h2>
+      <div>
+        <p><strong>plugin.json</strong> · {t('Give your plugin an ID and a matching folder name. Set claims to the hosts and paths you support. In claims.tests.json, include both a URL you handle and one you pass over.', '给插件指定编号，目录使用相同名称。在 claims 中声明支持的域名和路径，在 claims.tests.json 中各写一个应匹配和应跳过的网址。')}</p>
+        <p><strong>main.py</strong> · {t('Implement resolve for your site. Return media and its formats, a redirect, or playlist entries. For a standard HTTP file or HLS stream, the desktop app can do the download. Test the result from the main window.', '在 resolve 中解析目标站点，返回媒体及可选格式、重定向地址或播放列表条目。标准 HTTP 文件和 HLS 流可交给桌面端下载。改完后，用主窗口验证真实网址。')}</p>
+        <p><strong>{t('Dependencies', '第三方依赖')}</strong> · {t('Declare PyPI requirements in requires. Use the SDK lock and verify-lock commands to generate and check the wheel lockfiles before publishing.', '在 requires 中声明 PyPI 依赖，发布前用 SDK 的 lock 和 verify-lock 命令生成并核对 wheel 锁定文件。')}</p>
+        <div class="plug-actions">
+          <a class="plug-link" href={spec}>{t('Full protocol v1', '协议 v1 全文')} <span aria-hidden="true">↗</span></a>
+          <a class="plug-link" href="/plugins-spec.txt">{t('Plain-text reference', '纯文本开发参考')} <span aria-hidden="true">→</span></a>
+          <button hidden class="plug-link plug-copy-spec" type="button" data-success={t('Reference copied.', '已复制开发参考。')} data-failure={t('Copy failed. Open the plain-text reference to select and copy it.', '复制失败，请打开纯文本开发参考手动复制。')}>{t('Copy reference for AI', '复制开发参考给 AI')}</button>
+        </div>
+        <p class="plug-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="plug-section plug-info" id="publish">
+      <h2>{t('Publish a plugin', '发布插件')}</h2>
+      <div>
+        <h3>{t('Contribute to the official directory', '提交到官方目录')}</h3>
+        <p>{t('Fork solen-app/plugins and add plugins/<id>/ with the manifest, entry script and README. Include a lockfile per channel if you use third-party packages. Open a pull request. CI checks the manifest, dependencies, sandbox behavior and reproducible package before a merge publishes the update.', 'Fork solen-app/plugins，把清单、入口脚本和 README 放入 plugins/<编号>/。有第三方依赖时，提交各渠道的锁定文件。通过 PR 提交后，CI 检查清单、依赖、沙盒运行和打包一致性，合入后发布。')}</p>
+        <a class="plug-link" href={RELEASE.pluginsRepoUrl + '#readme'}>{t('Submission guidelines', '查看收录范围与提交约定')} <span aria-hidden="true">↗</span></a>
+        <h3>{t('Publish from your own repository', '在自己的仓库发布')}</h3>
+        <p>{t('Use the same directory layout in a public GitHub repository. Reuse the official verify and publish workflows, plus follow if you track upstream releases. Share owner/repository with users so they can add the source in Solen’s Plugin repositories panel.', '在公开 GitHub 仓库使用相同目录结构，复用官方 verify、publish 工作流。需要跟随上游发布时再接入 follow。把「所有者/仓库名」发给用户，即可在 Solen 的「插件仓库」中添加。')}</p>
+        <a class="plug-link" href={spec + '#74-自建插件仓库与复用官方-ci-工作流'}>{t('Repository workflow templates', '查看仓库工作流模板')} <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<script>
+  const sampleLabel = document.querySelector<HTMLElement>('[data-example-url]');
+  const sampleCopy = document.querySelector<HTMLButtonElement>('[data-example-copy]');
+  if (sampleLabel && sampleCopy) {
+    const url = new URL(sampleLabel.textContent!.trim());
+    url.searchParams.set('to', new URL('/sample/eclipse/eclipse.mp4', location.origin).href);
+    sampleLabel.textContent = url.href;
+    sampleCopy.dataset.copyText = url.href;
+    sampleCopy.hidden = !navigator.clipboard;
+  }
+
+  const specButton = document.querySelector<HTMLButtonElement>('.plug-copy-spec');
+  const status = document.querySelector<HTMLElement>('.plug-status');
+  if (specButton && status && navigator.clipboard) {
+    specButton.hidden = false;
+    specButton.addEventListener('click', async () => {
+      try {
+        const body = fetch('/plugins-spec.txt').then(async (response) => {
+          if (!response.ok) throw new Error('Reference unavailable');
+          return new Blob([await response.text()], { type: 'text/plain' });
+        });
+        if (typeof ClipboardItem === 'function' && typeof navigator.clipboard.write === 'function') {
+          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': body })]);
+        } else {
+          await navigator.clipboard.writeText(await (await body).text());
+        }
+        status.textContent = specButton.dataset.success!;
+      } catch {
+        status.textContent = specButton.dataset.failure!;
+      }
+    });
+  }
+</script>

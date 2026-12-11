@@ -6,6 +6,16 @@ export default defineConfig({
   output: 'static',
   trailingSlash: 'ignore',
   integrations: [
+    {
+      name: 'installer-downloads',
+      hooks: {
+        'astro:config:setup': ({ command, injectRoute }) => {
+          if (command === 'dev') {
+            injectRoute({ pattern: '/dl/[platform]', entrypoint: './delivery/dev-route.ts', prerender: false });
+          }
+        },
+      },
+    },
     sitemap({
       i18n: {
         defaultLocale: 'en',
