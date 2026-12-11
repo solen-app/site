@@ -124,14 +124,33 @@ const description = t('An open-source desktop downloader for web video, live str
   const playButton = document.querySelector<HTMLButtonElement>('#play-film')!;
   const filmStatus = document.querySelector<HTMLElement>('.film-status')!;
 
+  const title = document.querySelector<HTMLHeadingElement>('#cover-title')!;
   const openingTitle = document.querySelector<HTMLElement>('.title-opening')!;
   const endingTitle = document.querySelector<HTMLElement>('.title-ending')!;
   const replayFrame = document.querySelector<HTMLCanvasElement>('.replay-frame')!;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function showEnding(ended: boolean) {
-    openingTitle.setAttribute('aria-hidden', String(ended));
-    endingTitle.setAttribute('aria-hidden', String(!ended));
+  let titleFrame = 0;
+  let endingOpacity = 0;
+
+  function syncTitle() {
+    // Cue times are seconds in the eight-second source film.
+    const progress = Math.min(1, Math.max(0, (film.currentTime - 6) / 1.2));
+    const ending = progress >= 0.5;
+    const opacity = reducedMotion.matches ? Number(ending) : progress * progress * (3 - 2 * progress);
+    if (opacity === endingOpacity) return;
+
+    title.style.setProperty('--ending-opacity', String(opacity));
+    if (ending !== (endingOpacity >= 0.5)) {
+      openingTitle.setAttribute('aria-hidden', String(ending));
+      endingTitle.setAttribute('aria-hidden', String(!ending));
+    }
+    endingOpacity = opacity;
+  }
+
+  function followFilm() {
+    syncTitle();
+    titleFrame = requestAnimationFrame(followFilm);
   }
 
   function syncPlayback() {
@@ -145,9 +164,17 @@ const description = t('An open-source desktop downloader for web video, live str
     syncPlayback();
   }
   for (const event of ['play', 'pause', 'ended']) film.addEventListener(event, syncPlayback);
-  film.addEventListener('ended', () => showEnding(true));
+  for (const event of ['pause', 'waiting', 'ended', 'emptied', 'error']) {
+    film.addEventListener(event, () => {
+      cancelAnimationFrame(titleFrame);
+      syncTitle();
+    });
+  }
+  film.addEventListener('seeked', syncTitle);
+  reducedMotion.addEventListener('change', syncTitle);
   film.addEventListener('playing', () => {
-    showEnding(false);
+    cancelAnimationFrame(titleFrame);
+    followFilm();
     if (replayFrame.classList.contains('held')) {
       replayFrame.classList.remove('held');
       if (!reducedMotion.matches) {
@@ -208,11 +235,9 @@ const description = t('An open-source desktop downloader for web video, live str
   h1, h2, p, figure { margin: 0; }
   h1 { display: grid; font-size: clamp(64px,6.6vw,100px); font-weight: 600; letter-spacing: -.077em; line-height: .98; color: #f5f7fb; }
   h1 > span { grid-area: 1 / 1; transition-property: none; }
-  h1 > [aria-hidden="true"] { opacity: 0; pointer-events: none; user-select: none; }
-  @media (prefers-reduced-motion: no-preference) {
-    .title-opening[aria-hidden="true"] { transition: opacity 160ms ease-in; }
-    .title-ending[aria-hidden="false"] { transition: opacity 420ms ease-out 160ms; }
-  }
+  .title-opening { opacity: calc(1 - var(--ending-opacity, 0)); }
+  .title-ending { opacity: var(--ending-opacity, 0); }
+  h1 > [aria-hidden="true"] { pointer-events: none; user-select: none; }
   :global(html:lang(zh-CN)) h1 { font-size: clamp(62px,6.25vw,92px); letter-spacing: -.066em; line-height: 1.09; }
   .cover-copy > p { max-width: 41ch; margin: 23px 0 25px; color: #bec9d6; font-size: clamp(16px,1.3vw,19px); line-height: 1.58; }
   :global(html:lang(zh-CN)) .cover-copy > p { max-width: 23em; }
