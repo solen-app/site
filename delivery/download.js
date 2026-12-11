@@ -8,14 +8,37 @@ export async function download(request, platform, release) {
 
   const source = `https://github.com/solen-app/solen/releases/download/v${release.version}/${asset.name}`;
   const headers = new Headers({ 'Accept-Encoding': 'identity' });
-  for (const name of ['range', 'if-range', 'if-none-match', 'if-modified-since']) {
-    const value = request.headers.get(name);
-    if (value !== null) headers.set(name, value);
+  const ifNoneMatch = request.headers.get('if-none-match');
+  const ifModifiedSince = request.headers.get('if-modified-since');
+  if (ifNoneMatch !== null) headers.set('if-none-match', ifNoneMatch);
+  else if (ifModifiedSince !== null) headers.set('if-modified-since', ifModifiedSince);
+  const range = request.headers.get('range');
+  const ifRange = request.headers.get('if-range');
+  if (request.method === 'GET' && range && /^bytes=(?:\d+-\d*|-\d+)$/i.test(range) && !ifRange?.startsWith('W/')) {
+    headers.set('range', range);
   }
 
+  const init = { method: request.method, headers, signal: request.signal };
   let upstream;
   try {
-    upstream = await fetch(source, { method: request.method, headers, signal: request.signal });
+    upstream = await fetch(source, init);
+    if (headers.has('range') && ifRange !== null && (upstream.status === 206 || upstream.status === 416)) {
+      let validators = upstream.headers;
+      if (upstream.status === 416) {
+        // Unsatisfiable ranges at the release origin carry no representation validators.
+        const metadata = await fetch(source, { method: 'HEAD', headers: { 'Accept-Encoding': 'identity' }, signal: request.signal });
+        if (metadata.status !== 200) {
+          await upstream.body?.cancel();
+          return unavailable(source);
+        }
+        validators = metadata.headers;
+      }
+      if (!matchesIfRange(ifRange, validators)) {
+        await upstream.body?.cancel();
+        headers.delete('range');
+        upstream = await fetch(source, init);
+      }
+    }
   } catch (error) {
     if (request.signal?.aborted) throw error;
     return unavailable(source);
@@ -40,6 +63,15 @@ export async function download(request, platform, release) {
   result.set('Content-Disposition', `attachment; filename="${asset.name}"`);
   result.set('Content-Type', 'application/octet-stream');
   return new Response(upstream.body, { status: upstream.status, headers: result });
+}
+
+/** @param {string} condition @param {Headers} headers */
+function matchesIfRange(condition, headers) {
+  if (condition.startsWith('"')) return condition === headers.get('etag');
+  const modified = headers.get('last-modified');
+  const date = headers.get('date');
+  return modified !== null && date !== null &&
+    Date.parse(condition) === Date.parse(modified) && Date.parse(date) - Date.parse(modified) >= 60_000;
 }
 
 /** @param {string} source */

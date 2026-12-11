@@ -11,6 +11,14 @@ pnpm build    # runs astro check && astro build -> dist/
 pnpm preview  # run built dist/ and the download function with Wrangler on port 4321
 ```
 
+## Film and plugin examples
+
+The homepage, guide and [Second Contact](https://solenapp.org/watch/second-contact/) use the same original film. The player offers an HLS master playlist and an MP4 so the desktop app can discover both sources from the page address. The English and Chinese pages use the same media in `public/sample/eclipse`.
+
+To render the poster, MP4 and HLS renditions again, run `python3 scripts/render-eclipse.py OUTPUT_DIRECTORY` with NumPy, Pillow and FFmpeg installed. The site serves the checked-in assets directly.
+
+To rebuild the developer guide’s example kit from the desktop SDK and official plugin source, run `python3 scripts/pack-plugin-example.py PATH_TO_SOLEN PATH_TO_PLUGINS`. The script selects the upstream revisions included in the archive.
+
 ## Cloudflare Pages Deployment
 
 - **Pages project**: `solen-site` (`solenapp.org`, with `solen.sh` 301-redirected via Cloudflare Redirect Rules)

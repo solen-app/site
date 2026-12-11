@@ -26,7 +26,7 @@ const packages = [
         <time datetime={RELEASE.date}>{RELEASE.date}</time>
         <a href={RELEASE.releasesUrl}>{zh ? 'GitHub 发布记录' : 'Release notes on GitHub'}</a>
       </div>
-      {!zh && RELEASE.tag.startsWith('v0.6.') && <p class="interface-language">The desktop interface in Solen 0.6 is in Simplified Chinese.</p>}
+      {!zh && RELEASE.interfaceLanguageNote && <p class="interface-language">{RELEASE.interfaceLanguageNote}</p>}
     </header>
     <section aria-label={zh ? '选择安装包' : 'Choose a package'}>
       {packages.map(({ name, file, extension, requirements }) => (

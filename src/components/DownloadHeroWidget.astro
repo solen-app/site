@@ -20,6 +20,7 @@ const choose = routePath(lang, 'download');
     <a href={choose} class="all-downloads" data-all-downloads hidden>{zh ? '其他平台' : 'Other platforms'}</a>
   </div>
   <div class="package-note"><span>{RELEASE.tag}</span><span data-selected-package>macOS · Windows · Linux</span></div>
+  {!zh && RELEASE.interfaceLanguageNote && <p class="ui-language">{RELEASE.interfaceLanguageNote}</p>}
   {platforms.map(platform => <template data-platform={platform.id} data-label={platform.label} data-detail={platform.detail} data-link={platform.link}></template>)}
 </div>
 
@@ -30,6 +31,7 @@ const choose = routePath(lang, 'download');
   .all-downloads:hover { color: var(--ink); text-decoration: underline; }
   .all-downloads[hidden] { display: none; }
   .package-note { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 11px; font: 12px/1.5 var(--font-mono); color: var(--ink-3); }
+  .ui-language { margin: 3px 0 0; color: var(--ink-2); font-size: 13px; }
   .package-note span + span { border-left: 1px solid var(--outline); padding-left: 9px; }
 </style>
 

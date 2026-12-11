@@ -20,6 +20,7 @@ function installer(platform: keyof typeof published.files) {
 
 export const RELEASE = {
   tag,
+  interfaceLanguageNote: published.version.startsWith('0.6.') ? 'Desktop interface in Simplified Chinese.' : undefined,
   date: published.date,
   repoUrl,
   pluginsRepoUrl: 'https://github.com/solen-app/plugins',

@@ -75,11 +75,11 @@ jobs:
   deploy:
     name: Deploy to Cloudflare Pages
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-production
-      cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -95,7 +95,28 @@ jobs:
           name: dist
           path: dist
 
+      - name: Confirm the production commit and installer snapshot
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$GITHUB_SHA" != "$latest_commit" ]]; then
+            echo "A newer site commit supersedes this build."
+            exit 0
+          fi
+          gh api repos/solen-app/solen/releases/latest | node scripts/sync-release.mjs
+          matches=$(jq -n --slurpfile built dist/release.json --slurpfile current src/data/release.json '$built == $current')
+          if [[ "$matches" != true ]]; then
+            echo "A newer installer snapshot supersedes this build."
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
       - name: Deploy dist/ to Cloudflare Pages
+        if: steps.current.outputs.publish == 'true'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
