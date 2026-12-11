@@ -24,11 +24,15 @@ const description = t('An open-source desktop downloader for web video, live str
     <video id="cover-film" class="landscape" width="1280" height="720" preload="none" muted playsinline
       poster={sample + '/poster.jpg'} src={sample + '/eclipse.mp4'}
       aria-label={t('Second Contact, a silent solar eclipse over the mountains', '《食既》，群山上空的日食，无声短片')}></video>
+    <canvas class="landscape replay-frame" width="1280" height="720" aria-hidden="true"></canvas>
     <div class="cover-shade"></div>
     <div class="wrap cover-inner">
       <div class="cover-copy">
-        <h1 id="cover-title"><span>{t('Web video,', '网页视频，')}</span><span>{t('on your drive.', '存到本地。')}</span></h1>
-        <p>{t('Solen is an open-source desktop downloader. Save the video from a page, choose its quality, or record a live stream as it happens.', 'Solen 是一款开源桌面下载器。粘贴链接，保存喜欢的视频，也能录下正在播出的直播。')}</p>
+        <h1 id="cover-title">
+          <span class="title-opening" aria-hidden="false">{lang === 'zh' ? '留住此刻。' : <>A moment <br />to keep.</>}</span>
+          <span class="title-ending" aria-hidden="true">{lang === 'zh' ? '此刻，即永恒' : <>A moment <br />that lasts.</>}</span>
+        </h1>
+        <p>{t('Solen is an open-source desktop downloader. Save web videos, record live streams, and download files from direct links or torrents.', 'Solen 是一款开源桌面下载器。保存网页视频，录下直播，也能从直链或种子下载文件。')}</p>
         <DownloadHeroWidget lang={lang}/>
       </div>
       <div class="watch">
@@ -44,7 +48,7 @@ const description = t('An open-source desktop downloader for web video, live str
         </button>
         <div class="film-credit">
           <strong>{t('Second Contact', '《食既》')}</strong>
-          <small>{t('Solen original', 'Solen 原创短片')} <span aria-hidden="true">/</span> 00:08</small>
+          <small>{t('Film preview', '短片预览')} <span aria-hidden="true">/</span> 00:04</small>
         </div>
         <a class="film-link" href={watch}>{t('Open film page', '打开短片页')} <span aria-hidden="true">↗</span></a>
         <p class="film-status" role="status" data-error={t('Preview unavailable. Open the film page to watch.', '预览暂时无法播放，可打开短片页观看。')}></p>
@@ -120,6 +124,35 @@ const description = t('An open-source desktop downloader for web video, live str
   const playButton = document.querySelector<HTMLButtonElement>('#play-film')!;
   const filmStatus = document.querySelector<HTMLElement>('.film-status')!;
 
+  const title = document.querySelector<HTMLHeadingElement>('#cover-title')!;
+  const openingTitle = document.querySelector<HTMLElement>('.title-opening')!;
+  const endingTitle = document.querySelector<HTMLElement>('.title-ending')!;
+  const replayFrame = document.querySelector<HTMLCanvasElement>('.replay-frame')!;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let titleFrame = 0;
+  let endingOpacity = 0;
+
+  function syncTitle() {
+    // Cue times are seconds in the eight-second source film.
+    const progress = Math.min(1, Math.max(0, (film.currentTime - 6) / 1.2));
+    const ending = progress >= 0.5;
+    const opacity = reducedMotion.matches ? Number(ending) : progress * progress * (3 - 2 * progress);
+    if (opacity === endingOpacity) return;
+
+    title.style.setProperty('--ending-opacity', String(opacity));
+    if (ending !== (endingOpacity >= 0.5)) {
+      openingTitle.setAttribute('aria-hidden', String(ending));
+      endingTitle.setAttribute('aria-hidden', String(!ending));
+    }
+    endingOpacity = opacity;
+  }
+
+  function followFilm() {
+    syncTitle();
+    titleFrame = requestAnimationFrame(followFilm);
+  }
+
   function syncPlayback() {
     const mode = film.ended ? 'replay' : film.paused || film.error ? 'play' : 'pause';
     playButton.dataset.mode = mode;
@@ -131,6 +164,24 @@ const description = t('An open-source desktop downloader for web video, live str
     syncPlayback();
   }
   for (const event of ['play', 'pause', 'ended']) film.addEventListener(event, syncPlayback);
+  for (const event of ['pause', 'waiting', 'ended', 'emptied', 'error']) {
+    film.addEventListener(event, () => {
+      cancelAnimationFrame(titleFrame);
+      syncTitle();
+    });
+  }
+  film.addEventListener('seeked', syncTitle);
+  reducedMotion.addEventListener('change', syncTitle);
+  film.addEventListener('playing', () => {
+    cancelAnimationFrame(titleFrame);
+    followFilm();
+    if (replayFrame.classList.contains('held')) {
+      replayFrame.classList.remove('held');
+      if (!reducedMotion.matches) {
+        replayFrame.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+      }
+    }
+  });
   film.addEventListener('error', showPlaybackError);
   playButton.addEventListener('click', async () => {
     if (!film.paused && !film.ended && !film.error) {
@@ -138,8 +189,16 @@ const description = t('An open-source desktop downloader for web video, live str
       return;
     }
     filmStatus.textContent = '';
+    if (film.ended && !film.error && film.readyState >= film.HAVE_CURRENT_DATA && !reducedMotion.matches) {
+      const context = replayFrame.getContext('2d');
+      if (context) {
+        context.drawImage(film, 0, 0, replayFrame.width, replayFrame.height);
+        replayFrame.classList.add('held');
+      }
+    }
     if (film.error) film.load();
     try {
+      film.playbackRate = 2;
       await film.play();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) showPlaybackError();
@@ -168,12 +227,17 @@ const description = t('An open-source desktop downloader for web video, live str
   .cover { position: relative; isolation: isolate; overflow: hidden; background: #060a13; }
   .landscape, .cover-shade { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
   .landscape { left: 14%; width: 91%; object-fit: cover; object-position: 50% 49%; }
+  .replay-frame { pointer-events: none; opacity: 0; }
+  .replay-frame.held { opacity: 1; }
   .cover-shade { background: linear-gradient(90deg, #050912 3%, rgba(5,9,18,.98) 17%, rgba(5,9,18,.88) 31%, rgba(5,9,18,.22) 55%, transparent 80%), linear-gradient(0deg, #05080f 0%, transparent 18%); }
   .cover-inner { position: relative; display: flex; align-items: center; min-height: clamp(475px, 40.5vw, 605px); }
   .cover-copy { padding-block: 60px 76px; }
   h1, h2, p, figure { margin: 0; }
-  h1 { font-size: clamp(64px,6.6vw,100px); font-weight: 600; letter-spacing: -.077em; line-height: .98; color: #f5f7fb; }
-  h1 span { display: block; }
+  h1 { display: grid; font-size: clamp(64px,6.6vw,100px); font-weight: 600; letter-spacing: -.077em; line-height: .98; color: #f5f7fb; }
+  h1 > span { grid-area: 1 / 1; transition-property: none; }
+  .title-opening { opacity: calc(1 - var(--ending-opacity, 0)); }
+  .title-ending { opacity: var(--ending-opacity, 0); }
+  h1 > [aria-hidden="true"] { pointer-events: none; user-select: none; }
   :global(html:lang(zh-CN)) h1 { font-size: clamp(62px,6.25vw,92px); letter-spacing: -.066em; line-height: 1.09; }
   .cover-copy > p { max-width: 41ch; margin: 23px 0 25px; color: #bec9d6; font-size: clamp(16px,1.3vw,19px); line-height: 1.58; }
   :global(html:lang(zh-CN)) .cover-copy > p { max-width: 23em; }
@@ -239,6 +303,7 @@ const description = t('An open-source desktop downloader for web video, live str
     .cover-shade { background: linear-gradient(180deg,#050912 0%,#050912 calc(100% - 291px),transparent calc(100% - 182px)),linear-gradient(0deg,rgba(5,8,15,.62),transparent 12%); }
     .cover-copy { padding: 39px 0 229px; }
     h1, :global(html:lang(zh-CN)) h1 { font-size: clamp(53px,12.8vw,69px); }
+    :global(html:lang(zh-CN)) h1 { font-size: clamp(38px, 14.5vw, 69px); }
     .cover-copy > p { font-size: 16px; margin: 14px 0 18px; }
     .watch { left: 16px; bottom: 14px; right: auto; column-gap: 9px; }
     .film-credit strong { font-size: 14px; }
