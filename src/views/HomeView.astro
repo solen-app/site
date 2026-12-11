@@ -27,8 +27,8 @@ const description = t('An open-source desktop downloader for web video, live str
     <div class="cover-shade"></div>
     <div class="wrap cover-inner">
       <div class="cover-copy">
-        <h1 id="cover-title"><span>{t('Web video,', '网页视频，')}</span><span>{t('on your drive.', '存到本地。')}</span></h1>
-        <p>{t('Solen is an open-source desktop downloader. Save the video from a page, choose its quality, or record a live stream as it happens.', 'Solen 是一款开源桌面下载器。粘贴链接，保存喜欢的视频，也能录下正在播出的直播。')}</p>
+        <h1 id="cover-title">{lang === 'zh' ? '留住此刻。' : <>A moment <span>to keep.</span></>}</h1>
+        <p>{t('Solen is an open-source desktop downloader. Save web videos, record live streams, and download files from direct links or torrents.', 'Solen 是一款开源桌面下载器。保存网页视频，录下直播，也能从直链或种子下载文件。')}</p>
         <DownloadHeroWidget lang={lang}/>
       </div>
       <div class="watch">

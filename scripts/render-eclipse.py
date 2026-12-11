@@ -94,29 +94,35 @@ def frames():
 def render(output):
     video = output / 'eclipse.mp4'
     ffmpeg = ['ffmpeg', '-y', '-v', 'error']
+    # The artwork uses sRGB; the YUV conversion uses the BT.601 matrix.
+    color = 'setparams=range=limited:color_primaries=bt709:color_trc=iec61966-2-1:colorspace=smpte170m'
     key_interval = str(FPS * SEGMENT_SECONDS)
     command = [
         *ffmpeg, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{WIDTH}x{HEIGHT}',
         '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium',
         '-g', key_interval, '-keyint_min', key_interval, '-sc_threshold', '0',
-        '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(video),
+        '-vf', f'scale=out_color_matrix=bt601:out_range=tv,{color}', '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart', str(video),
     ]
     output.mkdir(parents=True, exist_ok=True)
     with subprocess.Popen(command, stdin=subprocess.PIPE) as encoder:
-        for number, frame in enumerate(frames()):
-            if number == 128:
-                Image.fromarray(frame).save(output / 'poster.jpg', quality=90)
+        for frame in frames():
             encoder.stdin.write(frame.tobytes())
         encoder.stdin.close()
         if encoder.wait():
             raise subprocess.CalledProcessError(encoder.returncode, command)
+
+    subprocess.run([
+        *ffmpeg, '-i', str(video), '-frames:v', '1', '-q:v', '2', '-pix_fmt', 'yuvj420p',
+        str(output / 'poster.jpg'),
+    ], check=True)
 
     master = ['#EXTM3U', '#EXT-X-VERSION:6', '#EXT-X-INDEPENDENT-SEGMENTS']
     for width, height in [(WIDTH, HEIGHT), (640, 360)]:
         folder = output / f'{height}p'
         folder.mkdir(exist_ok=True)
         encode = ['-c:v', 'copy'] if height == HEIGHT else [
-            '-vf', f'scale={width}:{height}', '-c:v', 'libx264', '-crf', '20',
+            '-vf', f'scale={width}:{height},{color}', '-c:v', 'libx264', '-crf', '20',
             '-g', key_interval, '-sc_threshold', '0', '-pix_fmt', 'yuv420p',
         ]
         subprocess.run([
