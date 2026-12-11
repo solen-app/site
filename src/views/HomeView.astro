@@ -21,7 +21,9 @@ const description = t('An open-source desktop downloader for web video, live str
 ---
 <BaseLayout lang={lang} page="home" title={title} description={description} image={sample + '/poster.jpg'}>
   <section class="cover" id="hero-stage" aria-labelledby="cover-title">
-    <img class="landscape" src={sample + '/poster.jpg'} alt="" width="1280" height="720" fetchpriority="high" />
+    <video id="cover-film" class="landscape" width="1280" height="720" preload="none" muted playsinline
+      poster={sample + '/poster.jpg'} src={sample + '/eclipse.mp4'}
+      aria-label={t('Second Contact, a silent solar eclipse over the mountains', '《食既》，群山上空的日食，无声短片')}></video>
     <div class="cover-shade"></div>
     <div class="wrap cover-inner">
       <div class="cover-copy">
@@ -29,16 +31,26 @@ const description = t('An open-source desktop downloader for web video, live str
         <p>{t('Solen is an open-source desktop downloader. Save the video from a page, choose its quality, or record a live stream as it happens.', 'Solen 是一款开源桌面下载器。粘贴链接，保存喜欢的视频，也能录下正在播出的直播。')}</p>
         <DownloadHeroWidget lang={lang}/>
       </div>
-      <a class="watch" id="play-film" href={watch} aria-haspopup="dialog">
-        <span class="play-mark" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor"><path d="m6 3.7 10 6.3-10 6.3Z"/></svg></span>
-        <span><strong>{t('Watch Second Contact', '播放《食既》')}</strong><small>{t('Solen original', 'Solen 原创短片')} <span aria-hidden="true">/</span> 00:08</small></span>
-      </a>
+      <div class="watch">
+        <button id="play-film" class="play-mark" type="button" hidden aria-controls="cover-film"
+          data-mode="play" aria-label={t('Play Second Contact', '播放《食既》')}
+          data-play={t('Play Second Contact', '播放《食既》')} data-pause={t('Pause Second Contact', '暂停《食既》')}
+          data-replay={t('Replay Second Contact', '重播《食既》')}>
+          <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
+            <path class="icon-play" fill="currentColor" d="m6 3.7 10 6.3-10 6.3Z"/>
+            <path class="icon-pause" fill="currentColor" d="M5 4h3.5v12H5zm6.5 0H15v12h-3.5z"/>
+            <path class="icon-replay" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8a6.6 6.6 0 1 1 .2 5m-.2-9v4.5H8"/>
+          </svg>
+        </button>
+        <div class="film-credit">
+          <strong>{t('Second Contact', '《食既》')}</strong>
+          <small>{t('Solen original', 'Solen 原创短片')} <span aria-hidden="true">/</span> 00:08</small>
+        </div>
+        <a class="film-link" href={watch}>{t('Open film page', '打开短片页')} <span aria-hidden="true">↗</span></a>
+        <p class="film-status" role="status" data-error={t('Preview unavailable. Open the film page to watch.', '预览暂时无法播放，可打开短片页观看。')}></p>
+      </div>
     </div>
   </section>
-  <dialog id="film-player" aria-label={t('Second Contact', '食既')}>
-    <div class="player-bar"><strong>{t('Second Contact', '《食既》')}</strong><a href={watch}>{t('Open film page', '打开短片页')} ↗</a><form method="dialog"><button aria-label={t('Close player', '关闭播放器')}>×</button></form></div>
-    <video controls playsinline preload="none" width="1280" height="720" poster={sample + '/poster.jpg'} src={sample + '/eclipse.mp4'}></video>
-  </dialog>
 
   <section class="wrap hands-on" id="first-download" aria-labelledby="demo-title">
     <div class="case-copy" id="workflow">
@@ -104,17 +116,37 @@ const description = t('An open-source desktop downloader for web video, live str
 </BaseLayout>
 
 <script>
-  const player = document.querySelector<HTMLDialogElement>('#film-player')!;
-  const video = player.querySelector('video')!;
-  const opener = document.querySelector<HTMLAnchorElement>('#play-film')!;
-  opener.addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !player.showModal) return;
-    event.preventDefault();
-    player.showModal();
-    video.play().catch(() => video.focus());
+  const film = document.querySelector<HTMLVideoElement>('#cover-film')!;
+  const playButton = document.querySelector<HTMLButtonElement>('#play-film')!;
+  const filmStatus = document.querySelector<HTMLElement>('.film-status')!;
+
+  function syncPlayback() {
+    const mode = film.ended ? 'replay' : film.paused || film.error ? 'play' : 'pause';
+    playButton.dataset.mode = mode;
+    playButton.setAttribute('aria-label', playButton.dataset[mode]!);
+    playButton.title = playButton.dataset[mode]!;
+  }
+  function showPlaybackError() {
+    filmStatus.textContent = filmStatus.dataset.error!;
+    syncPlayback();
+  }
+  for (const event of ['play', 'pause', 'ended']) film.addEventListener(event, syncPlayback);
+  film.addEventListener('error', showPlaybackError);
+  playButton.addEventListener('click', async () => {
+    if (!film.paused && !film.ended && !film.error) {
+      film.pause();
+      return;
+    }
+    filmStatus.textContent = '';
+    if (film.error) film.load();
+    try {
+      await film.play();
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) showPlaybackError();
+    }
   });
-  player.addEventListener('close', () => { video.pause(); opener.focus(); });
-  player.addEventListener('click', event => { if (event.target === player) player.close(); });
+  syncPlayback();
+  playButton.hidden = false;
 
   const copy = document.querySelector<HTMLButtonElement>('#copy-film')!;
   if (window.isSecureContext && 'clipboard' in navigator) {
@@ -145,19 +177,19 @@ const description = t('An open-source desktop downloader for web video, live str
   :global(html:lang(zh-CN)) h1 { font-size: clamp(62px,6.25vw,92px); letter-spacing: -.066em; line-height: 1.09; }
   .cover-copy > p { max-width: 41ch; margin: 23px 0 25px; color: #bec9d6; font-size: clamp(16px,1.3vw,19px); line-height: 1.58; }
   :global(html:lang(zh-CN)) .cover-copy > p { max-width: 23em; }
-  .watch { position: absolute; right: clamp(20px,4vw,60px); bottom: 29px; display: inline-flex; align-items: center; gap: 12px; color: #eff3f9; }
-  .play-mark { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid #a1aab7; border-radius: 50%; background: #0b14298c; }
-  .watch:hover .play-mark { background: #eaf4ff; color: #081422; }
-  .watch strong, .watch small { display: block; }
-  .watch strong { font-size: 15px; font-weight: 600; }
-  .watch small { color: #aebaca; font: 11px/1.6 var(--font-mono); }
-  .watch small span { color: #6c788f; padding: 0 4px; }
-  #film-player { color: var(--ink); border: 1px solid var(--outline); border-radius: 12px; padding: 0; width: min(90vw, 1080px); max-height: 94dvh; background: #080b10; }
-  #film-player::backdrop { background: #01030af0; }
-  #film-player video { display: block; width: 100%; height: auto; max-height: 80dvh; }
-  .player-bar { padding: 5px 9px 5px 18px; display: flex; align-items: center; justify-content: space-between; }
-  .player-bar a { margin-left: auto; margin-right: 10px; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
-  .player-bar button { width: 44px; height: 44px; font-size: 26px; }
+  .watch { position: absolute; right: clamp(20px,4vw,60px); bottom: 29px; display: grid; grid-auto-flow: column; align-items: center; column-gap: 12px; color: #eff3f9; }
+  .play-mark { display: grid; width: 44px; height: 44px; padding: 0; place-items: center; border: 1px solid #a1aab7; border-radius: 50%; background: #0b14298c; }
+  .play-mark[hidden], .play-mark svg path { display: none; }
+  .play-mark[data-mode="play"] .icon-play, .play-mark[data-mode="pause"] .icon-pause, .play-mark[data-mode="replay"] .icon-replay { display: block; }
+  .play-mark:hover { background: #eaf4ff; color: #081422; }
+  .film-credit strong, .film-credit small { display: block; }
+  .film-credit strong { font-size: 15px; font-weight: 600; }
+  .film-credit small { color: #aebaca; font: 11px/1.6 var(--font-mono); }
+  .film-credit small span { color: #8893a4; padding: 0 3px; }
+  .film-link { display: inline-flex; align-items: center; gap: .35em; min-height: 44px; padding-inline-start: 5px; color: #c5cfdd; font-size: 13px; text-underline-offset: 4px; }
+  .film-link:hover, .film-link:focus-visible { color: white; text-decoration: underline; }
+  .film-status { position: absolute; bottom: calc(100% + 4px); inset-inline: 0; font-size: 13px; color: #eff3f9; }
+  .film-status:empty { display: none; }
   .hands-on, .record-grid, .field, .project-grid { display: grid; align-items: center; gap: clamp(32px,5vw,88px); padding-block: clamp(52px,6.2vw,95px); }
   .hands-on { grid-template-columns: .68fr 1.32fr; }
   .case-copy, .field-intro, .record-copy { min-width: 0; }
@@ -208,9 +240,8 @@ const description = t('An open-source desktop downloader for web video, live str
     .cover-copy { padding: 39px 0 229px; }
     h1, :global(html:lang(zh-CN)) h1 { font-size: clamp(53px,12.8vw,69px); }
     .cover-copy > p { font-size: 16px; margin: 14px 0 18px; }
-    .watch { left: 20px; bottom: 17px; right: auto; gap: 9px; }
-    .play-mark { width: 34px; height: 34px; }
-    .watch strong { font-size: 13px; }
+    .watch { left: 16px; bottom: 14px; right: auto; column-gap: 9px; }
+    .film-credit strong { font-size: 14px; }
     .hands-on, .record-grid, .field, .project-grid { grid-template-columns: 1fr; gap: 30px; padding-block: 44px; }
     .eyeline { margin-bottom: 11px; }
     .body-copy { margin-top: 13px; }
