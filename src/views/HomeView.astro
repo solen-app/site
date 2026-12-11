@@ -48,7 +48,7 @@ const description = t('An open-source desktop downloader for web video, live str
         </button>
         <div class="film-credit">
           <strong>{t('Second Contact', '《食既》')}</strong>
-          <small>{t('Solen original', 'Solen 原创短片')} <span aria-hidden="true">/</span> 00:08</small>
+          <small>{t('Film preview', '短片预览')} <span aria-hidden="true">/</span> 00:04</small>
         </div>
         <a class="film-link" href={watch}>{t('Open film page', '打开短片页')} <span aria-hidden="true">↗</span></a>
         <p class="film-status" role="status" data-error={t('Preview unavailable. Open the film page to watch.', '预览暂时无法播放，可打开短片页观看。')}></p>
@@ -171,6 +171,7 @@ const description = t('An open-source desktop downloader for web video, live str
     }
     if (film.error) film.load();
     try {
+      film.playbackRate = 2;
       await film.play();
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) showPlaybackError();
