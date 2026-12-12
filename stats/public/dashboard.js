@@ -182,7 +182,10 @@ function trend(title, days, series) {
 }
 
 function packages(data, tracked) {
-  const section = panel("各版本安装包", data.snapshotAt ? "GitHub 快照 " + clock.format(new Date(data.snapshotAt)) : "暂无 GitHub 快照");
+  const last = data.snapshotAt && clock.format(new Date(data.snapshotAt));
+  const comparable = data.snapshotStartAt && last && data.releases.some(row => row.delta != null);
+  const period = comparable ? clock.format(new Date(data.snapshotStartAt)) + " — " + last : last;
+  const section = panel("各版本安装包", period ? "GitHub 快照 " + period : "暂无 GitHub 快照");
   const rows = new Map();
   function rowFor({ version, platform }) {
     const key = version + "/" + platform;
@@ -216,7 +219,7 @@ function packages(data, tracked) {
     for (const value of [starts, delta, total]) tr.insertCell().textContent = format(value);
   }
   section.append(group("scroll", table),
-    node("p", "note", "GitHub 增量按所选时段的快照计算，缺少基准时显示「—」。官网请求和 GitHub 下载可能重叠，请勿相加。"));
+    node("p", "note", "GitHub 增量取首日和末日两次采样的差值，缺少可比数据时显示「—」。官网请求和 GitHub 下载可能重叠，请勿相加。"));
   return section;
 }
 
@@ -233,13 +236,12 @@ function report(data, view) {
   const requestCount = rows => tracked ? sum(rows.map(row => row.total)) : null;
   const downloads = days.map(day => tracked && day >= data.trackingSince
     ? requestCount(starts.filter(row => row.day === day)) : null);
-  const trafficNote = data.trafficSource === "rum" ? "Cloudflare Web Analytics" : "Cloudflare 边缘统计";
   const coverage = values => values.filter(n => n != null).length;
   const total = values => coverage(values) ? sum(values.filter(n => n != null)) : null;
   const scope = values => "有数据 " + coverage(values) + " / " + days.length + " 天";
   const traffic = () => metric("官网访问次数", total(visits), scope(visits));
   const pageViews = () => metric("页面浏览量", total(views), scope(views));
-  const requests = () => metric("官网发起下载", total(downloads), tracked ? scope(downloads) : "尚未接入");
+  const requests = () => metric("官网发起下载", total(downloads), tracked ? "已启用 " + coverage(downloads) + " / " + days.length + " 天" : "尚未接入");
   const platformChart = () => ranking("各平台下载", "官网发起次数", tracked
     ? Object.entries(platforms).map(([key, label]) => [label, requestCount(starts.filter(row => row.platform === key))])
     : [], "官网尚无下载统计");
@@ -254,7 +256,7 @@ function report(data, view) {
     const github = data.releases.length ? sum(data.releases.map(row => row.downloads)) : null;
     items.push(
       group("metrics", traffic(), pageViews(), requests(),
-        metric("GitHub 累计下载", github, "正式版安装包 · 历史累计")),
+        metric("GitHub 累计下载", github, data.snapshotAt ? "截至 " + clock.format(new Date(data.snapshotAt)) : "尚无快照")),
       group("split", trend("每日趋势", days, { 访问: visits, 浏览: views, 下载: downloads }), platformChart()),
       group("pair", sources(5), pages(5))
     );
@@ -270,7 +272,7 @@ function report(data, view) {
       group("split", trend("官网每日发起下载", days, { 下载: downloads }), platformChart()),
       packages(data, tracked)
     );
-    notes.push("官网发起下载统计完整响应和从首字节开始的分段响应，排除单字节探测。无法确认下载完成或安装。");
+    notes.push("官网发起下载统计完整响应和从首字节开始的分段响应，排除单字节探测。统计写入中断时可能少计，无法确认下载完成或安装。");
   }
   if (view === "promotion") {
     items.push(
@@ -294,7 +296,7 @@ function report(data, view) {
     );
     notes.push("插件页浏览量仅反映官网访问，未统计客户端中的插件安装或使用情况。");
   }
-  if (view !== "downloads") notes.push(trafficNote + " 记录访问次数和浏览量，无法据此推算活跃用户数。");
+  if (view !== "downloads") notes.push("Cloudflare Web Analytics 记录访问次数和浏览量，无法据此推算活跃用户数。");
   if (view !== "plugins" && tracked && data.trackingSince > data.start) notes.push("官网从 " + data.trackingSince + " 开始统计下载。");
   if (view !== "plugins" && view !== "downloads" && (coverage(visits) < days.length || coverage(views) < days.length)) {
     notes.push("部分日期缺少访问数据，合计仅含有数据的日期。");

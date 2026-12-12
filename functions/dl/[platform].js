@@ -11,8 +11,13 @@ export async function onRequest({ request, params, env, waitUntil }) {
 }
 
 function downloadKind(request, response) {
-  // Exclude explicit one-byte probes even when the origin ignores Range.
-  if (/^bytes=(?:(\d+)-\1|-1)$/i.test(request.headers.get('range') ?? '')) return null;
+  // 即使上游忽略 Range，也排除明确的单字节探测。按十进制字符串比较，避免长整数丢失精度。
+  const range = /^bytes=(\d*)-(\d+)$/i.exec(request.headers.get('range') ?? '');
+  if (range) {
+    const first = range[1].replace(/^0+(?=\d)/, '');
+    const last = range[2].replace(/^0+(?=\d)/, '');
+    if (first === last || (!first && last === '1')) return null;
+  }
   if (response.status === 200) return 'start';
   if (response.status === 206) {
     return /^bytes 0+-/i.test(response.headers.get('content-range') ?? '') ? 'start' : 'partial';

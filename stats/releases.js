@@ -117,6 +117,9 @@ export async function releaseReport(db, start, today, issues) {
     const { version, platform, downloads, base } = row;
     releases.push({ version, platform, downloads, delta: complete && base != null ? downloads - base : null });
   }
+  if (releases.length < counters.size) {
+    issues.push('部分安装包已从 GitHub 撤回，累计只包含末次采样仍公开的安装包。');
+  }
   if (complete && gap) issues.push('中间有日期缺少 GitHub 快照，增量按两端的累计值计算。');
   if (complete && releases.some(row => row.delta == null)) {
     issues.push('部分安装包被替换、累计值回退或缺少可比记录，相应增量显示为「—」。');

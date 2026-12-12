@@ -20,7 +20,7 @@ const trafficQuery = `query ($acct: String!, $from: Time!, $to: Time!) {
 const dayOf = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
 const pagePath = /^\/(?:zh\/)?(?:download\/|guide\/|privacy\/|plugins\/(?:develop\/|yt-dlp\/)?|watch\/second-contact\/)?$/;
 
-export async function trafficReport(env, start, now) {
+async function trafficReport(env, start, now) {
   const response = await fetch('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + env.ANALYTICS_READ, 'Content-Type': 'application/json' },
@@ -75,7 +75,7 @@ export async function report(env, days, now = new Date()) {
       WHERE day BETWEEN ?1 AND ?2 ORDER BY day`).bind(start, today).all(),
   ]);
   return {
-    today, start, updatedAt: now.toISOString(), trafficSource: 'rum', issues, ...traffic, ...github,
+    today, start, updatedAt: now.toISOString(), issues, ...traffic, ...github,
     trackingSince: tracking, downloads: downloads.results,
   };
 }
