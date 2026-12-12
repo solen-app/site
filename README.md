@@ -41,3 +41,16 @@ gh api repos/solen-app/solen/releases/latest | node scripts/sync-release.mjs
 ```
 
 Both `pnpm dev` and `pnpm preview` serve installers from the local preview origin. The latter runs the Cloudflare Pages runtime. Installer requests require network access to GitHub.
+
+## Private statistics
+
+The production Pages Function adds one daily counter in the `METRICS` D1 binding after classifying the final installer response. A full 200 or a 206 starting at byte zero counts as a start. Other ranges, invalid ranges and upstream failures have separate counters. HEAD, explicit single-byte probes and 304 responses are excluded. Counters represent requests. They cannot establish completed transfers, installations or active users. An asynchronous write failure leaves the file stream intact and raises a Pages Function error. Check failed invocations before interpreting low counts. Do not retry ambiguous writes.
+
+The `solen-stats` Worker is deployed separately from Pages. Its scheduled handler takes a daily snapshot of public GitHub installer counts at 00:17 Asia/Taipei and removes rows older than 13 months. The report compares the first and last observations in the selected period. GitHub also serves the website's upstream requests, so the two totals overlap. The Worker queries Cloudflare Web Analytics for the public hostname on demand. No browser identifiers or raw traffic records are written to D1.
+
+### Deployment
+
+1. Initialize the private database with `stats/schema.sql`. Bind it to production Pages and the Worker as `METRICS`. Once the counting deployment is live, run `INSERT INTO download_tracking (id, started_at) VALUES (1, CURRENT_TIMESTAMP) ON CONFLICT(id) DO NOTHING;` against that database. This distinguishes days with zero requests from days before collection.
+2. Protect the entire statistics hostname with a self-hosted Cloudflare Access application, a single email allowlist and one-time PIN. Keep the default Worker and preview URLs disabled. The Worker also verifies the signed Access assertion on every path, including static assets.
+3. Configure Worker secrets using Wrangler's interactive prompts or `secret bulk` via stdin. Set `ACCESS_ISSUER` to the HTTPS team origin, `ACCESS_AUD` to the Access application audience, `ANALYTICS_ACCOUNT` to the account ID and `ANALYTICS_READ` to a dedicated Account Analytics Read token for that account. Keep deployment credentials outside the Worker.
+4. From the repository root, run `pnpm dlx wrangler@4.171.1 deploy --config stats/wrangler.jsonc` for Worker updates. Unauthenticated requests to both `/` and `/api/report?days=7` must redirect to Access. After login, verify the observation date and the 7-day and 30-day reports.

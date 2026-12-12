@@ -14,6 +14,9 @@ importers:
       astro:
         specifier: ^6.4.8
         version: 6.4.8(@types/node@26.6.11)(lightningcss@1.33.0)(rollup@4.70.0)(yaml@2.9.1)
+      jose:
+        specifier: 6.3.1
+        version: 6.3.1
     devDependencies:
       '@astrojs/check':
         specifier: latest
@@ -1013,6 +1016,9 @@ packages:
   is-wsl@3.1.1:
     resolution: {integrity: sha512-e6rvdUCiQCAuumZslxRJWR/Doq4VpPR82kqclvcS0efgt430SlGIk05vdCN58+VrzgtIcfNODjozVielycD4Sw==}
     engines: {node: '>=16'}
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-yaml@4.3.3:
     resolution: {integrity: sha512-Ba8qCsNXxvfnGJyExbqwstn5IFwq8XC2HkzWmJasttDy0B+wDPhZ6CfwcSpSUcgjChic8VBPQG0yumFhofT0rQ==}
@@ -2851,6 +2857,8 @@ snapshots:
   is-wsl@3.1.1:
     dependencies:
       is-inside-container: 1.0.0
+
+  jose@6.3.1: {}
 
   js-yaml@4.3.3:
     dependencies:
