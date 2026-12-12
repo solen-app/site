@@ -47,7 +47,9 @@ const connections = [
         <a class="text-link" href={routePath(lang, 'plugins') + '/yt-dlp'}>{t('Permissions used by yt-dlp', '查看 yt-dlp 需要的权限')}</a>
       </section>
       <section class="doc-section" id="website"><h2>{sections[4][1]}</h2>
-        <p>{t('Cloudflare Pages serves this site. Installer links stream files from the project’s GitHub release through the site. The site includes no advertising or third-party analytics scripts. Language and appearance preferences are saved in your browser.', '本站由 Cloudflare Pages 托管。官网安装包直链从项目的 GitHub Release 读取文件，再通过官网提供下载。本站不加载广告或第三方统计脚本。你选择的语言与外观保存在浏览器中。')}</p>
+        <p>{t('Cloudflare Pages hosts this site. Your browser stores your language and appearance preferences. The site has no ads.', '本站由 Cloudflare Pages 托管，不展示广告。你选择的语言和外观保存在浏览器中。')}</p>
+        <p>{t('Cloudflare automatically adds its Web Analytics script to measure page views, referral traffic and page load times. The script does not use cookies to track visitors.', 'Cloudflare 自动在网页中加入 Web Analytics 脚本，统计浏览量、访问来源和页面加载时间。该脚本不使用 Cookie 跟踪访客。')} <a class="text-link" href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">{t('How Cloudflare collects data', '查看 Cloudflare 的数据收集说明')}</a></p>
+        <p>{t('The site streams installers from GitHub Releases. We keep daily request counts by version, installer and response type for 13 months. These counts contain no IP addresses or device identifiers. They cannot tell us who installed or uses Solen.', '官网从 GitHub Releases 获取安装包并提供下载。我们按版本、安装包和响应类型汇总每天的请求次数，保留 13 个月。统计数据不包含 IP 地址或设备标识，无法据此判断谁安装或使用了 Solen。')}</p>
       </section>
       <section class="doc-section" id="contact"><h2>{sections[5][1]}</h2>
         <p><a class="text-link" href={RELEASE.repoUrl}>{t('Desktop source on GitHub', '桌面应用源码')}</a> · <a class="text-link" href={RELEASE.pluginsRepoUrl}>{t('Official plugin repository', '官方插件仓库')}</a> · <a class="text-link" href={RELEASE.repoUrl + '/issues'}>{t('Project issues', '项目反馈')}</a></p>

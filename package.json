@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
-    "astro": "^6.4.8"
+    "astro": "^6.4.8",
+    "jose": "6.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "latest",
