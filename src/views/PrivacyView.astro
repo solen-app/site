@@ -8,16 +8,17 @@ const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
 const sections = [
   ['summary', t('Accounts and telemetry', '账号与遥测')],
   ['network', t('Network connections', '应用联网')],
-  ['local', t('Local data', '本地数据')],
-  ['plugins', t('Plugin access', '插件权限')],
+  ['local', t('Local data & diagnostics', '本地数据与诊断脱敏')],
+  ['extension', t('Browser extension', '浏览器扩展')],
+  ['plugins', t('Plugin isolation & auth', '插件隔离与授权')],
   ['website', t('Website', '官网')],
   ['contact', t('Project source', '查看源码')],
 ];
 const connections = [
   [t('Files and video', '文件与视频'), t('Downloading contacts the source website and its media servers. The built-in browser also loads content and sign-in pages from the site you open.', '下载会连接来源网站及其媒体服务器。使用内置网页时，也会加载你打开的网站内容和登录页面。')],
-  ['BitTorrent', t('A torrent can connect to trackers and other peers. Peers taking part in a transfer can see your network address. Public torrents can use additional public trackers.', 'BT 任务可能连接 Tracker 与其他节点。参与传输的节点可以看到你的网络地址。公开种子可以使用额外的公共 Tracker。')],
-  [t('App and plugin updates', '应用与插件更新'), t('Release checks and installer downloads contact GitHub. Installing plugins can also contact a configured repository and the distribution servers listed for its dependencies.', '检查应用更新和获取安装包会访问 GitHub。安装或更新插件也可能访问设置中的插件仓库及依赖包的分发服务器。')],
-  ['PikPak', t('If you connect your account and offload a magnet, its address is sent to PikPak. Solen uses your authorization to retrieve the resulting files.', '连接自己的账号并使用云离线时，磁力链接会发送给 PikPak。Solen 使用你的授权取回生成的文件。')],
+  ['BitTorrent', t('A torrent can connect to trackers and other peers. Peers taking part in a transfer can see your network address. Public torrents can use cached public trackers and persistent DHT bootstrap nodes; private torrents (priv=1) strictly disable DHT, PEX, LSD and public trackers.', 'BT 任务会连接 Tracker 与其他节点，参与传输的节点可以看到你的网络地址。公开种子可使用多组 DHT 引导节点与缓存的公共 Tracker；私有种子（priv=1）严格禁用 DHT、PEX、LSD 且绝不追加公共 Tracker。')],
+  [t('App and plugin updates', '应用与插件更新'), t('Release checks and installer downloads contact GitHub. Installing plugins can also contact a configured repository (reading index-v2.json with index.json fallback) and the distribution servers listed in its verified wheel lockfiles.', '检查应用更新和获取安装包会访问 GitHub。安装或更新插件时会访问设置中的插件仓库（优先读取 index-v2.json，遇 404 回退 index.json）以及经 SHA-256 校验的依赖包分发服务器。')],
+  ['PikPak', t('If you connect your own account and offload a magnet, its address is sent to PikPak. Solen uses your authorization to retrieve the resulting files.', '连接自己的账号并使用云离线时，磁力链接会发送给 PikPak。Solen 使用你的授权取回生成的文件。')],
 ];
 ---
 <BaseLayout lang={lang} page="privacy" title={t('Privacy and network connections — Solen', '隐私与联网 — Solen')} description={t('Where Solen stores tasks, when it makes network connections, and what plugins can access.', '了解 Solen 的任务记录存在哪里、哪些操作会联网，以及插件能访问什么。')}>
@@ -40,18 +41,25 @@ const connections = [
           <dt>Windows</dt><dd>{t('When a data folder exists beside the executable, that folder is used. Otherwise, Solen uses ', '程序旁有 data 目录时使用该目录，否则使用 ')}<code>%LOCALAPPDATA%\solen</code>{t('.', '。')}</dd>
           <dt>Linux</dt><dd><code>{RELEASE.platforms.linux.dataDir}</code>{t(' by default.', '（默认位置）。')}</dd>
         </dl>
+        <p>{t('Diagnostic bundle export (0.7.0+) collects environment details, preferences, logs, crash logs and failure summaries locally on demand. Cookies, Authorization headers, tokens, account identifiers and sensitive links are automatically redacted, and plugin data/, cache/, verified/ and staging/ directories are excluded at the filesystem path layer.', '导出诊断包（0.7.0 起）仅在用户主动触发时于本机收集环境、配置、日志、崩溃日志与失败摘要。工具会自动脱敏 Cookie、Authorization、令牌、账号与敏感链接，并从物理路径层排除全部插件的 data/、cache/、verified/ 与 staging/ 目录。')}</p>
         <p>{t('External control is off by default. When enabled, it listens on the local loopback address and requires the token in control.json. Keep that file private.', '本机控制接口默认关闭。启用后只监听回环地址，连接需要使用 control.json 中的令牌。请勿分享这个文件。')}</p>
       </section>
-      <section class="doc-section" id="plugins"><h2>{sections[3][1]}</h2>
-        <p>{t('Review the source and requested permissions when installing a plugin. The browser-cookies permission gives a plugin access to browser login data. Plugins with this permission have broader filesystem access on macOS and Linux. Windows does not yet provide equivalent plugin process isolation in the 0.6 series.', '安装插件时，请查看来源和申请的权限。browser-cookies 允许插件访问浏览器登录信息。在 macOS 与 Linux 上，声明此权限的插件也能访问更大范围的文件。0.6 系列的 Windows 版尚未提供同等的插件进程隔离。')}</p>
+      <section class="doc-section" id="extension"><h2>{sections[3][1]}</h2>
+        <p>{t('The Chrome, Edge and Firefox extension communicates exclusively with your local Solen desktop binary through OS Native Messaging (org.solenapp.solen). It does not phone home to any third-party backend.', 'Chrome、Edge 与 Firefox 扩展仅通过系统本机 Native Messaging（org.solenapp.solen）与当前电脑上的 Solen 桌面端通信，不向任何第三方服务端上传浏览记录。')}</p>
+        <p>{t('When handing off links or media from private/incognito windows, sensitive request headers such as Cookie and Authorization are held only in Solen’s memory for the active transfer or preview probe and are never written to tasks.sqlite, logs or event streams. Batch link capture matches cookies strictly by target origin and never leaks top-page cookies to cross-origin URLs.', '在私密或无痕窗口交接任务时，Cookie、Authorization 等敏感请求头仅驻留于 Solen 内存供当次传输或探测使用，严禁写入 tasks.sqlite、日志或事件；右键批量提取链接时严格按目标源隔离匹配 Cookie，绝不向跨站外链混发主页面 Cookie。')}</p>
+      </section>
+      <section class="doc-section" id="plugins"><h2>{sections[4][1]}</h2>
+        <p>{t('Review the source, commit hash, requested permissions and isolation status before installing a plugin. Plugins without browser-cookies run inside OS sandboxes—Seatbelt with TCC disclaimer on macOS, Landlock on Linux, and Job Object / restricted isolation on Windows (the installer and detail view always show the actual active isolation level).', '安装插件前，界面会明确展示来源仓库、提交哈希、所需权限与当前系统的实际隔离状态。未声明 browser-cookies 权限的插件默认在系统级沙盒中运行（macOS 为 Seatbelt 与脱离宿主 TCC 责任链，Linux 为 Landlock，Windows 绑定 Job Object 并按系统隔离能力在安装页如实显示）。')}</p>
+        <p>{t('Declaring browser-cookies disables the plugin filesystem sandbox and requires explicit user confirmation. On macOS, if reading browser login data is denied by TCC, Solen provides a guided Full Disk Access panel and explicitly reminds you that Full Disk Access applies to the entire Solen app and can be revoked anytime.', '声明 browser-cookies 权限会关闭该插件进程的文件系统沙盒，须经用户明确确认。在 macOS 上若因系统权限被拒，Solen 仅在用户主动打开系统设置时展示原生引导悬浮窗，并明确说明完全磁盘访问权限作用于整个应用且随时可关闭。')}</p>
+        <p>{t('Protocol v2 plugins that implement native login or browse flows render strictly through Solen’s built-in declarative UI (no plugin HTML or scripts). Passwords, one-time codes and QR payloads are sent only to that plugin process, cleared from memory immediately on submit, never persisted by Solen, and excluded from logs and remote control broadcasts.', '协议第 2 版插件的登录与浏览流程完全由 Solen 原生声明式界面渲染（绝不加载插件 HTML 或脚本）。密码、一次性验证码与二维码内容仅发往该插件子进程并在提交后立即清零，不写入任务库、运行日志或本机控制广播。')}</p>
         <a class="text-link" href={routePath(lang, 'plugins') + '/yt-dlp'}>{t('Permissions used by yt-dlp', '查看 yt-dlp 需要的权限')}</a>
       </section>
-      <section class="doc-section" id="website"><h2>{sections[4][1]}</h2>
+      <section class="doc-section" id="website"><h2>{sections[5][1]}</h2>
         <p>{t('Cloudflare Pages hosts this site. Your browser stores your language and appearance preferences. The site has no ads.', '本站由 Cloudflare Pages 托管，不展示广告。你选择的语言和外观保存在浏览器中。')}</p>
         <p>{t('Cloudflare automatically adds its Web Analytics script to measure page views, referral traffic and page load times. The script does not use cookies to track visitors.', 'Cloudflare 自动在网页中加入 Web Analytics 脚本，统计浏览量、访问来源和页面加载时间。该脚本不使用 Cookie 跟踪访客。')} <a class="text-link" href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">{t('How Cloudflare collects data', '查看 Cloudflare 的数据收集说明')}</a></p>
         <p>{t('The site streams installers from GitHub Releases. We keep daily request counts by version, installer and response type for 13 months. These counts contain no IP addresses or device identifiers. They cannot tell us who installed or uses Solen.', '官网从 GitHub Releases 获取安装包并提供下载。我们按版本、安装包和响应类型汇总每天的请求次数，保留 13 个月。统计数据不包含 IP 地址或设备标识，无法据此判断谁安装或使用了 Solen。')}</p>
       </section>
-      <section class="doc-section" id="contact"><h2>{sections[5][1]}</h2>
+      <section class="doc-section" id="contact"><h2>{sections[6][1]}</h2>
         <p><a class="text-link" href={RELEASE.repoUrl}>{t('Desktop source on GitHub', '桌面应用源码')}</a> · <a class="text-link" href={RELEASE.pluginsRepoUrl}>{t('Official plugin repository', '官方插件仓库')}</a> · <a class="text-link" href={RELEASE.repoUrl + '/issues'}>{t('Project issues', '项目反馈')}</a></p>
       </section>
     </div>

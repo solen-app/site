@@ -62,7 +62,7 @@ const alternate = page === 'not-found' ? '/zh/' : zh && en === '/' ? '/?lang=en'
   </head>
   <body>
     <a href="#main" class="skip">{zh ? '跳到正文' : 'Skip to content'}</a>
-    {['plugins', 'download', 'privacy'].includes(page) && <canvas id="corona-bg" aria-hidden="true"></canvas>}
+    {['plugins', 'download', 'privacy', 'guide'].includes(page) && <canvas id="corona-bg" aria-hidden="true"></canvas>}
     <div class="site-shell">
       <header class="site-head">
         <div class="wrap head-row">
