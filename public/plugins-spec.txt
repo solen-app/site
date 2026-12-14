@@ -64,9 +64,9 @@ Note on local development with PyPI dependencies:
 | `description` | No | Non-blank one-line summary (optional `description_i18n`) |
 | `author` | No | Non-blank author identifier |
 | `entry` | Yes | Relative POSIX path inside package ending with `.py` (no `..`, `.`, `\`, leading `/`) |
-| `ops` | Yes | Non-empty unique array. v1 ops: `"resolve"`, `"download"`, `"claim"`, `"options"`, `"key"`, `"segment"`, `"search"`. v2-only ops: `"login"`, `"logout"`, `"browse"`, `"cleanup"`. Never list built-in transport ops (`hello`, `cancel`, `control`, `shutdown`). |
+| `ops` | Yes | Non-empty unique array. v1 ops: `"resolve"`, `"download"`, `"claim"`, `"options"`, `"key"`, `"segment"`, `"search"`. v2-only ops: `"login"`, `"logout"`, `"browse"`, `"cleanup"`. `"logout"` requires `"login"` in `ops`; `"cleanup"` requires `"download"` in `ops`. Never list built-in transport ops (`hello`, `cancel`, `control`, `shutdown`). |
 | `ui` | Conditional | **Protocol >= 2 only**. Required when `ops` includes `"login"` or `"browse"`: `{"version": 1, "entries"?: [{"key": "...", "op": "browse", "label": "...", "label_i18n"?: {...}}]}` (up to 16 entries). `browse` requires >=1 `"browse"` entry and vice versa. |
-| `session` | No | **Protocol >= 2 only**. Omitted or `{"mode": "stateless"}` (must NOT set `scope`), OR `{"mode": "multiplex", "scope": "account" \| "plugin"}`. `scope: "account"` requires `"login"` in `ops`. If `"login"` is in `ops` without `scope: "account"`, `"logout"` MUST also be in `ops`. `"cleanup"` requires `"download"` in `ops`. |
+| `session` | No | **Protocol >= 2 only**. Omitted or `{"mode": "stateless"}` (must NOT set `scope`), OR `{"mode": "multiplex", "scope": "account" \| "plugin"}`. `scope: "account"` requires `"login"` in `ops`. If `"login"` is in `ops` without `scope: "account"`, `"logout"` MUST also be in `ops`. |
 | `runtimes` | No | Default `["python"]`; must include `"python"`, optionally add `"quickjs"` |
 | `permissions` | No | Unique array of `"browser-cookies"` (disables FS sandbox, requires user confirmation) and/or `"any-host"` (allows `"any_host": true` claims) |
 | `requires` | No | Array of PEP 508 PyPI requirement strings (e.g. `["httpx[socks]>=0.27"]`) |
@@ -132,9 +132,11 @@ from solen_plugin import (
   - Runs during `hello` handshake. Import dependencies and verify runtimes here.
   - Return `None` normally, or return a `str` representing `package_version` (only for plugins declaring `follow`). To fail startup self-check, call `fail("other", "reason")`.
 - `@plugin.on(op: str)` (alias `@plugin.op(op)`):
-  - Registers a sync `def` or `async def` handler for any declared op (`resolve`, `download`, `claim`, `options`, `key`, `segment`, `search`, `login`, `logout`, `browse`, `cleanup`).
-- `@plugin.on_control` (Protocol v2 `multiplex`): receives `ControlUpdate` when host pushes live proxy or speed limit changes.
-- `@plugin.on_shutdown` (Protocol v2): runs before graceful exit (`op: "shutdown"` or `stdin` EOF 2-second watchdog) to flush and close local databases.
+  - Registers a sync `def` or `async def` handler `(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]` for any declared op (`resolve`, `download`, `claim`, `options`, `key`, `segment`, `search`, `login`, `logout`, `browse`, `cleanup`).
+- `@plugin.on_control` (Protocol v2 `multiplex`) — `def hook(update: ControlUpdate) -> None`: receives `ControlUpdate` (no `ctx` parameter) when host pushes live proxy or speed limit changes.
+- `@plugin.on_shutdown` (Protocol v2) — `def hook() -> None`: parameterless hook executed before graceful exit (`op: "shutdown"` or `stdin` EOF 2-second watchdog) to flush and close local databases.
+- `fail(kind: str, message: str, *, reason: str | None = None, account_id: str | None = None, cause: BaseException | None = None) -> NoReturn`
+- `AccountRequiredError(message: str, *, reason: str = "missing", account_id: str | None = None)` — raises structured `error.kind = "account_required"`.
 - `Context` attributes & methods:
   - `ctx.req_id: int`, `ctx.runtimes: Mapping[str, str]`, `ctx.data_dir: str`, `ctx.cache_dir: str`, `ctx.settings: Mapping[str, object]`
   - `ctx.proxy: str`, `ctx.speed_limit: int | None` (live-updated by `op: "control"` in `multiplex` mode)
@@ -203,7 +205,7 @@ Solen renders every step natively—plugins NEVER send HTML, CSS, or scripts. Ho
     - `note`: `{"type": "note", "text": "...", "text_i18n"?, "tone"?: "error"}`
     - `form`: `{"type": "form", "fields": [...]}` — field types `text`, `bool`, `enum` (must include valid initial `value`), plus **`login`-only** `otp` and `password` (**MUST NOT** include `value`; cleared from host memory immediately after submit).
     - `list`: single-select list (`key`, `label`, `items: [{id, title, detail?}]`, `value`). Final multi-selection happens in Solen's Batch Preview.
-    - `qr` (**`login`-only**, max 1 per view): `{"type": "qr", "payload": "<1..2048 chars>", "expires_in": 5..600, "poll_ms": >=1000}`. Rendered locally offline; never fetched as a URL.
+    - `qr` (**`login`-only**, max 1 per view): `{"type": "qr", "payload": "<1..2048 chars>", "expires_in": 5..600, "poll_ms": <suggested ms>}`. Host clamps polling interval to `max(poll_ms, 1000)`. Rendered locally offline; never fetched as a URL.
   - Actions: `{"id": "...", "label": "...", "label_i18n"?, "send": ["<input_key>", ...]}`. First action is primary. `send: []` submits no inputs.
 - Terminal `ok` payloads:
   - `login`: `{"account": {"id": "<immutable server ID>", "name": "...", "handle"?: "...", "detail"?: "...", "detail_i18n"?: {...}}}` (zero secrets/tokens allowed). Under `scope: "account"`, `login` runs in isolated `ephemeral/<flow>/`, then host shuts it down cleanly and atomically promotes the directory to `accounts/acct-<sha256(id)[0..32]>/`.

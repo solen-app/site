@@ -31,7 +31,7 @@
   --r-ctrl: 10px;
   --r-box: 16px;
   --r-key: 6px;
-  --cover-rgb: 4, 6, 10;
+  --cover-rgb: 4 6 10;
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --max-w: 1440px;
@@ -50,7 +50,7 @@
   --hover: rgba(247, 240, 234, 0.08);
   --sunken: rgba(0, 0, 0, 0.34);
   --panel-bg: rgba(16, 8, 6, 0.84);
-  --cover-rgb: 9, 5, 4;
+  --cover-rgb: 9 5 4;
 
   --accent: #FF7C4A;
   --accent-edge: rgba(255, 124, 74, 0.75);

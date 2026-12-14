@@ -36,7 +36,7 @@ const connections = [
         <dl>{connections.map(([label, body]) => <><dt>{label}</dt><dd>{body}</dd></>)}</dl>
       </section>
       <section class="doc-section" id="local"><h2>{sections[2][1]}</h2>
-        <p>{t('Open the data folder from Settings → Updates & About. It holds task records, preferences and local crash reports. Downloaded files go to the destination selected for each task.', '从「设置 → 更新与关于」可以打开数据目录，查看任务数据、偏好设置和本地崩溃日志。下载完成的文件保存在各任务选定的目录里。')}</p>
+        <p>{t('Open the data folder from Settings → Updates and about. It holds task records, preferences and local crash reports. Downloaded files go to the destination selected for each task.', '从「设置 → 更新与关于」可以打开数据目录，查看任务数据、偏好设置和本地崩溃日志。下载完成的文件保存在各任务选定的目录里。')}</p>
         <dl><dt>macOS</dt><dd><code>{RELEASE.platforms.mac.dataDir}</code></dd>
           <dt>Windows</dt><dd>{t('When a data folder exists beside the executable, that folder is used. Otherwise, Solen uses ', '程序旁有 data 目录时使用该目录，否则使用 ')}<code>%LOCALAPPDATA%\solen</code>{t('.', '。')}</dd>
           <dt>Linux</dt><dd><code>{RELEASE.platforms.linux.dataDir}</code>{t(' by default.', '（默认位置）。')}</dd>

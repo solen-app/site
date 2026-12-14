@@ -26,7 +26,7 @@ const capabilities = [
     tag: '01 · QUEUE & BATCH',
     title: t('Queues, speed limits and batch preview', '队列并发、限速与批量预览'),
     body: t(
-      'Run up to 3 downloads concurrently by default (configurable 1–10) with global and per-task speed limits shared across files, streams, plugins and BitTorrent. Paste 2 or more links, drop multiple torrents, or import a list to inspect, deduplicate and apply shared preferences before starting.',
+      'Run up to 3 downloads concurrently by default (configurable 1–10) with global and per-task speed limits shared across files, streams, plugins and BitTorrent (live streams stay exempt). Submit 2 or more links, drop multiple torrents, or import plugin browse results to enter Batch Preview with in-batch, existing-task and suspected deduplication, auto-categorized folders and background SHA-256 / MD5 verification.',
       '默认同时下载 3 项（可调 1–10），支持全局与单任务动态限速（覆盖文件、点播、插件与 BT，直播不限速）。一次输入 2 条及以上链接、拖入多个种子或从插件浏览导入时，统一进入批量预览，自动识别批内重复、列表已有与疑似重复，支持按类型分目录与完成后自动 SHA-256 / MD5 校验。',
     ),
     href: guide + '#batch',
@@ -46,7 +46,7 @@ const capabilities = [
     tag: '03 · STREAMS & RECOVERY',
     title: t('Direct DASH, lossless audio and link refresh', '直链 DASH、原音轨提取与过期换源'),
     body: t(
-      'Handle direct HLS (.m3u8) and DASH (.mpd) streams with a resolution ceiling and lossless original audio extraction (.m4a / .opus). When a signed URL expires, replace the source inside the original task—Solen verifies file identity, tracks and downloaded bytes before resuming.',
+      'Handle direct HLS (.m3u8) and DASH (.mpd) on-demand or live streams with a resolution ceiling and lossless original audio extraction (.m4a / .opus). When a signed URL expires, replace the source inside the original task—Solen verifies file size, ETag / Last-Modified, selected tracks and leading downloaded bytes before resuming.',
       '统一处理直链 HLS（.m3u8）与 DASH（.mpd）点播及直播，支持画质上限与画质/兼容偏好、原音轨无损提取（.m4a / .opus）。下载链接过期时，可在原任务通过来源页、插件或新链接/cURL 换源，严格核对文件大小、ETag、已选轨道与已下首段字节后再续传。',
     ),
     href: guide + '#troubleshoot',
@@ -56,7 +56,7 @@ const capabilities = [
     tag: '04 · BITTORRENT',
     title: t('Self-healing peers and port diagnostics', 'BT 连接自愈与端口诊断'),
     body: t(
-      'Configure a persistent listening port (1024–65535), multi-bootstrap persistent DHT and cached public trackers while strictly respecting private torrent flags. Automatically disables outgoing uTP when a proxy drops UDP, backs off and re-announces stalled zero-peer torrents, and surfaces issues first in diagnostics.',
+      'Configure a persistent listening port (1024–65535), multi-bootstrap persistent DHT and cached public trackers while strictly respecting private torrent flags. Automatically disables outgoing uTP when a proxy drops UDP, backs off and re-announces zero-peer torrents, recognizes bare InfoHashes with quick file filters, and surfaces issues first in diagnostics.',
       '支持监听端口设置与多组 DHT 持久化引导、公共 Tracker 缓存回退，严格遵守私有种子限制。代理不支持 UDP 时自动关闭出站 uTP，连续 0 节点自动退避重刷并置顶异常诊断，同时支持纯 InfoHash 识别与多文件快捷筛选。',
     ),
     href: guide + '#bt',
@@ -131,7 +131,7 @@ const capabilities = [
       <div class="record-copy">
         <p class="eyeline"><i></i>{t('Live recording', '直播录制')}</p>
         <h2>{t('Keep what you’ve recorded.', '断网了，已录的也能保存。')}</h2>
-        <p class="body-copy">{t('Start recording an HLS live stream. Solen shows which segments came through and where there are gaps. Even if the source goes offline, you can still save the footage already on disk.', '录制 HLS 直播时，时间线会标出已录时段与缺片。即使直播源断开，也能把已经收到的片段写成视频文件。')}</p>
+        <p class="body-copy">{t('Start recording an HLS or DASH live stream. Solen shows which segments came through and where there are gaps. Even if the source goes offline, you can still save the footage already on disk.', '录制 HLS 或 DASH 直播时，时间线会标出已录时段与缺片。即使直播源断开，也能把已经收到的片段写成视频文件。')}</p>
         <a class="inline-arrow" href={guide + '#live'}>{t('How to record a stream', '查看录制方法')} <span aria-hidden="true">→</span></a>
       </div>
     </div>

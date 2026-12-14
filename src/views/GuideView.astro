@@ -84,7 +84,7 @@ const guideNav = [
             <li>
               <h3>{t('Pick the HLS stream', '选择 HLS 视频流')}</h3>
               <p>{t(
-                'Open the task in 等你处理 (Needs attention). This player offers a direct MP4 and an HLS playlist. Choose master.m3u8, then click 使用这条 (Use this stream) to see its two quality options.',
+                'Open the task in Needs attention. This player offers a direct MP4 and an HLS playlist. Choose master.m3u8, then click Use this stream to see its two quality options.',
                 '在「等你处理」里打开任务。放映页的播放器同时提供 MP4 和 HLS。选中 master.m3u8，点「使用这条」，就能查看它提供的两档画质。',
               )}</p>
               <a class="inline-link" href={sample + '/streams.webp'}>{t('See the stream picker', '查看实机选流界面')} <span aria-hidden="true">↗</span></a>
@@ -106,7 +106,7 @@ const guideNav = [
             <li>
               <h3>{t('Play the saved file', '播放保存好的文件')}</h3>
               <p>{t(
-                'Open the finished task and click 播放 (Play), or reveal the MP4 in its folder. At 720p the saved film is 1280 × 720 and runs for eight seconds.',
+                'Open the finished task and click Play, or reveal the MP4 in its folder. At 720p the saved film is 1280 × 720 and runs for eight seconds.',
                 '在「已完成」里点「播放」，或在访达或文件管理器中查看保存好的 MP4。选择 720p 时，得到的是一段 1280 × 720、时长 8 秒的短片。',
               )}</p>
             </li>
@@ -131,7 +131,7 @@ const guideNav = [
             )}</dd>
             <dt>{t('Auto-categorize, duplicates and checksums', '按类型分目录、重名策略与完成后校验')}</dt>
             <dd>{t(
-              'Under Settings → Downloads, enable category folders to route video, audio, archives, documents, installers and torrents automatically. Choose automatic numbering or interactive prompts on filename collisions. Completed single files compute SHA-256 by default (optional SHA-256 + MD5 or off) in the background, with an inline verification box to compare against an expected digest.',
+              'Under Settings → Download, enable category folders to route video, audio, archives, documents, installers and torrents automatically. Choose automatic numbering or interactive prompts on filename collisions. Completed single files compute SHA-256 by default (optional SHA-256 + MD5 or off) in the background, with an inline verification box to compare against an expected digest.',
               '在「设置 → 下载」可开启按类型分目录（视频、音频、压缩包、文档、程序、BT 等，规则与目录均可编辑），设置重名自动编号或弹窗询问；单文件下载完成后默认后台计算 SHA-256（可选 SHA-256 + MD5 或关闭），并支持粘贴期望哈希即时比对。批次部分失败时支持一键「只重试失败项」，不重下已完成的条目。',
             )}</dd>
           </dl>
@@ -165,14 +165,14 @@ const guideNav = [
         <section id="paste">
           <h2>{t('Direct links, DASH, audio extraction and torrents', '直链、DASH、原音轨提取与种子')}</h2>
           <p>{t(
-            'Use the same paste bar for direct files, webpages, HLS (.m3u8), direct DASH (.mpd) and magnet links. Paste multiple lines at once to enter Batch Preview, or enable optional clipboard monitoring under Settings → Downloads.',
+            'Use the same paste bar for direct files, webpages, HLS (.m3u8), direct DASH (.mpd) and magnet links. Paste multiple lines at once to enter Batch Preview, or enable optional clipboard monitoring under Settings → Download.',
             '文件直链、网页、HLS（.m3u8）、直链 DASH（.mpd）与磁力链接共用同一个粘贴栏。一次粘贴多行自动进入批量预览，也可在「设置 → 下载」中按需开启剪贴板监听。',
           )}</p>
           <a class="inline-link" href={playlist}>{t('HLS playlist for this film', '这部短片的 HLS 播放列表')} <span aria-hidden="true">↗</span></a>
           <dl class="definitions">
             <dt>{t('Direct DASH and quality preferences', '直链 DASH 与画质上限偏好')}</dt>
             <dd>{t(
-              'Direct .mpd manifests follow the same pipeline as HLS for both on-demand and live sliding windows. Set a resolution ceiling (e.g. 1080p) and preference order (Quality vs. Compatibility) in Settings → Downloads: when every candidate exceeds your ceiling, Solen automatically picks the lowest available tier closest to the ceiling without interrupting the queue.',
+              'Direct .mpd manifests follow the same pipeline as HLS for both on-demand and live sliding windows. Set a resolution ceiling (e.g. 1080p) and preference order (Quality vs. Compatibility) in Settings → Download: when every candidate exceeds your ceiling, Solen automatically picks the lowest available tier closest to the ceiling without interrupting the queue.',
               '直链 .mpd 播放列表与 HLS 共用下载引擎，支持点播与直播滑动窗口。在「设置 → 下载」可设置画质上限（按短边限制）与画质/兼容取向：当所有候选清晰度均高于上限时，自动回退选择最接近上限的最低档直接开始，不中断队列。',
             )}</dd>
             <dt>{t('Lossless original audio extraction', '无损原音轨提取')}</dt>
@@ -234,8 +234,8 @@ const guideNav = [
             )}</dd>
             <dt>{t('Actionable diagnostics', '异常置顶的网络诊断')}</dt>
             <dd>{t(
-              'Open Diagnostics inside a torrent task or Settings → BT to inspect TCP/UDP reachability, CGNAT hints and tracker status sorted by severity (Bad → Warn → Ok), with a manual Refresh peers action. Built-in webviews also intercept magnet: links into new torrent tasks.',
-              '在任务内或「设置 → BT」打开网络诊断，异常项按「异常 → 警告 → 正常」自动置顶，明确说明 TCP / UDP 映射与 CGNAT 状态，并提供手动「刷新节点」操作。内置网页遇到 magnet: 协议跳转时自动转为新建磁力任务。',
+              'Open Diagnostics inside a torrent task or Settings → BT to inspect TCP/UDP reachability, CGNAT hints and tracker status sorted by severity (Bad → Warn → Ok), with a manual Refresh peers action. When the built-in webview intercepts a magnet: link, it shows a prompt bar below the address bar so you can confirm creating a new torrent task.',
+              '在任务内或「设置 → BT」打开网络诊断，异常项按「异常 → 警告 → 正常」自动置顶，明确说明 TCP / UDP 映射与 CGNAT 状态，并提供手动「刷新节点」操作。内置网页拦截 magnet: 协议跳转时，会在地址栏下方显示提示条，经你确认后再新建磁力任务。',
             )}</dd>
           </dl>
         </section>
@@ -259,7 +259,7 @@ const guideNav = [
             )}</dd>
             <dt>{t('Export a redacted diagnostic bundle', '一键导出脱敏诊断包')}</dt>
             <dd>{t(
-              'When filing a bug report, export a diagnostic bundle from Settings → Updates & About. Solen bundles environment metadata, preferences, logs, crash logs and failure summaries while automatically redacting cookies, Authorization headers, tokens, account identifiers and sensitive URLs, and excluding all plugin session/cache directories.',
+              'When filing a bug report, export a diagnostic bundle from Settings → Updates and about. Solen bundles environment metadata, preferences, logs, crash logs and failure summaries while automatically redacting cookies, Authorization headers, tokens, account identifiers and sensitive URLs, and excluding all plugin session/cache directories.',
               '提交问题反馈时，可在「设置 → 更新与关于」导出本地诊断包。应用会汇总环境、配置、日志、崩溃日志与失败摘要，并自动脱敏 Cookie、Authorization、令牌、账号与敏感链接，物理排除全部插件会话与缓存目录。',
             )}</dd>
           </dl>
@@ -286,7 +286,7 @@ const guideNav = [
         <section id="settings">
           <h2>{t('Settings, shortcuts and automation', '偏好设置、快捷键与自动化')}</h2>
           <p>{t(
-            'Settings are organized into Downloads, Queue & speed, BT, Browser extension, Cloud, Appearance (Eclipse / Blood Moon), External control, and Updates & About. Interface language defaults to your system locale (Simplified Chinese, Traditional Chinese or English) and switches live.',
+            'Settings are organized into Download, Queue & speed, BT, Browser extension, Cloud, Appearance (Eclipse / Blood Moon), External control, and Updates and about. Interface language defaults to your system locale (Simplified Chinese, Traditional Chinese or English) and switches live.',
             '设置页分为「下载、队列与速度、BT、浏览器扩展、网盘、外观（日蚀 / 血月）、外部控制、更新与关于」八组。界面语言默认跟随系统（简繁英三语），手动切换后窗口、托盘与菜单即时更新。',
           )}</p>
           <h3>{t('Keyboard shortcuts', '键盘快捷键')}</h3>
