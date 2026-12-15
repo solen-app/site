@@ -1,8 +1,8 @@
-# Solen Plugin Developer Specification (Protocol v1)
+# Solen Plugin Developer Specification (Protocol v1 & v2, Declarative UI v1)
 # Self-contained guide for human developers and AI coding assistants.
-# Canonical spec: https://github.com/solen-app/solen/blob/v0.6.1/PLUGINS.md
+# Canonical spec: https://github.com/solen-app/solen/blob/main/PLUGINS.md
 # Official plugin repository: https://github.com/solen-app/plugins
-# Standalone helper & wheel locker: https://raw.githubusercontent.com/solen-app/solen/v0.6.1/crates/plugin/src/solen_plugin.py
+# Standalone helper & wheel locker: https://raw.githubusercontent.com/solen-app/solen/main/crates/plugin/src/solen_plugin.py
 
 ---
 
@@ -10,20 +10,23 @@
 
 A Solen plugin is a directory containing `plugin.json` and a Python entry script (e.g. `main.py`).
 - Solen bundles **CPython 3.13** and **QuickJS-NG** (`qjs`). End users never need Python or `pip`.
-- Solen launches plugins on demand in isolated mode: `python -I -X utf8 <entry> serve` with CWD set to the plugin's private `data_dir` (`data_dir` is NOT added to `sys.path`).
+- Solen launches plugins on demand in isolated mode: `python -I -X utf8 <entry> serve` with CWD set to the plugin's assigned `data_dir` (`data_dir` is NOT added to `sys.path`).
 - Solen automatically injects the `solen_plugin` helper module onto `sys.path`.
-- **Protocol transport**: line-delimited pure ASCII JSON on `stdout` (`ensure_ascii=True`, no `NaN`/`Infinity`, flushed per line, max 64 MiB per line). Any diagnostic logs go to `stderr` (host captures the last 8192 bytes of `stderr` on crash). When `stdin` reaches EOF, the process MUST exit immediately.
-- **Process pool**: per plugin, the host keeps up to 2 warm `resolve` workers, 1 dedicated fast `claim`/`options` worker, and spawns a dedicated process group for each `download` (killed as a process group on cancel/timeout).
+- **Protocol transport**: line-delimited pure ASCII JSON on `stdout` (`ensure_ascii=True`, no `NaN`/`Infinity`, flushed per line, max 64 MiB per line; declarative UI `view` responses max 256 KiB). Any diagnostic logs go to `stderr` (host captures the last 8192 bytes of `stderr` on crash, EXCEPT during `login` flows where `stderr` is strictly suppressed for confidentiality).
+- **Process topologies**:
+  - **Stateless pool (Protocol v1 default, or Protocol v2 `session.mode = "stateless"`)**: up to 2 warm `resolve` workers, 1 dedicated fast `claim`/`options` worker, and a dedicated process group per `download`.
+  - **Multiplex resident session (Protocol v2 `session: { "mode": "multiplex", "scope": "account" | "plugin" }`)**: full-duplex concurrent requests multiplexed by integer `id` over one process per scope (`Account(account_id)`, temporary `Login(flow)`, `Anonymous`, and `Quick` slots under `scope: "account"`). Idle multiplex processes are gracefully shut down after 300 seconds.
 
 ### Hard Sandbox Rules (CRITICAL — violating these causes runtime crashes or CI rejection)
 1. **No executable binaries** may be shipped inside a plugin package.
-2. **Proxy env vars are cleared**: Solen strips `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (upper & lower case) before spawning. Always read `req["proxy"]` (`""` for direct, or an `http(s)://` / `socks5://` URL) and pass it explicitly to your HTTP client. Note: Python stdlib `urllib.request` supports HTTP(S) proxies only; if you need `socks5://` proxy or browser TLS impersonation, declare `httpx[socks]` or `curl-cffi` in `requires`.
-3. **Read-only code & dependencies**: When `"browser-cookies"` is NOT declared, plugins on macOS and Linux run inside OS sandboxes (macOS Seatbelt + `responsibility_spawnattrs_setdisclaim`; Linux Landlock):
-   - **Read-only**: bundled runtime, plugin directory, plugin `site-packages`. Never write files into your plugin directory!
-   - **Read-write**: `ctx.data_dir` (persistent), `ctx.cache_dir` (and `TMPDIR`/`TEMP`/`TMP` -> `<cache_dir>/tmp`), and `req["dir"]` during `download` / temp paths during `segment`.
+2. **Proxy env vars are cleared**: Solen strips `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (upper & lower case) before spawning. Always read `req["proxy"]` (or `ctx.proxy` in Protocol v2 `multiplex` mode; `""` for direct, or an `http(s)://` / `socks5://` URL) and pass it explicitly to your HTTP client. Note: Python stdlib `urllib.request` supports HTTP(S) proxies only; if you need `socks5://` proxy or browser TLS impersonation, declare `httpx[socks]` or `curl-cffi` in `requires`.
+3. **Read-only code & dependencies**: When `"browser-cookies"` is NOT declared, plugins run inside OS sandboxes (macOS Seatbelt + `responsibility_spawnattrs_setdisclaim`; Linux Landlock; Windows Job Object + platform isolation):
+   - **Read-only**: bundled runtime, plugin directory, plugin `site-packages` (with read + execute-map for native wheels). Never write files into your plugin directory!
+   - **Read-write**: `ctx.data_dir` (persistent; per-account isolated subdir under `scope: "account"`), `ctx.cache_dir` (and `TMPDIR`/`TEMP`/`TMP` -> `<cache_dir>/tmp`), and `req["dir"]` during `download` / temp paths during `segment`.
    - **Network**: outbound IP & system DNS only. Listening on local ports, connecting to local Unix sockets, or executing arbitrary host commands are blocked.
 4. **Never put `Cookie` inside `Format.headers`**: The host strips `Cookie` from `Format.headers`. Always pass cookies via the dedicated `Format.cookie` string field.
 5. **Never make network requests inside `claim`**: `claim` must be strictly offline and fast.
+6. **Never persist secrets in `account` or logs**: Protocol v2 `login` returns only display/routing metadata (`id`, `name`, `handle?`, `detail?`) and stores session state inside its sandboxed `ctx.data_dir`.
 
 ---
 
@@ -49,41 +52,45 @@ Note on local development with PyPI dependencies:
 
 ---
 
-## 3. `plugin.json` Manifest Schema
-
-All 16 top-level fields:
+## 3. `plugin.json` Manifest Schema (v1 & v2)
 
 | Field | Required | Type & Constraints |
 |---|---|---|
-| `protocol` | Yes | Fixed integer `1` |
+| `protocol` | Yes | Positive integer `1` (stateless single-request) or `2` (adds declarative `ui`, `login`/`logout`/`browse`/`cleanup`, and `session.mode = "multiplex"`) |
 | `id` | Yes | `[a-z0-9][a-z0-9_-]{0,63}`; must match `plugins/<id>/` |
-| `name` | Yes | Non-empty display name |
+| `min_solen_version` | Conditional | Three-part non-negative integer string `"MAJOR.MINOR.PATCH"` (no leading zeros/suffixes), minimum `"0.7.0"`. **Required** for `protocol: 2`, `ui`, `session`, or any `*_i18n` localization fields. **Omit** for pure 0.6.x-compatible Protocol v1 packages. |
+| `name` | Yes | Non-empty display name (optional `name_i18n`) |
 | `version` | Yes | `[A-Za-z0-9.+-_]{1,64}`; must increment on manual PR updates |
-| `description` | No | Non-blank one-line summary |
+| `description` | No | Non-blank one-line summary (optional `description_i18n`) |
 | `author` | No | Non-blank author identifier |
 | `entry` | Yes | Relative POSIX path inside package ending with `.py` (no `..`, `.`, `\`, leading `/`) |
-| `ops` | Yes | Non-empty unique array of: `"resolve"`, `"download"`, `"claim"`, `"options"`, `"key"`, `"segment"`, `"search"` |
+| `ops` | Yes | Non-empty unique array. v1 ops: `"resolve"`, `"download"`, `"claim"`, `"options"`, `"key"`, `"segment"`, `"search"`. v2-only ops: `"login"`, `"logout"`, `"browse"`, `"cleanup"`. `"logout"` requires `"login"` in `ops`; `"cleanup"` requires `"download"` in `ops`. Never list built-in transport ops (`hello`, `cancel`, `control`, `shutdown`). |
+| `ui` | Conditional | **Protocol >= 2 only**. Required when `ops` includes `"login"` or `"browse"`: `{"version": 1, "entries"?: [{"key": "...", "op": "browse", "label": "...", "label_i18n"?: {...}}]}` (up to 16 entries). `browse` requires >=1 `"browse"` entry and vice versa. |
+| `session` | No | **Protocol >= 2 only**. Omitted or `{"mode": "stateless"}` (must NOT set `scope`), OR `{"mode": "multiplex", "scope": "account" \| "plugin"}`. `scope: "account"` requires `"login"` in `ops`. If `"login"` is in `ops` without `scope: "account"`, `"logout"` MUST also be in `ops`. |
 | `runtimes` | No | Default `["python"]`; must include `"python"`, optionally add `"quickjs"` |
 | `permissions` | No | Unique array of `"browser-cookies"` (disables FS sandbox, requires user confirmation) and/or `"any-host"` (allows `"any_host": true` claims) |
 | `requires` | No | Array of PEP 508 PyPI requirement strings (e.g. `["httpx[socks]>=0.27"]`) |
 | `channels` | No | Map `{ "<name>": { "prerelease": bool } }`; defaults to `{"stable": {"prerelease": false}}` |
-| `settings` | No | Array of setting definitions (see below) |
+| `settings` | No | Array of setting definitions (supports `title_i18n`, `label_i18n`) |
 | `claims` | No | Array of claim rules OR relative path string to JSON array file (e.g. `"claims.json"`) |
 | `build` | No | Relative path to pre-pack CI script (e.g. `"build.py"`); generated files are NOT committed to Git |
 | `follow` | No | Name of one package in `requires`; scheduled CI tracks upstream PyPI releases and publishes `<version>+<upstream>` |
+
+### Localization (`*_i18n`, Solen 0.7.0+)
+Supported locale keys: `"zh-Hans"`, `"zh-Hant"`, `"en"` (non-blank, no control characters; missing locales fall back to the base field).
+- Manifest / index: `name_i18n`, `description_i18n`, `summary_i18n`
+- Settings & dynamic options: `title_i18n`, `label_i18n`, `reason_i18n`
+- Declarative UI v1 views & accounts: `title_i18n`, `label_i18n`, `text_i18n`, `detail_i18n`
 
 ### `settings` Types (delivered in `hello.settings`)
 Every item has unique `key` (`[a-z0-9][a-z0-9_-]{0,63}`), `title`, and `type`:
 - `"string"`: optional `default: string` (default `""`)
 - `"secret"`: no default; stored with restricted access, never echoed back in UI
 - `"bool"`: optional `default: bool` (default `false`)
-- `"enum"`: required `options: [{"value": str, "label": str}]` (non-empty) and `default: str` (must exist in `options`)
+- `"enum"`: required `options: [{"value": str, "label": str, "label_i18n"?: {...}}]` (non-empty) and `default: str`
 - `"choice"`: optional `default: str` (default `""`); requires `"options"` in `ops` to query live candidates
 
-When the user edits settings in Solen, idle plugin processes are terminated and re-greeted with the new `settings` on the next request.
-
 ### Declarative `claims` Rules
-Each rule object:
 ```json
 {
   "hosts": ["example.com", "*.example.com"],
@@ -95,60 +102,63 @@ Each rule object:
 - `"example.com"` matches ONLY the exact apex host (NOT `www.example.com`).
 - `"*.example.com"` matches ONLY strict subdomains (NOT `example.com`). Include both to match both. Never use `*.` on IP addresses.
 - `"any_host": true`: cannot combine with `hosts`, requires non-empty `pattern`, requires `"any-host"` in `permissions`. Evaluated only after all host-specific rules miss.
-- `pattern`: compiled by Rust `fancy-regex` (`is_match`); write explicit `^` or `\A` to anchor start. Optional (omitting matches all `http`/`https` URLs on `hosts`).
+- `pattern`: compiled by Rust `fancy-regex` (`is_match`); anchor explicitly with `^` or `\A`.
 - `"refuse": "drm"`: immediately fails matched URLs with DRM refusal even if plugin is not installed. Non-refuse rules require `"resolve"` in `ops`.
 - `"ask": true`: requires `"claim"` in `ops`; queries the installed plugin offline via `claim` for final verdict.
 
 ---
 
-## 4. `solen_plugin` Python SDK API (Exact Signatures)
+## 4. `solen_plugin` Python SDK API (Protocol v1 & v2)
 
 Injected automatically at runtime (or download standalone `solen_plugin.py` for local testing):
 
 ```python
 from solen_plugin import (
-    Plugin,       # Main protocol server
-    Context,      # Per-request frozen dataclass passed to every handler
-    PluginError,  # Structured protocol exception
-    fail,         # Raises PluginError -> serialized as {"id": n, "error": {...}}
-    as_mapping,   # as_mapping(v) -> Mapping[str, object] | None
-    as_list,      # as_list(v) -> Sequence[object] (empty tuple if not list/tuple)
-    clean_str,    # clean_str(s) -> str (replaces lone UTF-16 surrogates for strict JSON)
+    Plugin,               # Main protocol server (supports v1 stateless & v2 multiplex)
+    Context,              # Per-request context with progress, stage, cancel & throttle
+    PluginError,          # Structured protocol exception
+    AccountRequiredError, # Protocol v2 account_required helper
+    CancelledError,       # Protocol v2 cooperative cancel exception
+    ControlUpdate,        # Snapshot delivered to @plugin.on_control
+    fail,                 # Raises PluginError -> serialized as {"id": n, "error": {...}}
+    as_mapping,           # as_mapping(v) -> Mapping[str, object] | None
+    as_list,              # as_list(v) -> Sequence[object]
+    clean_str,            # clean_str(s) -> str (sanitizes lone UTF-16 surrogates)
 )
 ```
 
-- `Plugin(plugin_id: str, version: str)` or `Plugin.from_manifest(manifest_path: Path | str) -> Plugin` (recommended: automatically adapts when CI rewrites `version` for `follow` releases).
+- `Plugin.from_manifest(manifest_path: Path | str) -> Plugin` (recommended: reads `id`, `version`, `protocol`, `ui.version`, and `session` directly from `plugin.json`).
 - `@plugin.on_hello` — `def check(ctx: Context) -> str | None`:
   - Runs during `hello` handshake. Import dependencies and verify runtimes here.
-  - **Return value**: return `None` normally, OR return a `str` representing `package_version` (only for plugins declaring `follow`).
-  - **IMPORTANT**: To report a startup self-check FAILURE, call `fail("other", "reason")` (or raise an exception) — do NOT return an error string!
-- `@plugin.on(op: str)` — `def handler(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]`:
-  - Registers a handler for `"resolve"`, `"download"`, `"claim"`, `"options"`, `"key"`, `"segment"`, or `"search"`.
-  - Returning a dict sends `{"id": ctx.req_id, "ok": dict(result)}`.
-- `plugin.run()` — Expects `argv == ["serve"]`, redirects `sys.stdout` to `sys.stderr`, starts the stdin EOF abort-guard thread, and serves requests until EOF.
+  - Return `None` normally, or return a `str` representing `package_version` (only for plugins declaring `follow`). To fail startup self-check, call `fail("other", "reason")`.
+- `@plugin.on(op: str)` (alias `@plugin.op(op)`):
+  - Registers a sync `def` or `async def` handler `(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]` for any declared op (`resolve`, `download`, `claim`, `options`, `key`, `segment`, `search`, `login`, `logout`, `browse`, `cleanup`).
+- `@plugin.on_control` (Protocol v2 `multiplex`) — `def hook(update: ControlUpdate) -> None`: receives `ControlUpdate` (no `ctx` parameter) when host pushes live proxy or speed limit changes.
+- `@plugin.on_shutdown` (Protocol v2) — `def hook() -> None`: parameterless hook executed before graceful exit (`op: "shutdown"` or `stdin` EOF 2-second watchdog) to flush and close local databases.
+- `fail(kind: str, message: str, *, reason: str | None = None, account_id: str | None = None, cause: BaseException | None = None) -> NoReturn`
+- `AccountRequiredError(message: str, *, reason: str = "missing", account_id: str | None = None)` — raises structured `error.kind = "account_required"`.
 - `Context` attributes & methods:
-  - `ctx.req_id: int`
-  - `ctx.runtimes: Mapping[str, str]` (e.g. `ctx.runtimes["python"]`, optional `ctx.runtimes.get("quickjs")`)
-  - `ctx.data_dir: str`
-  - `ctx.cache_dir: str`
-  - `ctx.settings: Mapping[str, object]`
-  - `ctx.stage(name: str) -> None` — sends `{"id": n, "stage": name}`
-  - `ctx.progress(bytes_done: float | None, total: float | None) -> None` — sends `{"id": n, "progress": {"bytes": ..., "total": ...}}`
-- `fail(kind: str, message: str, *, reason: str | None = None, cause: BaseException | None = None) -> NoReturn`
+  - `ctx.req_id: int`, `ctx.runtimes: Mapping[str, str]`, `ctx.data_dir: str`, `ctx.cache_dir: str`, `ctx.settings: Mapping[str, object]`
+  - `ctx.proxy: str`, `ctx.speed_limit: int | None` (live-updated by `op: "control"` in `multiplex` mode)
+  - `ctx.stage(name: str) -> None`
+  - `ctx.progress(bytes_done: float | None, total: float | None) -> None`
+  - `ctx.is_cancelled: bool`, `ctx.check_cancelled() -> None`, `ctx.on_cancel(callback) -> None`
+  - `ctx.throttle(num_bytes: int) -> None` (dual-layer process + per-request token bucket for custom binary protocols)
+- `plugin.run()`: redirects `sys.stdout` to `sys.stderr`, acquires a global thread-safe write lock for ASCII JSON replies, and serves until `shutdown` or `stdin` EOF.
 
 ---
 
-## 5. Protocol v1 Operations (Complete Wire Contract)
+## 5. Wire Contract (Protocol v1 & v2)
 
 Envelope frames:
 - Request: `{"id": <uint>, "op": "<name>", ...}`
 - Optional stage: `{"id": <uint>, "stage": "<name>"}`
 - Optional progress: `{"id": <uint>, "progress": {"bytes": <num|null>, "total": <num|null>}}`
 - Final success: `{"id": <uint>, "ok": {...}}`
-- Final error: `{"id": <uint>, "error": {"kind": "<kind>", "message": "<text>", "reason"?: "<subcode>"}}`
+- Final error: `{"id": <uint>, "error": {"kind": "<kind>", "message": "<text>", "reason"?: "<subcode>", "account_id"?: "<id|null>"}}`
 
 ### 5.1 `hello` (always `id: 0`, 60s timeout)
-Request:
+Protocol v1 request:
 ```json
 {
   "id": 0, "op": "hello", "protocol": 1,
@@ -157,80 +167,64 @@ Request:
   "settings": {}
 }
 ```
-Response `ok`: `{"id": "<id>", "version": "<version>", "ops": [...], "package_version"?: "<str>"}`
+Protocol v2 request adds `"ui_versions": [1]`, `"session": {"mode": "multiplex"|"stateless", "scope": "account"|"plugin"|null, "role": "account"|"login"|"anonymous"|"quick"|"worker", "account_id": "<id>"|null}`, initial `"proxy"`, and initial `"speed_limit"`. Plugins MUST ignore unknown optional fields in `hello` and future requests.
 
-### 5.2 `resolve`
-Request:
-```json
-{
-  "id": 1, "op": "resolve",
-  "url": "https://example.com/watch/42",
-  "proxy": "http://127.0.0.1:7890",
-  "cookies": [
-    {
-      "domain": "example.com", "include_subdomains": true, "path": "/",
-      "secure": true, "expires": 1800000000, "name": "sid", "value": "val"
-    }
-  ],
-  "site": "example.com",
-  "expected_id": null
-}
-```
-- Before reading OS browser cookies/keychain, emit `ctx.stage("cookies")` (extends timeout to 180s), then emit `ctx.stage("resolving")` before network requests.
-- Response `ok` MUST contain **exactly one** of:
-  1. `{"media": { "id", "title", "formats", "source"?, "page_url"?, "duration"?, "thumbnail"?, "live"?: "none"|"live"|"upcoming"|"processing"|"recorded", "uploader"?, "has_drm"?, "warnings"?, "incomplete"?, "cookies"? }}`
-  2. `{"redirect": { "url": "http://|https://|magnet:...", "headers"?: {} }}` (host rejects `file:` etc.)
-  3. `{"entries": [{ "url", "id"?, "title"?, "duration"? }]}`
+Response `ok`:
+- Protocol v1: `{"id": "<id>", "version": "<version>", "ops": [...], "package_version"?: "<str>"}`
+- Protocol v2: adds `"protocol": 2`, `"ui_version": 1 | null`, `"session": "stateless" | "multiplex"`.
+
+### 5.2 `resolve` (120s timeout; 180s during `stage: "cookies"`)
+Request includes `url`, `proxy`, `cookies`, `site`, `expected_id`, and (Protocol v2) `"account_id": "<id>" | null`.
+Response `ok` MUST contain **exactly one** of:
+1. `{"media": { "id", "title", "formats", "source"?, "page_url"?, "duration"?, "thumbnail"?, "live"?: "none"|"live"|"upcoming"|"processing"|"recorded", "uploader"?, "has_drm"?, "warnings"?, "incomplete"?, "cookies"? }}`
+   - `media.id` and `formats[].id` MUST be stable across process restarts (never transient in-memory handles).
+2. `{"redirect": { "url": "http://|https://|magnet:...", "headers"?: {} }}` (host rejects `file:` etc.)
+3. `{"entries": [{ "url", "id"?, "title"?, "duration"?, "size"? }]}` (`size` is optional exact byte count for Batch Preview).
 
 `Format` object fields inside `media.formats`:
 - Required: `id` (str), `url` (str), `protocol` (`"http"` | `"hls"` | `"dash"` | other)
-- Optional:
-  - `ext`: container extension without dot (1–16 ASCII alnum; executable/temp extensions stripped)
-  - `video` / `audio`: codec string (e.g. `"avc1.640028"`, `"mp4a.40.2"`); write `"none"` explicitly if that track is absent
-  - `width`, `height`, `fps`, `bitrate` (kbit/s), `size`: `{"bytes": number, "exact"?: bool}`
-  - `note`, `language`, `language_preference` (int, higher preferred), `dynamic_range` (`"SDR"`, `"HDR10"`)
-  - `headers`: HTTP header dict (`Cookie` key ignored — use `cookie` instead)
-  - `cookie`: `Cookie` request header string for `url`
-  - `chunk_size`: max bytes per HTTP Range request (for CDN throttling)
-  - `available_at`: earliest Unix timestamp seconds
-  - `download`: `"auto"` (default: Solen's Rust engine handles standard `http` & `hls`) or `"plugin"` (delegates to `op: "download"`, requires `"download"` in `ops`)
-  - `hooks`: `["key"]` / `["segment"]` / `["key", "segment"]`
-  - `segment_query` / `key_query`: query string appended to HLS segment / key URLs
+- Optional: `ext` (1–16 ASCII alnum; unsafe executable suffixes stripped), `video` / `audio` (codec string, or `"none"` when absent; setting BOTH `"video": "none"` and `"audio": "none"` denotes a generic single-file asset with `Container::Original`), `width`, `height`, `fps`, `bitrate` (kbit/s), `size`: `{"bytes": number, "exact"?: bool}`, `note`, `language`, `language_preference` (int), `dynamic_range`, `headers` (`Cookie` stripped), `cookie`, `chunk_size`, `available_at`, `download`: `"auto"` | `"plugin"`, `hooks`: `["key"]` / `["segment"]`, `segment_query`, `key_query`.
 
-### 5.3 `download` (triggered when chosen Format has `"download": "plugin"`)
-Request:
-```json
-{
-  "id": 2, "op": "download", "url": "https://...",
-  "format": { "id": "137", "ext": "mp4", "video": "avc1.640028", "audio": "none", "height": 1080, "language": null, "size": 10485760 },
-  "dir": "/path/to/task.hsdl", "name": "video.mp4",
-  "proxy": "", "cookies": [], "site": "example.com"
-}
-```
-- Write to `<dir>/<name>.part` with Range resume, call `ctx.progress(done, total)` regularly (killed after 300s of silence), then atomically `part.replace(target)` and return `{}`.
-- If the requested `format` no longer exists on re-resolve, call `fail("changed", "...")`.
+### 5.3 `download` (300s silence timeout; no total cap)
+Triggered when chosen format has `"download": "plugin"`. Protocol v2 request adds `account_id`, `media_id`, and `speed_limit`.
+- Write resumable data inside `req["dir"]` (`<proc_cache_dir>/staging/task-<task_id>` in `multiplex` mode), emit `ctx.progress(done, total)` regularly, flush/close final regular file at `<dir>/<name>`, and release any internal cache hard-link BEFORE returning `{}` (so `nlink == 1`).
+- Host immediately moves `<dir>/<name>` out of the sandbox into host-private `verified/task-<task_id>/`, verifies regular file + `nlink == 1` + exact size on the open handle, performs crash-safe atomic placement, and computes SHA-256/MD5.
 
-### 5.4 `claim` (offline only, triggered when rule has `"ask": true`)
-- Req: `{"id": 3, "op": "claim", "url": "https://..."}`
-- Ok: `{"claim": "claim" | "drm" | "none"}`
+### 5.4 `claim`, `options`, `key`, `segment`, `search`
+- `claim` (15s, strictly offline): `{"id": n, "op": "claim", "url": "..."}` -> `{"claim": "claim" | "drm" | "none"}`
+- `options` (30s): `{"id": n, "op": "options", "key": "<setting_key>"}` -> `{"options": [{"value", "label", "label_i18n"?, "enabled", "reason"?, "reason_i18n"?}]}`
+- `key` / `segment`: HLS decryption key (`16-byte base64`) and temp-file segment transform hooks.
+- `search`: `{"id": n, "op": "search", "query": "...", "page": 1, "proxy": ""}` -> `{"items": [...], "has_more": bool}` (wire op; search UI scheduled for 0.9.x).
 
-### 5.5 `options` (for `type: "choice"` settings)
-- Req: `{"id": 4, "op": "options", "key": "<setting_key>"}`
-- Ok: `{"options": [{"value": "...", "label": "...", "enabled": true, "reason": null}]}`
+### 5.5 Protocol v2 Declarative Native UI (`ui.version = 1`): `login` & `browse`
+Solen renders every step natively—plugins NEVER send HTML, CSS, or scripts. Host always renders plugin name, version, source repository and short commit outside the plugin container.
+- Events: `open` (30s timeout), `submit` (60s timeout), `poll` (15s timeout, `login` + active `qr` only, interval >= 1000ms), `cancel` (5s timeout, idempotent -> `{"cancelled": true}`).
+- View object: `{"rev": <uint starting at 1, strictly +1 per new view>, "title": "...", "title_i18n"?, "blocks": [...], "actions": [...]}`
+  - Limits per view: <= 256 KiB JSON, <= 16 blocks, <= 32 total input keys, <= 100 items per `list`/`enum`, <= 4 actions (>= 1 action unless view contains a `qr` block).
+  - Block types:
+    - `note`: `{"type": "note", "text": "...", "text_i18n"?, "tone"?: "error"}`
+    - `form`: `{"type": "form", "fields": [...]}` — field types `text`, `bool`, `enum` (must include valid initial `value`), plus **`login`-only** `otp` and `password` (**MUST NOT** include `value`; cleared from host memory immediately after submit).
+    - `list`: single-select list (`key`, `label`, `items: [{id, title, detail?}]`, `value`). Final multi-selection happens in Solen's Batch Preview.
+    - `qr` (**`login`-only**, max 1 per view): `{"type": "qr", "payload": "<1..2048 chars>", "expires_in": 5..600, "poll_ms": <suggested ms>}`. Host clamps polling interval to `max(poll_ms, 1000)`. Rendered locally offline; never fetched as a URL.
+  - Actions: `{"id": "...", "label": "...", "label_i18n"?, "send": ["<input_key>", ...]}`. First action is primary. `send: []` submits no inputs.
+- Terminal `ok` payloads:
+  - `login`: `{"account": {"id": "<immutable server ID>", "name": "...", "handle"?: "...", "detail"?: "...", "detail_i18n"?: {...}}}` (zero secrets/tokens allowed). Under `scope: "account"`, `login` runs in isolated `ephemeral/<flow>/`, then host shuts it down cleanly and atomically promotes the directory to `accounts/acct-<sha256(id)[0..32]>/`.
+  - `browse`: non-empty `{"entries": [{"url": "https://...", "id"?, "title"?, "duration"?, "size"?}]}`. Host validates URLs, inherits `account_id` ONLY for URLs still claimed by the same plugin, and opens Batch Preview.
 
-### 5.6 `key` and `segment` (HLS callbacks)
-- `key` Req: `{"id": 5, "op": "key", "url": "<page>", "key_url": "<key_url>", "raw": "<base64 <=64KiB>", "iv": "<hex|null>"}` -> Ok: `{"key": "<16-byte base64>"}`
-- `segment` Req: `{"id": 6, "op": "segment", "url": "<page>", "segment_url": "<seg_url>", "sequence": <int|null>, "init": <bool>, "input": "<path>", "output": "<path>"}` -> write non-empty output file -> Ok: `{}`
+### 5.6 Protocol v2 Control & Lifecycle Operations
+- `logout` (5s best-effort): `{"id": M, "op": "logout", "account_id": "<id>", "proxy": "..."}` -> host then sends `shutdown` and deletes the account's `data/` and `cache/` directories.
+- `cancel` (5s control ack): `{"id": M, "op": "cancel", "target_id": N}` -> immediately return `{"cancelled": true}` on `M`; worker finishes `N` with `error.kind = "cancelled"`.
+- `control` (5s): `{"id": M, "op": "control", "proxy"?: "...", "speed_limit"?: <int|null>, "downloads"?: {"<req_id>": <int|null>}}` -> return `{}`.
+- `cleanup` (5s best-effort on task discard): `{"id": M, "op": "cleanup", "url": "...", "account_id": ..., "media_id": "...", "format_id": "..."}` -> return `{}`.
+- `shutdown` (3s grace + 5s `STOP_WAIT`): `{"id": M, "op": "shutdown"}` -> flush/close databases, return `{}`, exit `0`.
 
-### 5.7 `search` (wire operation; no end-user search screen in Solen 0.6)
-- Req: `{"id": 7, "op": "search", "query": "...", "page": 1, "proxy": ""}`
-- Ok: `{"items": [{"title", "url", "size"?, "duration"?, "uploader"?, "published_at"?}], "has_more": bool}`
-
-### 5.8 All 15 Standard `error.kind` Values
+### 5.7 Standard `error.kind` Values (17 total)
 | `kind` | Meaning & Host Reaction |
 |---|---|
 | `unsupported` | Plugin doesn't support URL (host falls back to built-in webpage capture) |
-| `login` | Login / CAPTCHA / membership required (host offers "Sign in on webpage") |
+| `login` | Webpage cookie login / CAPTCHA required (host opens built-in webpage login) |
+| `account_required` | **Protocol v2 (`login` plugins)**: native account auth needed; optional `"reason": "missing" \| "expired" \| "forbidden"` and `"account_id"`. Host merges concurrent waiting tasks into single-flight login and verifies account + media identity before resuming. |
+| `cancelled` | **Protocol v2**: request terminated cleanly in response to `op: "cancel"` |
 | `cookies` | Local browser cookie read failed; optional `reason`: `missing`, `denied`, `encrypted`, `locked`, `keychain`, `keyring`, `other` |
 | `geo` | Geo-blocked |
 | `blocked` | Egress IP blocked (HTTP 403 / 412) |
@@ -247,56 +241,43 @@ Request:
 
 ---
 
-## 6. Run the official example
+## 6. Run the Official Example (Protocol v1 Starter Kit)
 
 Download and extract https://solenapp.org/kits/solen-plugin-example.zip.
-Open a terminal in the directory containing run_example.py. Install Python 3.13 for
-local development. No third-party packages or network access are needed for this test.
+Open a terminal in the directory containing `run_example.py`. Install Python 3.13 for local development. No third-party packages or network access are needed for this test (compatible with both Solen 0.6.1 and 0.7.0).
 
-macOS / Linux: python3.13 run_example.py
-Windows: py -3.13 run_example.py
+```sh
+# macOS / Linux
+python3.13 run_example.py
+
+# Windows
+py -3.13 run_example.py
+```
 
 Expected terminal output:
-    hello    example 1.0.0
-    resolve  100  mp4-720  1280x720  http
+```text
+hello    example 1.0.0
+resolve  100  mp4-720  1280x720  http
+```
 
-The driver launches the bundled SDK in isolated mode and sends two JSON lines. It
-keeps stdin open until it reads a final reply with the matching id. Closing stdin
-signals cancellation even while the plugin is working. The resolve request is:
-{"id":1,"op":"resolve","url":"https://example.test/v/100","proxy":"","cookies":[],"site":"example.test","expected_id":null}
+In Solen, open `Plugins -> Manual install -> Local folder`, select the extracted `example` folder, and paste:
+`https://example.test/jump/eclipse?to=https%3A%2F%2Fsolenapp.org%2Fsample%2Feclipse%2Feclipse.mp4`
 
-Use example/plugin.json, main.py and claims.tests.json as a working starting point.
-The kit includes the original sources and their MIT licenses:
-- Plugin: https://github.com/solen-app/plugins/tree/a761ed525c1a0af9b828a529ec842201c652532d/plugins/example
-- SDK: https://github.com/solen-app/solen/blob/v0.6.1/crates/plugin/src/solen_plugin.py
-
-## 7. Try a real file, then adapt the plugin
-
-In Solen, open Plugins -> Manual install -> Local folder. Select the extracted
-example directory containing plugin.json. Paste the following in the main window:
-https://example.test/jump/eclipse?to=https%3A%2F%2Fsolenapp.org%2Fsample%2Feclipse%2Feclipse.mp4
-
-The example handles this share link locally, returning a redirect to its to
-parameter. Solen retrieves the real MP4 with its file downloader. The offline
-terminal test above exercises the media response with a different test URL.
-For another site, change the manifest ID, folder name, claims and claim fixtures,
-then implement resolve for that site. Return results only for supported URLs.
-
-If requires is non-empty, the following commands (run from the repository root
-with solen_plugin.py available) generate and check the channel wheel lockfile:
-    python3.13 solen_plugin.py lock plugins/<id>
-    python3.13 solen_plugin.py verify-lock plugins/<id> --channel stable
-For unpacked desktop testing, generate the active lockfile inside the plugin:
-    python3.13 solen_plugin.py lock plugins/<id> --channel stable --output plugins/<id>/requirements.lock.json
-Commit locks/<channel>.json in the plugin repository. CI places the active lock
-inside the distributed ZIP as requirements.lock.json.
+For plugins with non-empty `requires`, generate and audit cross-platform wheel lockfiles with `solen_plugin.py`:
+```sh
+python3.13 solen_plugin.py lock plugins/<id>
+python3.13 solen_plugin.py verify-lock plugins/<id> --channel stable
+# For unpacked desktop local-folder testing only (do not commit requirements.lock.json to Git):
+python3.13 solen_plugin.py lock plugins/<id> --channel stable --output plugins/<id>/requirements.lock.json
+```
 
 ---
 
-## 8. Publishing: Official Repository PR or Self-Hosted GitHub Repo
+## 7. Publishing & Three-Layer Repository Boundaries
 
-- **Official repository (`https://github.com/solen-app/plugins`)**: Hosts publicly compliant plugins. Fork, add `plugins/<id>/`, increment `version` on edits, commit `locks/<channel>.json` if `requires` is non-empty, and open a PR. `verify.yml` verifies locks, sandboxes, and deterministic double-zip builds; merging publishes Releases and updates `index.json`.
-- **Self-hosted third-party repository**: Create any public GitHub repo `<owner>/<repo>` with the same `plugins/<id>/` layout and add these 3 workflows under `.github/workflows/` (no custom Secrets needed):
+Solen keeps a strict separation between the desktop engine (`solen-app/solen`), the default official catalog (`solen-app/plugins`), and independent user-added public repositories:
+- **Official repository (`https://github.com/solen-app/plugins`)**: Hosts publicly compliant plugins (open site extractors, standard read-only protocol adapters, official API integrations, starter templates). Rejects DRM bypass, rate-limit circumvention, shared accounts and infringing scrapers. Merging publishes Releases and updates BOTH `index.json` (format v1 for Solen 0.6.x) and `index-v2.json` (format v2 with per-baseline compatibility selection for Solen 0.7.0+).
+- **Self-hosted third-party repository**: Create any public GitHub repo `<owner>/<repo>` with the same `plugins/<id>/` layout and reuse the official workflows (no custom Secrets needed):
 
 ```yaml
 # .github/workflows/verify.yml
@@ -338,4 +319,4 @@ jobs:
     uses: solen-app/plugins/.github/workflows/follow.yml@main
 ```
 
-Push to `main` to publish `https://github.com/<owner>/<repo>/releases/download/index/index.json`. Users add `<owner>/<repo>` under `Plugins -> Plugin Repositories` in Solen.
+Push to `main` to publish `index.json` and `index-v2.json` under the `index` Release. Users add `<owner>/<repo>` manually under `Plugins -> Plugin Repositories` in Solen and review source, commit and permissions before installing.

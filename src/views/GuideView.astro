@@ -10,8 +10,8 @@ const { lang } = Astro.props;
 const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
 const title = t('Download your first video — Solen Guide', '下载你的第一段视频 — Solen 使用指南');
 const description = t(
-  'Try Solen with an original eight-second eclipse film. Choose a quality, save an MP4, then learn to capture webpages, record live streams or resume a download.',
-  '用八秒日食短片试用 Solen，亲自选画质、保存 MP4。继续了解如何下载网页视频、录制直播、恢复中断的任务。',
+  'Try Solen with an original eight-second eclipse film, then learn batch queues, speed limits, Chrome/Edge/Firefox extensions, direct DASH, live recording, BitTorrent diagnostics and reproducible benchmarks.',
+  '用八秒日食短片试用 Solen，接着掌握队列限速、批量预览去重、浏览器扩展、直链 DASH 与原音轨提取、直播录制、BT 连接自愈、过期换源与可复现对比测试方法。',
 );
 const sample = '/sample/eclipse';
 const playlist = sample + '/master.m3u8';
@@ -20,11 +20,15 @@ const address = new URL(webpage, Astro.site).href;
 const film = t('Second Contact', '食既');
 const guideNav = [
   ['tour', t('Your first download', '第一次下载')],
-  ['paste', t('Other links & files', '其他链接与文件')],
-  ['webview', t('Videos on a webpage', '下载网页视频')],
+  ['batch', t('Queues & batch preview', '队列、限速与批量')],
+  ['extension', t('Browser extension', '浏览器扩展')],
+  ['paste', t('Links, DASH & audio', '直链、DASH 与音轨')],
+  ['webview', t('Web video & plugins', '网页视频与插件')],
   ['protocols', t('Record a live stream', '录制直播')],
-  ['troubleshoot', t('Recover a download', '恢复中断的任务')],
-  ['settings', t('Settings & automation', '偏好设置与自动化')],
+  ['bt', t('BitTorrent & diagnostics', 'BT 与连接诊断')],
+  ['troubleshoot', t('Recover & diagnostics', '换源恢复与诊断包')],
+  ['benchmarks', t('Reproducible benchmarks', '可复现对比测试')],
+  ['settings', t('Settings & automation', '偏好、快捷键与控制')],
 ];
 ---
 <BaseLayout lang={lang} page="guide" title={title} description={description} image={sample + '/poster.jpg'}>
@@ -80,7 +84,7 @@ const guideNav = [
             <li>
               <h3>{t('Pick the HLS stream', '选择 HLS 视频流')}</h3>
               <p>{t(
-                'Open the task in 等你处理 (Needs attention). This player offers a direct MP4 and an HLS playlist. Choose master.m3u8, then click 使用这条 (Use this stream) to see its two quality options.',
+                'Open the task in Needs attention. This player offers a direct MP4 and an HLS playlist. Choose master.m3u8, then click Use this stream to see its two quality options.',
                 '在「等你处理」里打开任务。放映页的播放器同时提供 MP4 和 HLS。选中 master.m3u8，点「使用这条」，就能查看它提供的两档画质。',
               )}</p>
               <a class="inline-link" href={sample + '/streams.webp'}>{t('See the stream picker', '查看实机选流界面')} <span aria-hidden="true">↗</span></a>
@@ -96,107 +100,208 @@ const guideNav = [
                   <img src={sample + '/choose.webp'} width="1600" height="989" loading="lazy"
                     alt={t('The film task offers 720p and 360p. MP4 and the destination folder appear beneath the rings.', '《食既》任务可选 720p 和 360p，圆环下方显示 MP4 输出与保存目录。')}/>
                 </a>
-                <figcaption>{t('Both qualities come from the same playlist. The desktop interface currently uses Chinese.', '同一条播放列表提供两档画质。')}</figcaption>
+                <figcaption>{t('Both qualities come from the same playlist. Solen 0.7.0 ships in English, Simplified Chinese and Traditional Chinese.', '同一条播放列表提供两档画质。0.7.0 起界面提供简体中文、繁體中文与 English 三语。')}</figcaption>
               </figure>
             </li>
             <li>
               <h3>{t('Play the saved file', '播放保存好的文件')}</h3>
               <p>{t(
-                'Open the finished task and click 播放 (Play), or reveal the MP4 in its folder. At 720p the saved film is 1280 × 720 and runs for eight seconds.',
+                'Open the finished task and click Play, or reveal the MP4 in its folder. At 720p the saved film is 1280 × 720 and runs for eight seconds.',
                 '在「已完成」里点「播放」，或在访达或文件管理器中查看保存好的 MP4。选择 720p 时，得到的是一段 1280 × 720、时长 8 秒的短片。',
               )}</p>
             </li>
           </ol>
         </section>
-        <section id="paste">
-          <h2>{t('Other links and files', '其他链接与文件')}</h2>
+        <section id="batch">
+          <h2>{t('Queues, speed limits and batch preview', '队列并发、限速与批量预览')}</h2>
           <p>{t(
-            'Use the same paste bar for a direct file URL, a webpage, an HLS playlist or a magnet link. Paste up to 50 links at once, one per line. Each becomes a separate task.',
-            '文件直链、网页、HLS 播放列表和磁力链接都用同一个粘贴栏。也可以每行放一条链接，一次粘贴最多 50 条，每条都是独立任务。',
+            'Solen groups tasks into Needs attention, Active, Queued, Paused and Completed. Queue order is execution order—drag rows to reorder, or click Start now on a queued item to bypass the concurrency slot limit immediately.',
+            '任务列表按「等你处理、进行中、排队中、已暂停、已完成」五组管理。排队中的先后顺序即启动优先级，可拖动调序，也可对单条排队任务点「立即开始」绕过并发上限。',
+          )}</p>
+          <dl class="definitions">
+            <dt>{t('Concurrency and speed limits', '同时下载与双层限速')}</dt>
+            <dd>{t(
+              'Default concurrency is 3 active transfers (configurable 1–10 in the Queued header or Settings → Queue & speed). Preparing probes, seeding torrents and live recordings do not consume download slots. Click the total speed readout in the top bar for a global limit shared across files, VOD streams, plugins and BitTorrent, or set a per-task limit on any non-live task.',
+              '默认同时下载 3 项（可在「排队中」组头或「设置 → 队列与速度」调为 1–10），准备探测、做种与直播录制不占名额。点击顶栏合计速度可即时设定全局限速（自动在引擎、插件与 BT 间分配，直播不受总限速约束并在码率占满时提示），非直播任务也可单独限速。',
+            )}</dd>
+            <dt>{t('Batch preview and deduplication', '批量预览与智能去重')}</dt>
+            <dd>{t(
+              'Whenever you submit 2 or more items—pasting multiple lines, importing a text file, dropping multiple torrents, using the extension’s “Download all links”, or importing entries from a plugin browse view—Solen opens Batch Preview before creating tasks. It probes metadata under bounded concurrency and classifies items as in-batch duplicates, already in list, or suspected duplicates based on stable content identity, request identity and selected tracks rather than raw URL text.',
+              '一次提交 2 条及以上条目（多行粘贴、导入文本、拖入多个种子、扩展「下载全部链接」或插件浏览结果）时，一律先进入批量预览。后台限并发探测名称、类型与大小，依据稳定内容标识、请求身份与已选轨道识别批内重复、列表已有与疑似重复，支持统一设置画质上限、仅音频、保存目录与带序号命名模板，并允许单条覆盖。',
+            )}</dd>
+            <dt>{t('Auto-categorize, duplicates and checksums', '按类型分目录、重名策略与完成后校验')}</dt>
+            <dd>{t(
+              'Under Settings → Download, enable category folders to route video, audio, archives, documents, installers and torrents automatically. Choose automatic numbering or interactive prompts on filename collisions. Completed single files compute SHA-256 by default (optional SHA-256 + MD5 or off) in the background, with an inline verification box to compare against an expected digest.',
+              '在「设置 → 下载」可开启按类型分目录（视频、音频、压缩包、文档、程序、BT 等，规则与目录均可编辑），设置重名自动编号或弹窗询问；单文件下载完成后默认后台计算 SHA-256（可选 SHA-256 + MD5 或关闭），并支持粘贴期望哈希即时比对。批次部分失败时支持一键「只重试失败项」，不重下已完成的条目。',
+            )}</dd>
+          </dl>
+        </section>
+
+        <section id="extension">
+          <h2>{t('Browser extension (Chrome, Edge, Firefox)', '浏览器扩展（Chrome / Edge / Firefox）')}</h2>
+          <p>{t(
+            'Solen provides a unified Manifest V3 extension in English, Simplified Chinese and Traditional Chinese. On launch, the desktop app automatically registers the per-user Native Messaging host (org.solenapp.solen) for installed browsers—check registration and last-seen connection time under Settings → Browser extension.',
+            'Solen 提供基于统一 Manifest V3 核心源码的 Chrome、Edge 与 Firefox 扩展（简繁英三语自动跟随浏览器）。桌面应用启动时自动为本机已安装的浏览器注册用户级 Native Messaging 宿主（org.solenapp.solen），在「设置 → 浏览器扩展」可实时查看注册与最近连接状态。',
+          )}</p>
+          <dl class="definitions">
+            <dt>{t('Safe download handoff', '只接管幂等 GET 与防丢单')}</dt>
+            <dd>{t(
+              'Only idempotent GET downloads matching your size, extension and site rules are handed off; POST requests and non-HTTP(S) schemes remain in the browser. Solen cancels the browser’s own download only after confirming task creation. Hold Option on macOS (Alt on Windows/Linux) while clicking a link to keep a single download in the browser.',
+              '仅接管符合大小、扩展名与站点排除规则的幂等 GET 下载，POST 与非 HTTP(S) 一律放行给浏览器；仅在桌面端确认建单后才取消浏览器原下载，避免丢单或重复下载。点击链接时按住 Option（Windows / Linux 为 Alt）可临时交给浏览器。',
+            )}</dd>
+            <dt>{t('Batch capture, media multi-select and DRM boundary', '批量链接、媒体多选与 DRM 边界')}</dt>
+            <dd>{t(
+              'Right-click a selection or page to send “Download all links with Solen” into Batch Preview (cookies are matched strictly per target origin). The extension popup distinguishes detected media from downloadable media, supports multi-selecting playable streams, and explicitly marks DRM-protected sources (EME, SAMPLE-AES, MPD ContentProtection) as non-downloadable. A Shadow DOM video overlay bar can be dismissed per site.',
+              '右键可选「用 Solen 下载全部链接」（优先当前选区，按目标源严格隔离匹配 Cookie）送入批量预览。扩展弹窗明确区分「识别到媒体」与「能够下载」，支持可下载媒体多选批量提交，遇到 EME、SAMPLE-AES 或 MPD ContentProtection 等 DRM 内容时标明 DRM 并禁止勾选。页面视频悬浮条通过 Shadow DOM 隔离注入，支持一键「在此网站关闭」。',
+            )}</dd>
+            <dt>{t('Private / incognito windows', '私密与无痕窗口边界')}</dt>
+            <dd>{t(
+              'Cookies and Authorization headers forwarded from private windows are kept strictly in Solen’s memory for the active probe or download and are never written to tasks.sqlite, logs or events.',
+              '来自私密或无痕窗口的 Cookie、Authorization 等敏感请求头仅在 Solen 内存用于当次探测与传输，严禁写入 tasks.sqlite、日志或事件。',
+            )}</dd>
+          </dl>
+        </section>
+
+        <section id="paste">
+          <h2>{t('Direct links, DASH, audio extraction and torrents', '直链、DASH、原音轨提取与种子')}</h2>
+          <p>{t(
+            'Use the same paste bar for direct files, webpages, HLS (.m3u8), direct DASH (.mpd) and magnet links. Paste multiple lines at once to enter Batch Preview, or enable optional clipboard monitoring under Settings → Download.',
+            '文件直链、网页、HLS（.m3u8）、直链 DASH（.mpd）与磁力链接共用同一个粘贴栏。一次粘贴多行自动进入批量预览，也可在「设置 → 下载」中按需开启剪贴板监听。',
           )}</p>
           <a class="inline-link" href={playlist}>{t('HLS playlist for this film', '这部短片的 HLS 播放列表')} <span aria-hidden="true">↗</span></a>
           <dl class="definitions">
-            <dt>{t('Torrent files', '种子文件')}</dt>
+            <dt>{t('Direct DASH and quality preferences', '直链 DASH 与画质上限偏好')}</dt>
             <dd>{t(
-              'Paste a .torrent URL or use 种子文件 in the paste bar to open a local torrent. For a multi-file torrent, select the files you want before starting.',
-              '可粘贴 .torrent 网址，或点粘贴栏的「种子文件」打开本地种子。遇到多文件种子，勾选想要的文件再开始。',
+              'Direct .mpd manifests follow the same pipeline as HLS for both on-demand and live sliding windows. Set a resolution ceiling (e.g. 1080p) and preference order (Quality vs. Compatibility) in Settings → Download: when every candidate exceeds your ceiling, Solen automatically picks the lowest available tier closest to the ceiling without interrupting the queue.',
+              '直链 .mpd 播放列表与 HLS 共用下载引擎，支持点播与直播滑动窗口。在「设置 → 下载」可设置画质上限（按短边限制）与画质/兼容取向：当所有候选清晰度均高于上限时，自动回退选择最接近上限的最低档直接开始，不中断队列。',
             )}</dd>
-            <dt>{t('Browser requests', '浏览器请求')}</dt>
+            <dt>{t('Lossless original audio extraction', '无损原音轨提取')}</dt>
             <dd>{t(
-              'For a resource that needs your browser session, use Copy as cURL on its request in the browser’s Network panel. Paste the complete command into Solen. It can contain account cookies, so keep the command private.',
-              '资源需要当前浏览器会话时，可以在开发者工具的网络面板中将相应请求「复制为 cURL」，再把完整命令粘贴到 Solen。命令可能含有账号 Cookie，请仅在本机使用。',
+              'Enable “Audio only” on a task or batch to extract the original audio track losslessly (.m4a, .opus or .mka) without re-encoding; the preference is saved with the task and preserved across restarts and resumes.',
+              '勾选「只要音频」时直接无损提取原始音轨（.m4a、.opus 或 .mka），该选项随任务持久化并参与断点续传；如需转码可由可选插件或本机 FFmpeg 处理。',
             )}</dd>
-            <dt>{t('Legacy links', '其他下载链接')}</dt>
+            <dt>{t('Torrent files & bare InfoHashes', '种子文件与纯 InfoHash')}</dt>
             <dd>{t(
-              'Solen also accepts thunder://, qqdl:// and flashget:// links and opens the address they contain.',
-              'thunder://、qqdl:// 和 flashget:// 链接也可以直接粘贴，Solen 会识别其中的下载地址。',
+              'Paste a .torrent URL, a 40-character hex or 32-character Base32 InfoHash (auto-completed to magnet:), or drop local .torrent files. Multi-file torrents offer quick filters for All, Videos only, or Exclude small extras.',
+              '可粘贴 .torrent 地址、40 位十六进制或 32 位 Base32 纯 InfoHash（自动补全为 magnet:），或拖入本地种子文件。多文件选文件页提供「全选 / 仅视频 / 排除小杂项」快捷筛选。',
+            )}</dd>
+            <dt>{t('Browser requests & legacy links', '浏览器 cURL 与传统下载链接')}</dt>
+            <dd>{t(
+              'Paste a full “Copy as cURL” command when a download needs your current browser session (keep commands with cookies private). Solen also decodes thunder://, qqdl:// and flashget:// links.',
+              '需要当前浏览器会话时，可将网络面板「复制为 cURL」的完整命令粘贴到 Solen（含 Cookie 命令请仅在本机使用）。同样支持解析 thunder://、qqdl:// 与 flashget:// 链接。',
             )}</dd>
           </dl>
         </section>
         <section id="webview">
-          <h2>{t('Save a video from a webpage', '下载网页里的视频')}</h2>
+          <h2>{t('Save a video from a webpage or plugin', '下载网页视频与原生插件交互')}</h2>
           <p>{t(
-            'Paste the page URL. A matching installed plugin can resolve the video. For an unclaimed page, Solen opens a built-in browser and looks for HLS or direct video files.',
-            '将网页地址粘贴到 Solen。已安装的插件如果支持该页面，会接手解析；其他页面由内置网页寻找 HLS 播放列表或视频文件。',
+            'Paste the page URL. A matching installed plugin resolves the video; for unclaimed pages, Solen opens a built-in browser to locate HLS or direct video streams. Protocol v2 plugins can also provide native login and browse views directly inside Solen—browse results flow straight into Batch Preview.',
+            '粘贴网页地址后，已安装且支持该域名的插件会接手解析；未认领页面由内置网页查找 HLS 或视频文件。支持协议第 2 版的插件还可在插件详情与任务舞台中呈现原生登录与浏览界面（绝不加载插件 HTML 或脚本），浏览筛选出的条目可直接送入批量预览。',
           )}</p>
           <p>{t(
-            'If the task lands in 等你处理 (Needs attention), select it. Play the video or sign in on the embedded page when prompted. If several streams appear, choose the one you want. DRM-protected video cannot be saved.',
-            '任务出现在「等你处理」时，点开任务，按提示在内置网页播放视频、登录或完成验证。发现多个候选视频时，选择要保存的那一路。Solen 不支持下载受 DRM 保护的视频。',
+            'If the task lands in Needs attention, open it to play the video, sign in, or pick a stream. DRM-protected video cannot be saved.',
+            '任务停在「等你处理」时，点开按提示播放、登录或选流。Solen 不支持下载受 DRM 保护的视频。',
           )}</p>
-          <a class="inline-link" href={routePath(lang, 'plugins')}>{t('Find a plugin for your site', '查找支持该网站的插件')} <span aria-hidden="true">→</span></a>
+          <a class="inline-link" href={routePath(lang, 'plugins')}>{t('Find a plugin for your site', '浏览插件目录与协议说明')} <span aria-hidden="true">→</span></a>
         </section>
         <section id="protocols">
           <h2 id="live">{t('Record a live stream', '录制正在播出的直播')}</h2>
           <p>{t(
-            'Paste an HLS live playlist. Solen records incoming segments and shows the captured time range. Choose “Stop and save” when you have the part you want.',
-            '粘贴 HLS 直播地址，Solen 会持续收取分片。录制界面按时间显示已经录到的部分，录够后点「停止并写出」。',
+            'Paste an HLS or DASH live playlist. Solen records incoming segments, excludes live streams from global speed limits and concurrency slots so late starts never drop frames, and shows the captured time range. Choose “Stop and save” when you have the part you want.',
+            '粘贴 HLS 或 DASH 直播地址后，Solen 持续收取分片。直播录制不占并发名额、不受全局限速约束（若直播码率高于全局限速会明确提示原因）。录制界面按时间显示已录时段，录够后点「停止并写出」。',
           )}</p>
           <p>{t(
             'If the stream ends or the connection drops, you can still write the segments already on disk, even offline. Gaps in the timeline show footage the recorder missed.',
             '即使直播结束或网络中断，仍能在离线时将已收到的分片写成文件。时间线上标出的缺片，是当时没有录到的部分。',
           )}</p>
         </section>
-        <section id="troubleshoot">
-          <h2>{t('Recover a download', '恢复中断的任务')}</h2>
+        <section id="bt">
+          <h2>{t('BitTorrent self-healing & port diagnostics', 'BT 连接自愈、端口与诊断')}</h2>
+          <p>{t(
+            'Solen tunes BitTorrent connectivity for real-world NAT and proxy environments while keeping private torrents strictly compliant.',
+            'Solen 针对常见 NAT 与代理环境强化了 BT 连通性与故障自愈，并严格遵守私有种子规范。',
+          )}</p>
           <dl class="definitions">
-            <dt>{t('Interrupted HLS download', 'HLS 下载中断')}</dt>
+            <dt>{t('Listening port, persistent DHT & cached trackers', '监听端口、持久化 DHT 与公共 Tracker 缓存')}</dt>
             <dd>{t(
-              'Resume the existing task after reconnecting or reopening Solen. For on-demand HLS, only missing segments need to be fetched.',
-              '网络恢复或重新打开 Solen 后，直接继续原来的任务。HLS 点播只需补下缺失的分片。',
+              'Configure a fixed listening port (1024–65535, randomized on first launch and persisted; updates apply immediately to active sessions with explicit port-conflict errors). Multi-bootstrap DHT state is persisted across restarts, and public HTTP/HTTPS/IP tracker lists are merged and cached locally with proxy fallback. Private torrents (priv=1) strictly disable DHT, PEX, LSD and never append public trackers.',
+              '首次随机生成并沿用监听端口（可在 1024–65535 间调整，即时生效，端口占用明确报错）。支持多组 DHT 引导节点与状态持久化，合并缓存公共 HTTP/HTTPS/IP Tracker 列表并支持经 BT 代理回退拉取；私有种子（priv=1）严格禁用 DHT、PEX、LSD 且绝不追加公共 Tracker。',
             )}</dd>
-            <dt>{t('Expired address or login', '地址或登录信息已过期')}</dt>
+            <dt>{t('Proxy UDP detection & zero-peer self-healing', '无 UDP 代理自动关 uTP 与 0 节点自愈')}</dt>
             <dd>{t(
-              'For a 401 or 403 response, reopen the source in your browser. If the task offers a cURL retry, copy the fresh media request as cURL and use that action on the existing task.',
-              '遇到 401 或 403 时，在浏览器里重新打开来源页面。若任务提供「粘贴 curl 并重试」，将新的媒体请求复制为 cURL，在原任务中重试。',
+              'When a configured BT proxy drops or refuses UDP, Solen automatically disables outgoing uTP so peers connect directly over TCP without waiting through 15-second timeouts. Active torrents stuck at 0 peers for 90 seconds automatically re-announce with exponential backoff (90s → 180s → 360s).',
+              '检测到 BT 代理不支持 UDP 时自动关闭出站 uTP，避免新节点苦等 15 秒超时才切 TCP；活跃种子连续 90 秒 0 节点时按 90s → 180s → 360s 退避自动重刷，修改代理后立即触发活跃任务重公告。',
             )}</dd>
-            <dt>{t('A torrent stays at zero', '磁力任务一直没有速度')}</dt>
+            <dt>{t('Actionable diagnostics', '异常置顶的网络诊断')}</dt>
             <dd>{t(
-              'Open Settings → BT and run the network check. Inspect tracker and DHT connectivity in the result. Downloads also need an available peer. If you use PikPak, you can submit the task to your own cloud account.',
-              '打开「设置 → BT → 网络检测」，查看 Tracker 和 DHT 的连通性。下载也需要有其他节点提供文件。如已使用 PikPak，可将任务交给自己的云离线账号。',
+              'Open Diagnostics inside a torrent task or Settings → BT to inspect TCP/UDP reachability, CGNAT hints and tracker status sorted by severity (Bad → Warn → Ok), with a manual Refresh peers action. When the built-in webview intercepts a magnet: link, it shows a prompt bar below the address bar so you can confirm creating a new torrent task.',
+              '在任务内或「设置 → BT」打开网络诊断，异常项按「异常 → 警告 → 正常」自动置顶，明确说明 TCP / UDP 映射与 CGNAT 状态，并提供手动「刷新节点」操作。内置网页拦截 magnet: 协议跳转时，会在地址栏下方显示提示条，经你确认后再新建磁力任务。',
             )}</dd>
-            <dt>{t('A site plugin stopped working', '网站更新后插件解析失败')}</dt>
+          </dl>
+        </section>
+        <section id="troubleshoot">
+          <h2>{t('Recover downloads & export redacted diagnostics', '换源恢复与脱敏诊断包')}</h2>
+          <dl class="definitions">
+            <dt>{t('Expired download address with identity verification', '下载地址过期：原任务换源与身份核对')}</dt>
             <dd>{t(
-              'Check for an update in Plugins, then retry the task. If the problem began after a plugin update, open its details to switch back to the previous installed version.',
-              '在「插件」里检查更新，再重试任务。如果问题出现在插件更新之后，可在详情页切回上一版。',
+              'When a signed URL returns 403/410 or an HTML error page, Solen preserves every downloaded byte and pauses in Needs attention. Refresh from the source page, re-resolve via its plugin, or paste a new link / cURL command inside the existing task. Solen verifies file size, ETag / Last-Modified, selected tracks and already-downloaded leading bytes before resuming—if identity cannot be confirmed, your existing progress stays untouched until you confirm a fresh download. Error pages and login HTML are never saved as finished files.',
+              '遇到 403 / 410、签名过期或返回登录页时，任务停在「等你处理」且保留全部已下字节。可在原任务中经来源页重新取址、交由对应插件重解析，或粘贴新链接 / cURL。换源后 Solen 会严格核对文件大小、ETag / Last-Modified、已选轨道及已下首段字节，确认一致后自动续传；无法确认时保留原进度由你决定另行重下，拒绝响应与登录页绝不当作成品。',
+            )}</dd>
+            <dt>{t('Interrupted HLS / DASH download', 'HLS / DASH 下载中断')}</dt>
+            <dd>{t(
+              'Resume the existing task after reconnecting or reopening Solen. Only missing segments need to be fetched.',
+              '网络恢复或重新打开 Solen 后直接继续原任务，点播流仅补下缺失分片。',
+            )}</dd>
+            <dt>{t('Plugin updates, rollback & macOS Full Disk Access', '插件更新、回退与 macOS 授权引导')}</dt>
+            <dd>{t(
+              'Check for plugin updates or roll back to the previous installed version in Plugins. On macOS, if a plugin reading browser sign-ins is blocked by TCC, clicking Open System Settings shows a floating Solen guide beside Full Disk Access so you can drag Solen directly into the list and click Re-check and continue.',
+              '网站改版导致解析失败时，可在「插件」中检查更新或「换回上一版」。在 macOS 上若读取浏览器登录信息被系统拒绝，点击「打开系统设置」会显示贴靠在「完全磁盘访问权限」旁的原生引导悬浮窗，可直接拖入 Solen 并在授权后一键「重新检查并继续」。',
+            )}</dd>
+            <dt>{t('Export a redacted diagnostic bundle', '一键导出脱敏诊断包')}</dt>
+            <dd>{t(
+              'When filing a bug report, export a diagnostic bundle from Settings → Updates and about. Solen bundles environment metadata, preferences, logs, crash logs and failure summaries while automatically redacting cookies, Authorization headers, tokens, account identifiers and sensitive URLs, and excluding all plugin session/cache directories.',
+              '提交问题反馈时，可在「设置 → 更新与关于」导出本地诊断包。应用会汇总环境、配置、日志、崩溃日志与失败摘要，并自动脱敏 Cookie、Authorization、令牌、账号与敏感链接，物理排除全部插件会话与缓存目录。',
+            )}</dd>
+          </dl>
+        </section>
+        <section id="benchmarks">
+          <h2>{t('Reproducible benchmark framework', '可复现对比测试方法与公开口径')}</h2>
+          <p>{t(
+            'Starting with Solen 0.7.0, every published comparison follows one open, verifiable methodology. First-round 0.7.0 results and reproduction scripts will be published alongside the final 0.7.0 release—no preliminary numbers are estimated or published in advance.',
+            '自 0.7.0 起，Solen 对外公开的所有对比测试均遵循统一的可复现受控方法框架。首轮 0.7.0 实测数据与复现脚本将随 0.7.0 正式版同步发布，官网不提前公布未冻结版本的估算跑分。',
+          )}</p>
+          <dl class="definitions">
+            <dt>{t('Controlled methodology', '受控方法与公开要素')}</dt>
+            <dd>{t(
+              'Tests run on identical hardware, network, assets and concurrency settings in alternating repeated trials against comparable stable versions on the same platform. Reports always publish test dates, OS and hardware, exact app and plugin versions, scripts, sample counts, failure reasons, medians and variance. Live third-party sites affected by region or login are listed separately, untested scenarios are explicitly marked, and no user download history is ever collected.',
+              '同平台对照同类主力工具的稳定版，使用同一设备、同一网络、公开或有权测试素材及相同并发参数交替重复运行。报告完整公开测试日期、系统配置、各方版本号、插件版本、脚本、样本数、失败原因、耗时中位数与波动区间；受登录与地区影响的真实站点单列，未测项明确标出，绝不采集用户真实下载历史。',
+            )}</dd>
+            <dt>{t('Measured dimensions', '六个核心验收维度')}</dt>
+            <dd>{t(
+              'Files (total time, throughput, retransmission, final SHA-256) · Browser handoff (success rate, missed/false captures, duplicates) · Batches (manual interventions and unblocked completions across mixed 100-item lists) · Video & live streams (playability, missing tracks/segments, A/V sync, recovery time) · BitTorrent (fixed-seed cold start and resume, plus real-network notes) · Runtime resources & accessibility (CPU/memory/VRAM under idle, tray, 1,000 tasks and recording, keyboard navigation and reduced motion).',
+              '文件传输（总耗时、吞吐、重传与最终哈希）· 浏览器接管（交接成功率、漏接、误接与重复下载）· 批量管理（百项混合列表的人工介入次数与未受阻完成数）· 视频与直播（可播放率、缺轨缺片、音画同步与恢复耗时）· BT（固定种源冷启动与续传，另报真实网络表现）· 资源与无障碍（空闲、托盘、千条任务与持续录制的 CPU/内存/显存、键盘导航与减少动态效果）。',
             )}</dd>
           </dl>
         </section>
         <section id="settings">
-          <h2>{t('Settings and automation', '偏好设置与自动化')}</h2>
+          <h2>{t('Settings, shortcuts and automation', '偏好设置、快捷键与自动化')}</h2>
           <p>{t(
-            'In Settings → Downloads, choose your default folder and proxy. Enable confirmation before downloading if you want to review even a single file or a single-quality video before it starts.',
-            '在「设置 → 下载」里可以调整默认保存目录和代理。想在单文件或单档画质任务开始前核对保存位置，可将「开始下载」设为「先确认」。',
+            'Settings are organized into Download, Queue & speed, BT, Browser extension, Cloud, Appearance (Eclipse / Blood Moon), External control, and Updates and about. Interface language defaults to your system locale (Simplified Chinese, Traditional Chinese or English) and switches live.',
+            '设置页分为「下载、队列与速度、BT、浏览器扩展、网盘、外观（日蚀 / 血月）、外部控制、更新与关于」八组。界面语言默认跟随系统（简繁英三语），手动切换后窗口、托盘与菜单即时更新。',
           )}</p>
           <h3>{t('Keyboard shortcuts', '键盘快捷键')}</h3>
           <div class="shortcuts">
-            <span><kbd>↑</kbd> <kbd>↓</kbd> {t('Change quality', '切换画质')}</span>
-            <span><kbd>Enter</kbd> {t('Confirm choice', '确认选档')}</span>
-            <span><kbd>Space</kbd> {t('Pause or resume', '暂停或继续')}</span>
+            <span><kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> {t('Search tasks', '搜索任务')}</span>
+            <span><kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> {t('Select listed tasks', '全选当前列表')}</span>
+            <span><kbd>↑</kbd> <kbd>↓</kbd> {t('Navigate / change quality', '移动选择 / 切换画质')}</span>
+            <span><kbd>Space</kbd> {t('Toggle item / pause or resume', '勾选条目 / 暂停或继续')}</span>
+            <span><kbd>Enter</kbd> {t('Primary action', '执行主操作')}</span>
+            <span><kbd>Esc</kbd> {t('Close popover, panel, search or selection', '逐层关闭弹层、面板、搜索与多选')}</span>
           </div>
           <h3 id="control">{t('Control Solen from a script', '通过脚本控制 Solen')}</h3>
           <p>{t(
-            'Enable External control in Settings or launch Solen with --control-port 0. The local WebSocket JSON-RPC interface lets a script submit a link, select a quality and watch the task finish. Connection details are written to control.json in the app’s data folder.',
-            '在「设置 → 外部控制」中开启服务，或用 --control-port 0 启动应用。脚本可通过本机 WebSocket JSON-RPC 提交链接、选择画质并接收任务完成通知。端口与鉴权信息保存在应用数据目录的 control.json 中。',
+            'Enable External control in Settings or launch Solen with --control-port 0. The local WebSocket JSON-RPC interface lets scripts submit links, inspect queues, adjust speed limits, manage plugins and watch tasks finish. Connection details are written to control.json in the app’s data folder.',
+            '在「设置 → 外部控制」中开启服务，或用 --control-port 0 启动应用。脚本可通过本机 WebSocket JSON-RPC 提交链接、管理队列与限速、查询插件并监听任务完成。端口与鉴权令牌保存在应用数据目录的 control.json 中。',
           )}</p>
           <a class="inline-link" href={RELEASE.repoUrl + '/blob/' + RELEASE.tag + '/crates/control/README.md'}>{t('Read the control protocol', '查看控制协议文档')} <span aria-hidden="true">↗</span></a>
         </section>
@@ -224,8 +329,8 @@ const guideNav = [
   h1 span { display: inline-block; }
   .intro-lead { max-width: 42ch; margin: 23px 0 24px; font-size: clamp(16px, 1.6vw, 19px); color: var(--ink-2); line-height: 1.65; }
   .guide-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; }
-  .copy-sample { min-height: 44px; padding: 11px 18px; color: var(--on); background: var(--accent); border-radius: 8px; font-weight: 650; }
-  .copy-sample:hover { filter: brightness(1.1); }
+  .copy-sample { min-height: 46px; padding: 0 20px; color: var(--on); background: var(--accent); border-radius: var(--r-ctrl); font-weight: 600; transition: opacity 150ms ease, background-color 360ms ease, color 360ms ease; }
+  .copy-sample:hover { opacity: .9; }
   .inline-link { display: inline-flex; align-items: baseline; gap: .5em; font-size: 15px; font-weight: 580; color: var(--ink); text-decoration: underline; text-decoration-color: var(--outline); text-underline-offset: 5px; }
   .inline-link:hover { text-decoration-color: var(--accent); }
   .inline-link span { color: var(--accent); }
@@ -233,8 +338,8 @@ const guideNav = [
   .sample-input span { display: block; }
   .sample-input input { display: block; width: 100%; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--ink-2); font: inherit; text-overflow: ellipsis; }
   .film { margin: 0; }
-  .film video, .screen img { width: 100%; height: auto; display: block; border-radius: 10px; }
-  .film video { aspect-ratio: 16/9; background: #050910; }
+  .film video, .screen img { width: 100%; height: auto; display: block; border-radius: var(--r-box); border: 1px solid var(--rule); }
+  .film video { aspect-ratio: 16/9; background: var(--moon); }
   .film figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 12px; flex-wrap: wrap; padding: 11px 0 0; }
   .film figcaption strong { font-size: 17px; font-weight: 550; }
   .film figcaption span, .screen figcaption { color: var(--ink-2); font: 12px/1.6 var(--font-mono); }

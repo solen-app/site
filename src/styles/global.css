@@ -30,7 +30,9 @@
 
   --r-ctrl: 10px;
   --r-box: 16px;
-  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --r-key: 6px;
+  --cover-rgb: 4 6 10;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans GB", "Microsoft YaHei", "Microsoft JhengHei", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --max-w: 1440px;
 }
@@ -48,6 +50,7 @@
   --hover: rgba(247, 240, 234, 0.08);
   --sunken: rgba(0, 0, 0, 0.34);
   --panel-bg: rgba(16, 8, 6, 0.84);
+  --cover-rgb: 9 5 4;
 
   --accent: #FF7C4A;
   --accent-edge: rgba(255, 124, 74, 0.75);
@@ -72,6 +75,7 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.62;
+  font-variant-numeric: tabular-nums;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -90,7 +94,7 @@ body {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-wrap: break-word;
 }
 
@@ -127,7 +131,7 @@ code, pre, kbd, .mono, .num {
 p code, li code, td code, dd code {
   font-size: 0.87em;
   padding: 2px 6px;
-  border-radius: var(--r-ctrl);
+  border-radius: var(--r-key);
   background: var(--wash);
   border: 1px solid var(--rule);
   color: var(--ink);
@@ -137,15 +141,15 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 28px;
-  padding: 0 8px;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
   font-size: 12px;
   color: var(--ink);
   background: var(--wash);
   border: 1px solid var(--outline);
   border-bottom-width: 2px;
-  border-radius: var(--r-ctrl);
+  border-radius: var(--r-key);
 }
 
 .skip { position: fixed; z-index: 90; top: -100px; left: 16px; background: var(--ink); color: var(--bg); padding: 8px 14px; }
@@ -172,8 +176,21 @@ kbd {
 .site-end { background: var(--bg); border-top: 1px solid var(--outline); padding: 36px 0; }
 .end-row { display: flex; align-items: center; gap: 18px; }
 .end-row nav { margin-left: auto; gap: 24px; flex-wrap: wrap; }
-#corona-bg { position: absolute; top: 70px; left: 0; height: min(52vh, 520px); width: 100%; pointer-events: none; }
+#corona-bg {
+  position: absolute;
+  top: 70px;
+  left: 0;
+  height: min(52vh, 520px);
+  width: 100%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, transparent 100%);
+}
+[data-page="privacy"] #corona-bg { height: min(36vh, 300px); opacity: .78; }
+[data-page="download"] #corona-bg { opacity: .72; }
+[data-page="guide"] #corona-bg { height: min(44vh, 420px); opacity: .68; }
 .no-webgl #corona-bg { background: radial-gradient(circle at 104% 112%, var(--moon) 20%, var(--deep) 20.3%, var(--bg) 30%); }
+.nowrap { white-space: nowrap; }
 .site-shell { position: relative; min-height: 100vh; display: flex; flex-direction: column; }
 .site-shell main { flex: 1; }
 .wrap { width: min(100%, var(--max-w)); margin: 0 auto; padding-inline: clamp(20px, 4vw, 60px); }

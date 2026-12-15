@@ -7,20 +7,23 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
 const base = routePath(lang, 'plugins');
-const spec = RELEASE.repoUrl + '/blob/v0.6.1/PLUGINS.md';
+const spec = RELEASE.repoUrl + '/blob/' + RELEASE.tag + '/PLUGINS.md';
 const source = RELEASE.pluginsRepoUrl + '/tree/a761ed525c1a0af9b828a529ec842201c652532d/plugins/example';
 const sample = new URL('https://example.test/jump/eclipse');
 sample.searchParams.set('to', 'https://solenapp.org/sample/eclipse/eclipse.mp4');
 const kit = '/kits/solen-plugin-example.zip';
 const transcript = '$ python3.13 run_example.py\n\nhello    example 1.0.0\nresolve  100  mp4-720  1280x720  http';
-const description = t('Run a working Solen plugin in Python, load it in the desktop app, and publish it in the official directory or your own repository.', '用 Python 运行 Solen 官方示例插件，在桌面端下载一段样片，再把自己的插件发布到官方目录或独立仓库。');
+const description = t(
+  'Run a working Solen plugin in Python, adopt Protocol v2 declarative native UI (ui.version = 1) and multiplex sandboxing, and publish to solen-app/plugins or your own GitHub repository.',
+  '运行官方 Python 示例插件，掌握插件协议第 2 版、声明式原生界面（ui.version = 1）与沙盒落盘契约，并将插件发布到官方目录或独立仓库。',
+);
 ---
 <BaseLayout lang={lang} page="plugins" image="/screenshots/plugins.jpg" title={t('Build your first Solen plugin', '开发第一个 Solen 插件')} description={description}>
   <article class="plug-page wrap">
     <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航')}><a href={base}>{t('Plugins', '插件目录')}</a><span aria-hidden="true">/</span>{t('Developer guide', '开发指南')}</nav>
     <header class="plug-hero plug-detail-hero">
       <div>
-        <h1>{t('Build your first plugin.', '写出第一个插件。')}</h1>
+        <h1>{lang === 'zh' ? <>写出<br /><span class="nowrap">第一个</span>插件。</> : 'Build your first plugin.'}</h1>
         <p class="plug-lead">{t('Teach Solen to read a page from your site. The official Python example resolves a page into an MP4 format. Run it locally, then load the same code in Solen.', '让 Solen 识别你的网站。官方 Python 示例演示如何从一个网页地址返回 MP4 格式。先在终端运行，再把同一份代码载入桌面端。')}</p>
         <div class="plug-actions">
           <a class="plug-button" href={kit} download>{t('Download example + SDK', '下载示例与 SDK')} <span aria-hidden="true">↓</span></a>
@@ -49,22 +52,53 @@ const description = t('Run a working Solen plugin in Python, load it in the desk
     <section class="plug-section plug-info" id="protocol">
       <h2>{t('Adapt it to your site', '接入自己的站点')}</h2>
       <div>
-        <p><strong>plugin.json</strong> · {t('Give your plugin an ID and a matching folder name. Set claims to the hosts and paths you support. In claims.tests.json, include both a URL you handle and one you pass over.', '给插件指定编号，目录使用相同名称。在 claims 中声明支持的域名和路径，在 claims.tests.json 中各写一个应匹配和应跳过的网址。')}</p>
-        <p><strong>main.py</strong> · {t('Implement resolve for your site. Return media and its formats, a redirect, or playlist entries. For a standard HTTP file or HLS stream, the desktop app can do the download. Test the result from the main window.', '在 resolve 中解析目标站点，返回媒体及可选格式、重定向地址或播放列表条目。标准 HTTP 文件和 HLS 流可交给桌面端下载。改完后，用主窗口验证真实网址。')}</p>
-        <p><strong>{t('Dependencies', '第三方依赖')}</strong> · {t('Declare PyPI requirements in requires. Use the SDK lock and verify-lock commands to generate and check the wheel lockfiles before publishing.', '在 requires 中声明 PyPI 依赖，发布前用 SDK 的 lock 和 verify-lock 命令生成并核对 wheel 锁定文件。')}</p>
+        <p><strong>plugin.json</strong> · {t('Give your plugin an ID matching its folder name, declare claims for supported hosts and paths, and add matching/non-matching assertions in claims.tests.json. Plugins targeting 0.7.0 capabilities (trilingual *_i18n labels, Protocol v2, ui or session) must set min_solen_version to "0.7.0" or higher; pure 0.6.x-compatible Protocol v1 packages omit it.', '指定与目录同名的插件编号，在 claims 中声明支持的域名与路径，并在 claims.tests.json 中编写应匹配与应跳过的用例。使用 0.7.0 能力（三语 *_i18n 译文、协议第 2 版、ui 或 session）的清单必须声明 min_solen_version（不低于 "0.7.0"）；纯 0.6.x 兼容的协议 v1 包省略该字段。')}</p>
+        <p><strong>main.py</strong> · {t('Implement resolve to return media and formats, a redirect, or playlist entries (optional size in bytes for Batch Preview). Standard HTTP files, HLS and direct DASH streams are handled by Solen’s Rust engine; custom transports use download: "plugin".', '在 resolve 中返回媒体格式、重定向地址或条目列表（可带精确字节 size 供批量预览展示）。标准 HTTP、HLS 与直链 DASH 由桌面端引擎直接下载，专有协议可声明 download: "plugin"。')}</p>
+        <p><strong>{t('Dependencies', '第三方依赖')}</strong> · {t('Declare PyPI requirements in requires. Use solen_plugin.py lock and verify-lock to generate and audit cross-platform wheel lockfiles (only files.pythonhosted.org wheels verified by SHA-256) before publishing.', '在 requires 中声明 PyPI 依赖，发布前用 solen_plugin.py 的 lock 与 verify-lock 生成并核验三平台 wheel 锁定文件（仅允许经 SHA-256 校验的 files.pythonhosted.org 预编译包）。')}</p>
         <div class="plug-actions">
-          <a class="plug-link" href={spec}>{t('Full protocol v1', '协议 v1 全文')} <span aria-hidden="true">↗</span></a>
-          <a class="plug-link" href="/plugins-spec.txt">{t('Plain-text reference', '纯文本开发参考')} <span aria-hidden="true">→</span></a>
+          <a class="plug-link" href="/plugins-spec.txt">{t('Full v1 & v2 plain-text spec', '协议 v1 / v2 纯文本开发参考')} <span aria-hidden="true">→</span></a>
+          <a class="plug-link" href={spec}>{t('PLUGINS.md on GitHub', 'GitHub 上的 PLUGINS.md')} <span aria-hidden="true">↗</span></a>
           <button hidden class="plug-link plug-copy-spec" type="button" data-success={t('Reference copied.', '已复制开发参考。')} data-failure={t('Copy failed. Open the plain-text reference to select and copy it.', '复制失败，请打开纯文本开发参考手动复制。')}>{t('Copy reference for AI', '复制开发参考给 AI')}</button>
         </div>
         <p class="plug-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="plug-section plug-info" id="protocol-v2">
+      <h2>{t('Protocol v2 & Declarative UI v1', '协议第 2 版与声明式界面')}</h2>
+      <div>
+        <p>{t(
+          'Introduced in Solen 0.7.0, Protocol v2 (protocol: 2) adds native account authentication, browsable resource feeds, and full-duplex multiplexed sessions without breaking Protocol v1 plugins.',
+          'Solen 0.7.0 引入协议第 2 版（protocol: 2），在不影响既有协议 v1 插件的前提下，原生支持分步账号授权、资源浏览以及全双工多路复用常驻进程。',
+        )}</p>
+        <div class="plug-grid-2">
+          <div class="plug-card plug-card-lit">
+            <span class="plug-meta">ui.version = 1</span>
+            <h3>{t('Declarative login & browse', '声明式登录与浏览')}</h3>
+            <p>{t(
+              'Declare ops: ["login", "browse", ...] and ui: { version: 1, entries: [...] }. Return immutable rev-stepped views composed of note, form (text, bool, enum, plus login-only otp/password), list, and login-only local qr blocks. Solen renders all chrome natively and never loads plugin HTML or scripts.',
+              '在清单声明 ui: { version: 1, entries: [...] } 与 login / browse 操作。每步返回 rev 严格递增的视图，仅由 note、form（含仅限登录的 otp / password）、list 与仅限登录的本地 qr 块组成；宿主统一渲染并展示来源行，不加载插件 HTML 或脚本。',
+            )}</p>
+          </div>
+          <div class="plug-card">
+            <span class="plug-meta">session.mode = "multiplex"</span>
+            <h3>{t('Multiplex & sandboxed staging', '多路复用与沙盒暂存落盘')}</h3>
+            <p>{t(
+              'Stateful libraries that require exclusive database locks can declare session: { mode: "multiplex", scope: "account" | "plugin" }. Solen multiplexes requests by id with cooperative cancel, live control (speed_limit & proxy), graceful shutdown, and stages downloads inside the sandbox before moving them to a host-private verified/ folder for atomic placement.',
+              '依赖独占会话库的插件可声明 session: { mode: "multiplex", scope: "account" | "plugin" }。宿主按请求 id 并发交错收发，支持协作取消 cancel、动态调速/换代理 control 与优雅 shutdown；下载写出到沙盒暂存目录，再由宿主移入私有 verified/ 核验并原子落盘。',
+            )}</p>
+          </div>
+        </div>
+        <p>{t(
+          'The downloadable starter zip above stays on Protocol v1 so both Solen 0.6.1 and 0.7.0 can run it offline immediately. For complete Protocol v2 JSON schemas, timeouts, SDK hooks (ctx.throttle, ctx.check_cancelled, @plugin.on_control, @plugin.on_shutdown) and error kinds (account_required, cancelled), read the plain-text reference above.',
+          '上方示例压缩包保持协议 v1 最小可运行形态，确保 Solen 0.6.1 与 0.7.0 均可离线运行。完整的协议 v2 字段定义、超时表、Python SDK 接口（ctx.throttle、ctx.check_cancelled、@plugin.on_control、@plugin.on_shutdown）与新增错误种类（account_required、cancelled）请参阅上方纯文本开发参考。',
+        )}</p>
       </div>
     </section>
     <section class="plug-section plug-info" id="publish">
       <h2>{t('Publish a plugin', '发布插件')}</h2>
       <div>
         <h3>{t('Contribute to the official directory', '提交到官方目录')}</h3>
-        <p>{t('Fork solen-app/plugins and add plugins/<id>/ with the manifest, entry script and README. Include a lockfile per channel if you use third-party packages. Open a pull request. CI checks the manifest, dependencies, sandbox behavior and reproducible package before a merge publishes the update.', 'Fork solen-app/plugins，把清单、入口脚本和 README 放入 plugins/<编号>/。有第三方依赖时，提交各渠道的锁定文件。通过 PR 提交后，CI 检查清单、依赖、沙盒运行和打包一致性，合入后发布。')}</p>
+        <p>{t('Fork solen-app/plugins and add plugins/<id>/ with the manifest, entry script and README. Include a lockfile per channel if you use third-party packages. Open a pull request. CI checks the manifest, compatibility baseline, dependencies, sandbox behavior and deterministic double-zip builds, then publishes both index.json (0.6.x) and index-v2.json (0.7.0+).', 'Fork solen-app/plugins，把清单、入口脚本和 README 放入 plugins/<编号>/。有第三方依赖时提交各渠道锁定文件。PR 触发 CI 核对清单、兼容基线、依赖哈希、沙盒运行与确定性双打压缩包，合入后同步更新 index.json（兼容 0.6.x）与 index-v2.json（供 0.7.0+ 多版本选包）。')}</p>
         <a class="plug-link" href={RELEASE.pluginsRepoUrl + '#readme'}>{t('Submission guidelines', '查看收录范围与提交约定')} <span aria-hidden="true">↗</span></a>
         <h3>{t('Publish from your own repository', '在自己的仓库发布')}</h3>
         <p>{t('Use the same directory layout in a public GitHub repository. Reuse the official verify and publish workflows, plus follow if you track upstream releases. Share owner/repository with users so they can add the source in Solen’s Plugin repositories panel.', '在公开 GitHub 仓库使用相同目录结构，复用官方 verify、publish 工作流。需要跟随上游发布时再接入 follow。把「所有者/仓库名」发给用户，即可在 Solen 的「插件仓库」中添加。')}</p>

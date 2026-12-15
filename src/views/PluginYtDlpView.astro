@@ -43,7 +43,7 @@ const description = t('Install the yt-dlp plugin in Solen, choose a format from 
       <h2>{t('Permissions & sign-in', '权限与登录')}</h2>
       <div>
         <p><strong>browser-cookies</strong> · {t('The plugin declares access to local browser profiles and the system keychain. Declaring this permission disables Solen’s filesystem sandbox for the plugin process. Solen asks you to confirm at installation.', '插件声明了读取本机浏览器资料和系统钥匙串的权限。声明此权限会关闭该插件进程的文件系统沙盒，安装时需要你确认。')}</p>
-        <p>{t('Reading a browser profile is off by default. If a page requires your account, select the browser and profile in the plugin’s settings. On macOS, access to a protected profile can require Full Disk Access.', '插件默认不读取浏览器登录信息。遇到需要账号的页面时，可在插件设置中选择浏览器和具体用户资料。macOS 上读取受保护的资料可能需要授予「完全磁盘访问权限」。')}</p>
+        <p>{t('Reading a browser profile is off by default. If a page requires your account, select the browser and profile in the plugin’s settings. On macOS, if reading a protected profile is denied, clicking Open System Settings opens a floating Solen guide next to Full Disk Access so you can drag Solen into the list and click Re-check and continue—Full Disk Access applies to the entire Solen app and can be revoked anytime.', '插件默认不读取浏览器登录信息。遇到需要账号的页面时，可在插件设置中选择浏览器和具体用户资料。macOS 上若读取受保护资料被系统拒绝，点击「打开系统设置」会在「完全磁盘访问权限」旁显示原生引导悬浮窗，可直接拖入 Solen 并在授权后点「重新检查并继续」（完全磁盘访问权限作用于整个应用，随时可关闭）。')}</p>
         <p><strong>any-host</strong> · {t('Lets the plugin recognize matching URL patterns on sites that use their own domain names.', '允许插件通过网址规则匹配使用独立域名的站点实例。')}</p>
       </div>
     </section>

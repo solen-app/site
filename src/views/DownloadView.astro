@@ -60,13 +60,31 @@ const packages = [
         <pre><code>{linux.cmd}</code></pre>
       </details>
       <details>
+        <summary>{zh ? '浏览器扩展与 Native Messaging' : 'Browser extension & Native Messaging'}</summary>
+        <p>{zh ? 'Solen 0.7.0 起提供 Chrome、Edge 与 Firefox 扩展（共用 Manifest V3 源码与简繁英三语界面）。桌面应用启动时会自动为本机已安装的浏览器注册用户级 Native Messaging 宿主（org.solenapp.solen），无需手动改配置；打开「设置 → 浏览器扩展」可随时查看注册与连接状态。' : 'Starting with 0.7.0, Solen ships a Manifest V3 extension for Chrome, Edge and Firefox in English, Simplified Chinese and Traditional Chinese. The desktop app automatically registers the per-user Native Messaging host (org.solenapp.solen) for installed browsers—check connection status under Settings → Browser extension.'}</p>
+      </details>
+      <details>
         <summary>{zh ? '从 hs-dlx 0.5.x 升级' : 'Upgrading from hs-dlx 0.5.x'}</summary>
         <p>{zh ? '手动安装一次 Solen。首次启动会迁移原有任务和设置。如果插件需要在 Mac 上读取浏览器登录信息，升级后需再次授予相应权限。' : 'Install Solen manually once. On first launch it migrates your tasks and settings. If your plugins read browser sign-ins on macOS, grant the corresponding permission again after upgrading.'}</p>
       </details>
     </section>
-    <section class="instructions verification">
-      <h2>{zh ? '校验与源码' : 'Verification and source'}</h2>
-      <p>{zh ? '以下文件与官网安装包来自同一次正式发布。' : 'These files belong to the same release as the installers above.'}</p>
+    <section class="instructions verification" id="signing">
+      <h2>{zh ? '代码签名、校验与源码' : 'Code signing policy, verification and source'}</h2>
+      <p>{zh ? '以下校验文件与官网安装包来自同一次 GitHub Actions 公开源码构建，所有构建脚本与发布记录均对外公开。' : 'Every release installer and verification file below comes from the same public GitHub Actions build from open source.'}</p>
+      <dl class="policy-list">
+        <div>
+          <dt>macOS</dt>
+          <dd>{zh ? '正式版安装包经 Apple Developer ID Application 证书签名并通过 Apple 公证（Notarization），可在 Gatekeeper 默认设置下直接打开。' : 'Signed with an Apple Developer ID Application certificate and notarized by Apple for Gatekeeper.'}</dd>
+        </div>
+        <div>
+          <dt>Windows & Linux</dt>
+          <dd>{zh ? '全平台发布包均附带 SHA256SUMS 与 minisign 签名供离线核验。Windows 安装程序暂未接入 Authenticode 签名，首次运行若遇 SmartScreen 提示，可先核对下方哈希与发布公钥。' : 'All release artifacts publish SHA256SUMS and detached minisign signatures for offline verification. Windows installers are not yet Authenticode-signed; verify the SHA-256 digest and minisign signature below if SmartScreen prompts.'}</dd>
+        </div>
+        <div>
+          <dt>{zh ? '数据与联网透明' : 'Privacy & network transparency'}</dt>
+          <dd>{zh ? '应用不发送使用遥测，也不自动上报崩溃。详细的联网目标、数据目录与诊断包脱敏范围见' : 'The desktop app sends no usage telemetry or automatic crash reports. Full network destinations, local directories and diagnostic redaction rules are documented on the '} <a class="nowrap" href={zh ? '/zh/privacy' : '/privacy'}>{zh ? '隐私与联网说明' : 'Privacy and network page'}</a>{zh ? '。' : '.'}</dd>
+        </div>
+      </dl>
       <nav aria-label={zh ? '发布文件' : 'Release files'} class="verification-links">
         <a href={RELEASE.checksumsUrl}>SHA256SUMS</a>
         <a href={RELEASE.publicKeyUrl}>{zh ? 'minisign 公钥' : 'minisign public key'}</a>
@@ -99,7 +117,7 @@ const packages = [
   .package-row h2, .instructions h2 { margin: 0; font-size: clamp(22px, 2.5vw, 30px); font-weight: 540; letter-spacing: -.03em; }
   .package-row p, .instructions p { color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; font-size: 15px; }
   .package-actions { display: flex; align-items: center; gap: 18px; }
-  .package-size { color: var(--ink-3); font-size: 13px; white-space: nowrap; }
+  .package-size { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
   .package-actions a { min-height: 44px; min-width: 130px; }
   .package-actions a span { font-size: 12px; }
   .instructions { margin-top: clamp(48px, 7vw, 80px); max-width: 820px; }
@@ -107,12 +125,17 @@ const packages = [
   summary { cursor: pointer; padding: 17px 0; font-weight: 530; }
   details[open] { padding-bottom: 20px; }
   details p { max-width: 68ch; }
-  pre { padding: 16px; border-radius: var(--r-ctrl); background: var(--moon); overflow-x: auto; font-size: 13px; margin: 16px 0 0; }
+  pre { padding: 16px; border-radius: var(--r-ctrl); background: var(--moon); border: 1px solid var(--rule); overflow-x: auto; font-size: 13px; margin: 16px 0 0; }
+  .policy-list { margin: 20px 0 22px; border-top: 1px solid var(--rule); }
+  .policy-list > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 24px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .policy-list dt { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .policy-list dd { margin: 0; font-size: 14.5px; line-height: 1.68; color: var(--ink-2); }
   .verification-links { margin: 16px 0; font-size: 14px; }
   .verify-package { padding: 14px 0; }
   .verify-package code { display: block; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; margin: 6px 0; }
   .verify-package a { font-size: 14px; }
   @media (max-width: 650px) {
+    .policy-list > div { grid-template-columns: 1fr; }
     .package-actions { align-items: end; flex-direction: column-reverse; gap: 5px; }
     .package-actions a { min-width: 88px; padding: 0 10px; }
     .package-size { font-size: 11px; }

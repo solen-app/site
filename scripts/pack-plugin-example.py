@@ -1,13 +1,13 @@
 """Rebuild public/kits/solen-plugin-example.zip from the two local upstream checkouts."""
+import argparse
 import io
 import subprocess
-import sys
 import zipfile
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parents[1]
-SDK_TAG = "v0.6.1"
-EXAMPLE_REV = "a761ed525c1a0af9b828a529ec842201c652532d"
+DEFAULT_SDK_REV = "v0.6.1"
+DEFAULT_EXAMPLE_REV = "a761ed525c1a0af9b828a529ec842201c652532d"
 
 
 def source(repo, rev, path):
@@ -15,20 +15,28 @@ def source(repo, rev, path):
 
 
 def main():
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: python3 scripts/pack-plugin-example.py <solen-repo> <plugins-repo>")
-    app, plugins = sys.argv[1:]
+    parser = argparse.ArgumentParser(
+        description="Rebuild public/kits/solen-plugin-example.zip from clean git revisions.",
+    )
+    parser.add_argument("solen_repo", help="Path to local solen-app/solen checkout")
+    parser.add_argument("plugins_repo", help="Path to local solen-app/plugins checkout")
+    parser.add_argument("--sdk-rev", default=DEFAULT_SDK_REV, help="Git ref in solen-app/solen for solen_plugin.py")
+    parser.add_argument("--example-rev", default=DEFAULT_EXAMPLE_REV, help="Git ref in solen-app/plugins for plugins/example")
+    args = parser.parse_args()
+
+    sdk_rev = args.sdk_rev
+    example_rev = args.example_rev
     paths = {
-        "solen_plugin.py": source(app, SDK_TAG, "crates/plugin/src/solen_plugin.py"),
-        "LICENSE-sdk": source(app, SDK_TAG, "LICENSE"),
-        "LICENSE-example": source(plugins, EXAMPLE_REV, "LICENSE"),
+        "solen_plugin.py": source(args.solen_repo, sdk_rev, "crates/plugin/src/solen_plugin.py"),
+        "LICENSE-sdk": source(args.solen_repo, sdk_rev, "LICENSE"),
+        "LICENSE-example": source(args.plugins_repo, example_rev, "LICENSE"),
         "run_example.py": (SITE / "src/data/plugin-example/run_example.py").read_bytes(),
-        "SOURCES.txt": (f"https://github.com/solen-app/solen/tree/{SDK_TAG}/crates/plugin/src\n"
-                        f"https://github.com/solen-app/plugins/tree/{EXAMPLE_REV}/plugins/example\n"
+        "SOURCES.txt": (f"https://github.com/solen-app/solen/tree/{sdk_rev}/crates/plugin/src\n"
+                        f"https://github.com/solen-app/plugins/tree/{example_rev}/plugins/example\n"
                         "https://solenapp.org/plugins/develop\n").encode(),
     }
     for name in ("main.py", "plugin.json", "claims.tests.json", "README.md"):
-        paths[f"example/{name}"] = source(plugins, EXAMPLE_REV, f"plugins/example/{name}")
+        paths[f"example/{name}"] = source(args.plugins_repo, example_rev, f"plugins/example/{name}")
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w") as bundle:
         for name, content in sorted(paths.items()):
