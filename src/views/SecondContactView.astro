@@ -30,10 +30,12 @@ const description = t(
         <h2>{t('Save this film with Solen', '用 Solen 保存这部短片')}</h2>
         <p>{t('Paste the page link into Solen. Pick HLS for a choice of 720p or 360p, or select the MP4 to download directly.', '把本页地址粘贴到 Solen。选择 HLS 可挑选 720p 或 360p 画质，也可以直接下载 MP4。')}</p>
         <a class="address" id="film-address" href={webpage}>{new URL(webpage, Astro.site).href}</a>
+        <p><a class="text-link" href={routePath(lang, 'guide') + '#benchmarks'}>{t('Check the saved 720p file', '核对 720p 成片参数')} →</a></p>
       </div>
       <div class="actions">
         <button class="btn-primary" type="button" id="copy-page" hidden data-copy-text={new URL(webpage, Astro.site).href}
           data-copied-label={t('Link copied', '已复制链接')} aria-live="polite">{t('Copy page link', '复制本页链接')}</button>
+        <button class="btn-secondary" type="button" data-share="film" hidden>{t('Share film', '分享短片')} ↗</button>
         <div class="more-links">
           <a href={routePath(lang, 'guide') + '#tour'}>{t('Walkthrough', '下载步骤')}</a>
           <a href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')}</a>

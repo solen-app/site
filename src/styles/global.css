@@ -159,11 +159,15 @@ kbd {
 .skip { position: fixed; z-index: 90; top: -100px; left: 16px; background: var(--ink); color: var(--bg); padding: 8px 14px; }
 .skip:focus { top: 8px; }
 .site-head { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--bg) 95%, transparent); }
-.head-row { display: flex; align-items: center; gap: clamp(24px, 5vw, 80px); min-height: 70px; }
+.head-row { display: flex; align-items: center; gap: clamp(20px, 3.6vw, 60px); min-height: 70px; }
 .wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 23px; letter-spacing: -.055em; font-weight: 600; line-height: 1; }
 .wordmark img { margin-left: -4px; }
 .wide-nav, .head-tools, .end-row nav { display: flex; align-items: center; }
-.wide-nav { gap: 28px; }
+.wide-nav { gap: clamp(16px, 2vw, 32px); }
+.head-tools .nav-download { min-height: 39px; padding: 0 16px; margin-left: 8px; }
+.nav-download[aria-current="page"], .end-row button:hover { color: var(--accent); }
+.end-row button { color: var(--ink-2); font-size: 14px; min-height: 44px; padding: 0; }
+.mobile-github { display: none; }
 .wide-nav a, .head-tools a, .head-tools button, .end-row nav a, .end-license { font-size: 14px; }
 .wide-nav a, .language, .end-row nav a, .end-license { color: var(--ink-2); }
 .wide-nav a { display: inline-flex; align-items: center; min-height: 46px; }
@@ -198,7 +202,7 @@ kbd {
 .site-shell { position: relative; min-height: 100vh; display: flex; flex-direction: column; }
 .site-shell main { flex: 1; }
 .wrap { width: min(100%, var(--max-w)); margin: 0 auto; padding-inline: clamp(20px, 4vw, 60px); }
-@media (max-width: 740px) {
+@media (max-width: 970px) {
   .head-row { min-height: 58px; gap: 12px; }
   .head-tools { gap: 3px; }
   .wide-nav { display: none; }
@@ -218,8 +222,16 @@ kbd {
   .end-row nav { width: 100%; margin: 0; gap: 10px 22px; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
+  .git-link { display: none; }
+  .mobile-github { display: block; }
+  .head-tools .nav-download { padding-inline: 10px; margin-left: 0; }
   .head-row { gap: 4px; }
+}
+@media (max-width: 360px) {
+  .head-tools .nav-download { padding-inline: 7px; font-size: 13px; }
+  .theme-toggle, .language { min-width: 36px; }
+  .wordmark { gap: 4px; font-size: 19px; }
   .head-tools { gap: 0; }
 }
 textarea[data-manual-copy] { display: block; width: min(100%, 32rem); max-width: 100%; margin: 8px 0; background: var(--bg); color: var(--ink); border: 1px solid var(--outline); border-radius: var(--r-ctrl); padding: 10px; font: 14px/1.5 var(--font-mono); }

@@ -77,8 +77,8 @@ const guideNav = [
             <li>
               <h3>{t('Paste the film page', '粘贴放映页地址')}</h3>
               <p>{t(
-                'Open Solen and press ⌘V on macOS or Ctrl+V on Windows and Linux. Solen loads the page and looks for its video. This film works without any plugins.',
-                '打开 Solen，在主窗口按 ⌘V（Windows 和 Linux 为 Ctrl+V）。内置浏览器会查找页面中的视频。下载这部短片无需插件。',
+                'Paste the link into Solen with ⌘V on macOS or Ctrl+V on Windows and Linux. If the address is still in the input field, press Enter once. Solen can find this video without a plugin.',
+                '在 Solen 主窗口按 ⌘V 粘贴链接（Windows 和 Linux 为 Ctrl+V）。如果地址仍在输入栏里，按一次回车。内置浏览器会查找视频，下载这部短片无需插件。',
               )}</p>
             </li>
             <li>
@@ -92,8 +92,8 @@ const guideNav = [
             <li id="choosing">
               <h3>{t('Choose 720p or 360p', '选择 720p 或 360p')}</h3>
               <p>{t(
-                'Select the task. The two rings represent the qualities supplied by the film. Pick one, leave MP4 selected, check the destination and start the download.',
-                '选中这条任务。两个同心环分别对应样片提供的两档画质。点选一档，保留 MP4 输出，确认保存目录后点「开始下载」。',
+                'Pick a quality and leave MP4 selected. Check the destination folder, edit the filename if the field is available, then click Start download.',
+                '选好画质，保留 MP4 输出。核对保存目录，如有文件名输入框，可在这里改名。确认后点「开始下载」。',
               )}</p>
               <p>{t('If the page does not load, paste the playlist link directly.', '若放映页无法加载，可直接粘贴播放列表地址。')} <a class="inline-link" href={playlist}>{t('HLS link', 'HLS 地址')} ↗</a></p>
               <figure class="screen">
@@ -116,8 +116,8 @@ const guideNav = [
         <section id="batch">
           <h2>{t('Download a list of links', '一次下载多个链接')}</h2>
           <p>{t(
-            'Paste one link per line or drop several torrent files into Solen. With two or more items, you can review the list before starting. Choose a folder and a quality limit for the batch, then adjust individual items.',
-            '每行一个链接，整组粘贴到 Solen，也可以拖入多个种子文件。两项及以上会进入批量预览。先统一选择保存目录和画质上限，再按需调整单个条目。',
+            'Paste one link per line or drop several torrent files into Solen. With two or more recognized items, you can review the list before starting. Choose a folder and a quality limit for the batch, then adjust individual items.',
+            '每行一个链接，整组粘贴到 Solen，也可以拖入多个种子文件。识别出两项及以上时，会进入批量预览。先统一选择保存目录和画质上限，再按需调整单个条目。',
           )}</p>
           <dl class="definitions">
             <dt>{t('Check for duplicates', '检查重复项')}</dt>
@@ -183,12 +183,17 @@ const guideNav = [
             '可粘贴文件直链、网页地址、HLS 播放列表（.m3u8）、DASH 直链（.mpd）或磁力链接。「设置 → 下载」中可按需开启剪贴板监听。',
           )}</p>
           <dl class="definitions">
+            <dt id="confirm">{t('Check the folder before downloading', '下载前先确认保存目录')}</dt>
+            <dd>{t(
+              'In Solen 0.7.1, a task with no options can start immediately. To check its destination first, choose Settings → Download → Start download → Ask first before pasting a link.',
+              '在 Solen 0.7.1 中，无需选择画质或文件的任务可能会直接开始。若要先核对保存目录，请在粘贴前将「设置 → 下载 → 开始下载」改为「先确认」。',
+            )}</dd>
             <dt>{t('Video quality', '视频画质')}</dt>
             <dd>{t(
               'HLS and DASH support both on-demand video and live streams. Set a preferred quality limit in Settings → Download. If every option exceeds the limit, Solen picks the lowest available quality.',
               'HLS 与 DASH 支持点播和直播。可在「设置 → 下载」中设定画质上限。如果所有画质都超过上限，Solen 会选择其中最低的一档。',
             )}</dd>
-            <dt>{t('Original audio', '单独保存原音轨')}</dt>
+            <dt id="audio">{t('Original audio', '单独保存原音轨')}</dt>
             <dd>{t(
               'If the source has audio, choose Audio only to keep the original track without re-encoding it. The format depends on the source. The eclipse sample is silent.',
               '有音轨的片源可选「只要音频」，直接提取原音轨，不重新编码。保存格式取决于片源。《食既》是无声短片，没有可提取的音轨。',
@@ -263,7 +268,7 @@ const guideNav = [
               '请附上 Solen 版本、操作系统与复现步骤。需要日志时，从「设置 → 更新与关于」导出诊断包。分享前请检查文件，删除个人信息、私密链接与登录凭据。',
             )}</dd>
           </dl>
-          <a class="inline-link" href={RELEASE.repoUrl + '/issues'}>{t('Open GitHub Issues', '前往 GitHub 反馈')} ↗</a>
+          <a class="inline-link" href={routePath(lang, 'community') + '#report'}>{t('Get a report template and find the right issue tracker', '查看反馈模板，选择桌面端或插件反馈入口')} →</a>
         </section>
 
         <section id="benchmarks">
@@ -290,7 +295,7 @@ const guideNav = [
             <span><kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> {t('Select listed tasks', '全选当前列表')}</span>
             <span><kbd>↑</kbd> <kbd>↓</kbd> {t('Navigate / change quality', '移动选择 / 切换画质')}</span>
             <span><kbd>Space</kbd> {t('Toggle item / pause or resume', '勾选条目 / 暂停或继续')}</span>
-            <span><kbd>Enter</kbd> {t('Primary action', '执行主操作')}</span>
+            <span><kbd>Enter</kbd> {t('Submit link or activate the current action', '提交链接或执行当前主操作')}</span>
             <span><kbd>Esc</kbd> {t('Close popover, panel, search or selection', '逐层关闭弹层、面板、搜索与多选')}</span>
           </div>
           <h3 id="control">{t('Control Solen from a script', '通过脚本控制 Solen')}</h3>

@@ -25,13 +25,14 @@ const description = t(
       </div>
       <div>
         <ol class="plug-steps">
-          <li>{t('Open the puzzle-piece button at the top right of Solen.', '点击 Solen 主窗口右上角的拼图按钮。')}</li>
+          <li>{t('Open Plugins at the top right of Solen.', '在 Solen 主窗口右上角打开「插件」。')}</li>
           <li>{t('Search by plugin name or paste the page URL to find a match.', '搜索插件名称，或粘贴网页地址查找匹配的插件。')}</li>
           <li>{t('Review the repository, permissions and isolation level, then choose Install.', '核对来源仓库、权限和隔离状态后，选择「安装」。')}</li>
         </ol>
         <div class="plug-actions">
           <a class="plug-button" href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')} ↓</a>
           <a class="plug-link" href={base + '/develop'}>{t('Build a plugin', '开发插件')} →</a>
+          <a class="plug-link" href={routePath(lang, 'guide') + '#extension'}>{t('Connect a browser extension', '连接浏览器扩展')} →</a>
         </div>
       </div>
     </header>
@@ -43,16 +44,31 @@ const description = t(
         <p>{t('Select an available format or audio track on a supported video page, or record a live stream.', '在支持的网页中选择画质、提取音轨，或录制直播。')}</p>
         <span class="plug-list-action">{t('Install and use', '安装与使用')} →</span>
       </a>
-      <a class="plug-list-item" href={directory + '/telegram'}>
+      <a class="plug-list-item" href="#telegram">
         <h3>Telegram</h3>
         <p>{t('An unofficial plugin. Sign in to browse channel media and Saved Messages, then review selected attachments as a batch.', '非官方插件。登录后可浏览频道媒体和「已保存的消息」，选中附件后在批量预览中确认。')}</p>
-        <span class="plug-list-action">{t('Plugin source', '插件说明与源码')} ↗</span>
+        <span class="plug-list-action">{t('Find attachments', '查找附件')} ↓</span>
       </a>
       <a class="plug-list-item" id="develop" href={base + '/develop'}>
         <h3>{t('Example plugin', '示例站点')}</h3>
         <p>{t('Run a Python example locally and use it as the starting point for your own site.', '用 Python 在本机运行示例，再接入自己的网站。')}</p>
         <span class="plug-list-action">{t('Try the example', '运行示例')} →</span>
       </a>
+    </section>
+    <section class="plug-section plug-info" id="telegram">
+      <h2>{t('Telegram attachments', '下载 Telegram 附件')}</h2>
+      <div>
+        <p>{t(
+          'Install the unofficial Telegram plugin. Sign in by QR code or phone number. If you use two-step verification, enter your password in the sign-in form. Never share sign-in codes or QR codes in an issue.',
+          '安装非官方 Telegram 插件，扫码或用手机号登录。启用两步验证的账号还需要在登录表单中输入密码。请勿在反馈中公开登录二维码或验证码。',
+        )}</p>
+        <p>{t(
+          'Choose a channel or Saved Messages. Filter by media type or keyword, select the attachments and check the destination in batch preview. If you have a message link, paste it directly while signed in to an account with access.',
+          '打开频道或「已保存的消息」，按媒体类型或关键词筛选。勾选附件，在批量预览里核对保存目录。如果已有消息链接，可登录有权查看该消息的账号，直接粘贴链接。',
+        )}</p>
+        <p>{t('For an attachment in a comment, copy the message link from the discussion group. The plugin cannot import links with a comment parameter.', '要保存评论里的附件，请到讨论组复制那条消息的链接。插件不支持带 comment 参数的链接。')}</p>
+        <a class="plug-link" href={directory + '/telegram'}>{t('Telegram plugin guide and source', 'Telegram 插件说明与源码')} ↗</a>
+      </div>
     </section>
     <section class="plug-section plug-info" id="architecture">
       <h2>{t('Before you install', '安装前先看权限')}</h2>

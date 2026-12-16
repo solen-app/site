@@ -30,6 +30,7 @@ const packages = [
         <a href="#install">{zh ? '安装与更新' : 'Install and update'}</a>
         <a href="#signing">{zh ? '校验与备用下载' : 'Verification and mirrors'}</a>
         <a href={routePath(lang, 'guide')}>{zh ? '第一次下载' : 'Your first download'}</a>
+        <button type="button" data-share="download" hidden>{zh ? '分享下载页' : 'Share download page'} ↗</button>
       </p>
     </header>
     <section aria-label={zh ? '选择安装包' : 'Choose a package'}>
@@ -114,7 +115,8 @@ const packages = [
   .release-line, .verification-links, .verify-package div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; }
   .release-line { margin-top: 20px; color: var(--ink-2); font-size: 14px; }
   .install-help { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 10px 0 0; font-size: 14px; }
-  .install-help a, .verify-package a, .verification-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .install-help button { color: var(--accent); }
+  .install-help :is(a, button), .verify-package a, .verification-links a { display: inline-flex; align-items: center; min-height: 44px; }
   .verify-package span { font-size: 13px; overflow-wrap: anywhere; }
   .downloads a:not(.btn-primary) { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--outline); text-underline-offset: 4px; }
   .downloads a:hover:not(.btn-primary) { color: var(--ink); text-decoration-color: currentColor; }
