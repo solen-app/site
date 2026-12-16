@@ -10,7 +10,7 @@ const base = routePath(lang, 'plugins');
 const repo = RELEASE.pluginsRepoUrl;
 const description = t('Install the yt-dlp plugin in Solen, choose a format from a video page, and manage its permissions and update channels.', '在 Solen 里安装 yt-dlp 插件，从视频网页选择画质和音轨，管理登录权限和更新渠道。');
 ---
-<BaseLayout lang={lang} page="plugins" image="/screenshots/plugins.jpg" title={t('yt-dlp for Solen · Install & use', 'yt-dlp 插件 · 安装与使用 · Solen')} description={description}>
+<BaseLayout lang={lang} page="plugins" title={t('yt-dlp for Solen · Install & use', 'yt-dlp 插件 · 安装与使用 · Solen')} description={description}>
   <article class="plug-page wrap">
     <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航')}><a href={base}>{t('Plugins', '插件目录')}</a><span aria-hidden="true">/</span>yt-dlp</nav>
     <header class="plug-hero plug-detail-hero">

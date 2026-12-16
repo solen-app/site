@@ -41,17 +41,17 @@ const connections = [
           <dt>Windows</dt><dd>{t('When a data folder exists beside the executable, that folder is used. Otherwise, Solen uses ', '程序旁有 data 目录时使用该目录，否则使用 ')}<code>%LOCALAPPDATA%\solen</code>{t('.', '。')}</dd>
           <dt>Linux</dt><dd><code>{RELEASE.platforms.linux.dataDir}</code>{t(' by default.', '（默认位置）。')}</dd>
         </dl>
-        <p>{t('Diagnostic bundle export (0.7.0+) collects environment details, preferences, logs, crash logs and failure summaries locally on demand. Cookies, Authorization headers, tokens, account identifiers and sensitive links are automatically redacted, and plugin data/, cache/, verified/ and staging/ directories are excluded at the filesystem path layer.', '导出诊断包（0.7.0 起）仅在用户主动触发时于本机收集环境、配置、日志、崩溃日志与失败摘要。工具会自动脱敏 Cookie、Authorization、令牌、账号与敏感链接，并从物理路径层排除全部插件的 data/、cache/、verified/ 与 staging/ 目录。')}</p>
+        <p>{t('Solen creates a diagnostic bundle on your computer only when you request one. It includes system information, settings, logs and failure details. The export filters sensitive fields and excludes plugin session and cache folders. Check the files for personal information and private links before sharing them.', '只有在你主动导出时，Solen 才会在本机生成诊断包，其中包含系统信息、设置、日志和失败摘要。导出时会过滤敏感字段，排除插件会话和缓存目录。分享前仍请检查个人信息和私密链接。')}</p>
         <p>{t('External control is off by default. When enabled, it listens on the local loopback address and requires the token in control.json. Keep that file private.', '本机控制接口默认关闭。启用后只监听回环地址，连接需要使用 control.json 中的令牌。请勿分享这个文件。')}</p>
       </section>
       <section class="doc-section" id="extension"><h2>{sections[3][1]}</h2>
-        <p>{t('The Chrome, Edge and Firefox extension communicates exclusively with your local Solen desktop binary through OS Native Messaging (org.solenapp.solen). It does not phone home to any third-party backend.', 'Chrome、Edge 与 Firefox 扩展仅通过系统本机 Native Messaging（org.solenapp.solen）与当前电脑上的 Solen 桌面端通信，不向任何第三方服务端上传浏览记录。')}</p>
-        <p>{t('When handing off links or media from private/incognito windows, sensitive request headers such as Cookie and Authorization are held only in Solen’s memory for the active transfer or preview probe and are never written to tasks.sqlite, logs or event streams. Batch link capture matches cookies strictly by target origin and never leaks top-page cookies to cross-origin URLs.', '在私密或无痕窗口交接任务时，Cookie、Authorization 等敏感请求头仅驻留于 Solen 内存供当次传输或探测使用，严禁写入 tasks.sqlite、日志或事件；右键批量提取链接时严格按目标源隔离匹配 Cookie，绝不向跨站外链混发主页面 Cookie。')}</p>
+        <p>{t('The Chrome, Edge and Firefox extension uses Native Messaging to send links to the Solen app on your computer. A download may include the page address, media URL and request headers such as Cookie or Authorization so Solen can contact the source.', 'Chrome、Edge 和 Firefox 扩展通过 Native Messaging 向本机 Solen 发送链接。下载时可能一并传递页面地址、媒体地址和 Cookie、Authorization 等请求头，供 Solen 访问来源网站。')}</p>
+        <p>{t('Private browsing applies to your browser. A task sent to the desktop app can leave a local history entry and a downloaded file. Treat signed links, request headers and diagnostic exports as private.', '无痕浏览的范围限于浏览器。发给桌面端的任务可能留下本地记录和已下载的文件。请妥善保管带签名的网址、请求头和导出的诊断信息。')}</p>
       </section>
       <section class="doc-section" id="plugins"><h2>{sections[4][1]}</h2>
-        <p>{t('Review the source, commit hash, requested permissions and isolation status before installing a plugin. Plugins without browser-cookies run inside OS sandboxes—Seatbelt with TCC disclaimer on macOS, Landlock on Linux, and Job Object / restricted isolation on Windows (the installer and detail view always show the actual active isolation level).', '安装插件前，界面会明确展示来源仓库、提交哈希、所需权限与当前系统的实际隔离状态。未声明 browser-cookies 权限的插件默认在系统级沙盒中运行（macOS 为 Seatbelt 与脱离宿主 TCC 责任链，Linux 为 Landlock，Windows 绑定 Job Object 并按系统隔离能力在安装页如实显示）。')}</p>
+        <p>{t('Before installing a plugin, check its repository, commit, permissions and the isolation level shown in Solen. The protections available depend on the plugin and your operating system.', '安装前请核对插件的来源仓库、提交、权限和 Solen 显示的隔离级别。可用的隔离措施取决于插件和操作系统。')}</p>
         <p>{t('Declaring browser-cookies disables the plugin filesystem sandbox and requires explicit user confirmation. On macOS, if reading browser login data is denied by TCC, Solen provides a guided Full Disk Access panel and explicitly reminds you that Full Disk Access applies to the entire Solen app and can be revoked anytime.', '声明 browser-cookies 权限会关闭该插件进程的文件系统沙盒，须经用户明确确认。在 macOS 上若因系统权限被拒，Solen 仅在用户主动打开系统设置时展示原生引导悬浮窗，并明确说明完全磁盘访问权限作用于整个应用且随时可关闭。')}</p>
-        <p>{t('Protocol v2 plugins that implement native login or browse flows render strictly through Solen’s built-in declarative UI (no plugin HTML or scripts). Passwords, one-time codes and QR payloads are sent only to that plugin process, cleared from memory immediately on submit, never persisted by Solen, and excluded from logs and remote control broadcasts.', '协议第 2 版插件的登录与浏览流程完全由 Solen 原生声明式界面渲染（绝不加载插件 HTML 或脚本）。密码、一次性验证码与二维码内容仅发往该插件子进程并在提交后立即清零，不写入任务库、运行日志或本机控制广播。')}</p>
+        <p>{t('Solen renders the login and browse views provided by Protocol v2 plugins. The plugin receives the information you submit and may store a local session. Sign in only to plugins you trust. Use the plugin’s account controls to sign out.', 'Solen 会显示协议第 2 版插件提供的登录与浏览界面。提交的信息会发送给对应插件，登录会话可能保存在本机。请只在可信插件中登录，通过插件的账号管理退出。')}</p>
         <a class="text-link" href={routePath(lang, 'plugins') + '/yt-dlp'}>{t('Permissions used by yt-dlp', '查看 yt-dlp 需要的权限')}</a>
       </section>
       <section class="doc-section" id="website"><h2>{sections[5][1]}</h2>
@@ -69,5 +69,5 @@ const connections = [
   .privacy-head { padding-block: clamp(44px,6vw,90px) clamp(30px,4vw,60px); }
   dl { margin: 18px 0 24px; }
   dt { margin: 16px 0 4px; font-weight: 600; }
-  dd { margin: 0; color: var(--ink-2); line-height: 1.7; }
+  dd { overflow-wrap: anywhere; margin: 0; color: var(--ink-2); line-height: 1.7; }
 </style>

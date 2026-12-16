@@ -20,9 +20,7 @@ function installer(platform: keyof typeof published.files) {
 
 export const RELEASE = {
   tag,
-  interfaceLanguageNote: published.version.startsWith('0.6.')
-    ? '0.6.x UI in Simplified Chinese · 0.7.0 adds English & Traditional Chinese.'
-    : undefined,
+  extensionUrl: `${repoUrl}/tree/${tag}/extensions/browser`,
   date: published.date,
   repoUrl,
   pluginsRepoUrl: 'https://github.com/solen-app/plugins',

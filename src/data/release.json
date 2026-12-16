@@ -1,26 +1,26 @@
 {
-  "version": "0.6.1",
-  "date": "2026-12-09",
+  "version": "0.7.1",
+  "date": "2026-12-15",
   "files": {
     "macos": {
-      "name": "Solen_0.6.1_aarch64.dmg",
-      "bytes": 38134543,
-      "sha256": "51f59355cc00b54bbc6c9f56db48cca8cb50d0f6b63def2c6e3a3868812d006b"
+      "name": "Solen_0.7.1_aarch64.dmg",
+      "bytes": 42247060,
+      "sha256": "159ed9f39f5c4bb1dc342c2a51bff1c2efa0acefcbcf80beedd5c74364845e70"
     },
     "windows": {
-      "name": "solen_0.6.1_x64-setup.exe",
-      "bytes": 29795905,
-      "sha256": "41d7907d03ff3f403566bbb444c370faf4ee18183eb113664df25fe8f0925363"
+      "name": "solen_0.7.1_x64-setup.exe",
+      "bytes": 32556886,
+      "sha256": "6aa422cbcbab14577a016366501535aa356190ef70f80104ab01b42debf3bee8"
     },
     "windows-portable": {
-      "name": "solen_0.6.1_x64.zip",
-      "bytes": 36822410,
-      "sha256": "a67b9c4ca54f7a48dfcbe2e1259c69eb834658988e2fd6a3df123b8636c6fbaf"
+      "name": "solen_0.7.1_x64.zip",
+      "bytes": 41394322,
+      "sha256": "32574b862b3b042b2efd80935285aea843f7358367ec839e5363915bad0f38df"
     },
     "linux": {
-      "name": "solen_0.6.1_amd64.deb",
-      "bytes": 53700262,
-      "sha256": "73f942bde6297b73e994af59f40071de0461be053a9b8a529d1f250a24586145"
+      "name": "solen_0.7.1_amd64.deb",
+      "bytes": 58162010,
+      "sha256": "edc326fc8bbebe223a09ef9601cf35cc340291509530a1ff1d19e5d80e3a98e2"
     }
   }
 }

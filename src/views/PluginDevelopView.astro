@@ -18,7 +18,7 @@ const description = t(
   '运行官方 Python 示例插件，掌握插件协议第 2 版、声明式原生界面（ui.version = 1）与沙盒落盘契约，并将插件发布到官方目录或独立仓库。',
 );
 ---
-<BaseLayout lang={lang} page="plugins" image="/screenshots/plugins.jpg" title={t('Build your first Solen plugin', '开发第一个 Solen 插件')} description={description}>
+<BaseLayout lang={lang} page="plugins" title={t('Build your first Solen plugin', '开发第一个 Solen 插件')} description={description}>
   <article class="plug-page wrap">
     <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航')}><a href={base}>{t('Plugins', '插件目录')}</a><span aria-hidden="true">/</span>{t('Developer guide', '开发指南')}</nav>
     <header class="plug-hero plug-detail-hero">
@@ -45,7 +45,7 @@ const description = t(
     <section class="plug-section plug-info" id="use">
       <h2>{t('Download the sample in Solen', '在 Solen 里下载样片')}</h2>
       <div><p>{t('In the desktop app, open Plugins → Manual install → Local folder and select the extracted example folder containing plugin.json. Paste the share link below in the main window. Solen downloads the MP4 and asks for confirmation if you have enabled that setting.', '在桌面端打开「插件 → 手动安装 → 本地目录」，选中解压后含有 plugin.json 的 example 文件夹。回到主窗口粘贴下面的分享链接。Solen 会下载 MP4，开启了开始前确认时需先确认保存。')}</p>
-        <div class="plug-copy-box"><code data-example-url>{sample.href}</code><button class="plug-copy" hidden data-example-copy data-copy-text={sample.href} data-copy-label={t('Copy URL', '复制网址')} data-copied-label={t('Copied', '已复制')}>{t('Copy URL', '复制网址')}</button></div>
+        <div class="plug-copy-box"><code data-example-url>{sample.href}</code><button class="plug-copy" hidden aria-live="polite" data-example-copy data-copy-text={sample.href} data-copy-label={t('Copy URL', '复制网址')} data-copied-label={t('Copied', '已复制')}>{t('Copy URL', '复制网址')}</button></div>
         <p>{t('Here the same plugin returns a redirect. It reads the target from the share link’s to parameter and hands the sample URL to Solen’s file downloader.', '这次示例插件返回重定向地址。它从分享链接的 to 参数中取出样片直链，交给 Solen 下载文件。')}</p>
       </div>
     </section>
@@ -116,7 +116,7 @@ const description = t(
     url.searchParams.set('to', new URL('/sample/eclipse/eclipse.mp4', location.origin).href);
     sampleLabel.textContent = url.href;
     sampleCopy.dataset.copyText = url.href;
-    sampleCopy.hidden = !navigator.clipboard;
+    sampleCopy.hidden = false;
   }
 
   const specButton = document.querySelector<HTMLButtonElement>('.plug-copy-spec');

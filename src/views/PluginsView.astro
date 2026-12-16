@@ -7,115 +7,87 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
 const base = routePath(lang, 'plugins');
+const directory = RELEASE.pluginsRepoUrl + '/tree/main/plugins';
 const description = t(
-  'Install site plugins from the official catalog, understand Protocol v2 native UI and OS sandbox isolation, or build your own adapter with the Solen Python SDK.',
-  '为 Solen 安装官方插件，了解协议第 2 版声明式原生界面、三端沙盒隔离与三层仓库合规边界，或使用 Python SDK 开发自己的站点插件。',
+  'Install yt-dlp, browse Telegram attachments or run the sample Python plugin. Check permissions, the source repository and isolation before installing.',
+  '安装 yt-dlp、浏览 Telegram 附件，或运行 Python 示例插件。了解如何核对插件来源、权限和隔离状态。',
 );
 ---
-<BaseLayout lang={lang} page="plugins" image="/screenshots/plugins.jpg" title={t('Plugins for Solen', '插件目录 · Solen')} description={description}>
+<BaseLayout lang={lang} page="plugins" title={t('Plugins for Solen', '插件目录 · Solen')} description={description}>
   <div class="plug-page wrap">
     <header class="plug-hero plug-hero-split">
       <div>
-        <h1>{t('Give Solen more sites to read.', '让 Solen 读懂更多网址。')}</h1>
+        <h1>{t('Add a site to Solen.', '让 Solen 支持更多网站。')}</h1>
         <p class="plug-lead">{t(
-          'Plugins turn links into downloadable formats, login steps or browsable lists—rendered natively by Solen and isolated by OS sandboxes. Install from the official catalog or build an adapter for your own site.',
-          '插件负责把网页地址解析为可下载格式、原生登录步骤或可筛选条目列表，由 Solen 统一渲染并在系统级沙盒中运行。你可以安装官方目录插件，也可以为常用站点编写独立插件。',
+          'Solen already handles direct files, HLS and DASH. A plugin can find formats on a video page or list attachments from an account you connect.',
+          '文件直链、HLS 和 DASH 可直接下载。需要解析更多视频网页，或浏览账号下的附件时，再安装对应插件。',
         )}</p>
+      </div>
+      <div>
+        <ol class="plug-steps">
+          <li>{t('Open the puzzle-piece button at the top right of Solen.', '点击 Solen 主窗口右上角的拼图按钮。')}</li>
+          <li>{t('Search by plugin name or paste the page URL to find a match.', '搜索插件名称，或粘贴网页地址查找匹配的插件。')}</li>
+          <li>{t('Review the repository, permissions and isolation level, then choose Install.', '核对来源仓库、权限和隔离状态后，选择「安装」。')}</li>
+        </ol>
         <div class="plug-actions">
-          <a class="plug-button" href={base + '/yt-dlp'}>{t('Explore yt-dlp', '了解 yt-dlp')} <span aria-hidden="true">→</span></a>
-          <a class="plug-link" href={base + '/develop'}>{t('Build a plugin (v1 & v2)', '开发插件（协议 v1 / v2）')} <span aria-hidden="true">→</span></a>
+          <a class="plug-button" href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')} ↓</a>
+          <a class="plug-link" href={base + '/develop'}>{t('Build a plugin', '开发插件')} →</a>
         </div>
       </div>
-      <figure class="plug-figure">
-        <a href="/screenshots/plugins.jpg" aria-label={t('Open the full Solen plugin manager screenshot', '查看 Solen 插件管理器完整截图')}>
-          <img src="/screenshots/plugins.jpg" width="1920" height="1197" alt={t('Solen’s plugin catalog with a URL search field, the example plugin and yt-dlp.', 'Solen 插件目录提供网址搜索框，列出示例站点与 yt-dlp 供安装。')} fetchpriority="high" />
-        </a>
-        <figcaption>{t('The plugin manager in Solen for macOS', 'macOS 版 Solen 的插件管理器')}</figcaption>
-      </figure>
     </header>
 
     <section class="plug-section" aria-labelledby="directory" id="manage">
-      <div class="plug-section-head"><h2 id="directory">{t('Plugin guides', '安装与开发指南')}</h2><a class="plug-link" href={RELEASE.pluginsRepoUrl + '/tree/main/plugins'}>{t('All official plugins on GitHub', '全部官方插件 · GitHub')} <span aria-hidden="true">↗</span></a></div>
+      <div class="plug-section-head"><h2 id="directory">{t('From the Solen catalog', 'Solen 插件目录')}</h2><a class="plug-link" href={directory}>{t('Browse the full catalog on GitHub', '在 GitHub 查看完整目录')} ↗</a></div>
       <a class="plug-list-item" href={base + '/yt-dlp'}>
         <h3>yt-dlp</h3>
-        <p>{t('Choose a video or audio format from a supported page, or record a live stream.', '在支持的网页中选择视频画质、音轨，或录制直播。')}</p>
-        <span class="plug-list-action">{t('Install & use', '安装与使用')} <span aria-hidden="true">→</span></span>
+        <p>{t('Select an available format or audio track on a supported video page, or record a live stream.', '在支持的网页中选择画质、提取音轨，或录制直播。')}</p>
+        <span class="plug-list-action">{t('Install and use', '安装与使用')} →</span>
+      </a>
+      <a class="plug-list-item" href={directory + '/telegram'}>
+        <h3>Telegram</h3>
+        <p>{t('An unofficial plugin. Sign in to browse channel media and Saved Messages, then review selected attachments as a batch.', '非官方插件。登录后可浏览频道媒体和「已保存的消息」，选中附件后在批量预览中确认。')}</p>
+        <span class="plug-list-action">{t('Plugin source', '插件说明与源码')} ↗</span>
       </a>
       <a class="plug-list-item" id="develop" href={base + '/develop'}>
         <h3>{t('Example plugin', '示例站点')}</h3>
-        <p>{t('Run a complete Python adapter locally, then use it as the starting point for your own.', '从一个能在本机运行的 Python 示例开始，接入自己的站点。')}</p>
-        <span class="plug-list-action">{t('Try the example', '运行示例')} <span aria-hidden="true">→</span></span>
+        <p>{t('Run a Python example locally and use it as the starting point for your own site.', '用 Python 在本机运行示例，再接入自己的网站。')}</p>
+        <span class="plug-list-action">{t('Try the example', '运行示例')} →</span>
       </a>
     </section>
-
     <section class="plug-section plug-info" id="architecture">
-      <h2>{t('Protocol v2 & isolation', '协议第 2 版与隔离机制')}</h2>
+      <h2>{t('Before you install', '安装前先看权限')}</h2>
       <div>
         <p>{t(
-          'Solen 0.7.0 extends the plugin system with universal mechanisms available to every plugin—never hardcoded to any single site or integration.',
-          'Solen 0.7.0 为所有插件提供统一的通用扩展机制，主程序不针对任何特定插件编写专用分支或特例。',
+          'Check the isolation level shown in the installation dialog. A plugin that declares browser-cookies runs without the filesystem sandbox even if you leave browser profile reading off in its settings.',
+          '安装确认页会列出当前系统的隔离状态。插件只要声明了 browser-cookies 权限，即使没有在设置中开启读取浏览器登录信息，该插件进程也不受文件系统沙盒限制。',
         )}</p>
-        <div class="plug-grid-2">
-          <div class="plug-card plug-card-lit">
-            <span class="plug-meta">DECLARATIVE UI · v1</span>
-            <h3>{t('Native login & browse views', '声明式原生界面')}</h3>
-            <p>{t(
-              'Plugins declaring login or browse return structured steps (note, form, list, QR, OTP, password). Solen renders every view natively—never loading plugin HTML or scripts—and routes browse entries straight into Batch Preview.',
-              '声明 login 或 browse 的插件只返回结构化视图步骤（note、form、list、qr、otp、password），完全由 Solen 原生渲染，绝不加载插件 HTML 或脚本；浏览结果统一进入批量预览去重确认。',
-            )}</p>
-          </div>
-          <div class="plug-card">
-            <span class="plug-meta">COMPATIBILITY · index-v2</span>
-            <h3>{t('Version-aware selection', '跨版本兼容选包')}</h3>
-            <p>{t(
-              'Manifests declare min_solen_version, protocol and ui.version. Repositories publish index-v2.json alongside legacy index.json so 0.7.0 picks the newest compatible package per channel without breaking 0.6.x clients.',
-              '清单通过 min_solen_version、protocol 与 ui.version 声明要求。仓库同时维护 index-v2.json 与兼容 0.6.x 的 index.json，宿主按渠道挑选最新兼容包，不兼容时保留现有可用版本。',
-            )}</p>
-          </div>
-          <div class="plug-card">
-            <span class="plug-meta">MULTIPLEX · STAGING</span>
-            <h3>{t('Account-scoped sandboxes', '按账号隔离与原子落盘')}</h3>
-            <p>{t(
-              'Stateful plugins can declare multiplex sessions scoped per account. Each account gets an isolated process and data directory; downloads stage inside the sandbox and are moved to a host-private verified/ area before atomic placement and SHA-256 verification.',
-              '有状态插件可声明按账号作用域的 multiplex 常驻进程：不同账号互不可见；下载先写入沙盒暂存目录，再由宿主移入子进程不可见的私有 verified/ 目录核验普通文件与大小后原子落盘并计算 SHA-256。',
-            )}</p>
-          </div>
-          <div class="plug-card">
-            <span class="plug-meta">OS SANDBOX · TRANSPARENT</span>
-            <h3>{t('Three-platform process isolation', '三端系统级沙盒与状态公示')}</h3>
-            <p>{t(
-              'Unless a plugin declares browser-cookies, macOS applies Seatbelt with TCC disclaimer, Linux applies Landlock, and Windows binds Job Objects with platform isolation—always disclosed honestly on the install confirmation and detail views.',
-              '未声明 browser-cookies 时，macOS 采用 Seatbelt 与脱离宿主 TCC 责任链，Linux 采用 Landlock，Windows 绑定 Job Object 并按系统隔离能力执行，安装确认页与详情页始终如实公示实际隔离级别。',
-            )}</p>
-          </div>
-        </div>
+        <p>{t(
+          'Solen displays sign-in forms and lists for plugins that use Protocol v2. The plugin receives the details you submit and may keep a session on this computer. Check the plugin and account before signing in.',
+          '部分协议第 2 版插件会在 Solen 内显示登录表单和资源列表。你提交的信息会发给对应插件，登录会话可能保存在本机。请先核对插件与账号再登录。',
+        )}</p>
+        <a class="plug-link" href={routePath(lang, 'privacy') + '#plugins'}>{t('Permissions and local data', '权限与本地数据')} →</a>
       </div>
     </section>
-
     <section class="plug-section plug-info" id="repos">
-      <h2>{t('Repository boundaries', '三层仓库与合规边界')}</h2>
+      <h2>{t('Who maintains what?', '插件从哪里来')}</h2>
       <div>
-        <p>{t(
-          'Solen separates the desktop engine, the default official catalog, and independent user-added repositories so compliance boundaries stay clear and verifiable.',
-          'Solen 将主程序、默认官方插件仓库与独立第三方仓库明确分层，保持清晰可核查的合规边界。',
-        )}</p>
         <dl class="plug-boundary">
           <div>
-            <dt>{t('Main repository', '主仓库')}<span class="plug-repo-id mono">solen-app/solen</span></dt>
-            <dd>{t('General download engine, plugin protocol and OS isolation, local control protocol and native UI. Ships no built-in content search sources and adds no new unofficial cloud-drive adapters (the existing PikPak integration is scheduled to move out into an independent plugin in 0.9.0).', '承载通用下载引擎、插件协议与隔离机制、本机控制协议与原生界面。不内置资源搜索源，也不新增内置非官方网盘接口（现有 PikPak 云离线计划在 0.9.0 迁出为独立插件）。')}</dd>
+            <dt>{t('Desktop app', '桌面应用')}<span class="plug-repo-id mono">solen-app/solen</span></dt>
+            <dd>{t('The main project maintains the download engine, user interface, plugin protocol and isolation mechanisms.', '主仓库维护下载引擎、应用界面、插件协议与隔离机制。')}</dd>
           </div>
           <div>
-            <dt>{t('Official catalog', '默认官方仓库')}<span class="plug-repo-id mono">solen-app/plugins</span></dt>
-            <dd>{t('Hosts publicly compliant site extractors, standard read-only protocol adapters, official API integrations and starter templates. Rejects DRM bypass, rate-limit circumvention, shared accounts and infringing scrapers.', '仅收录公开合规站点解析器、标准协议只读下载、官方开放 API 插件与示例模板；拒绝绕过 DRM、规避限速、共享账号或侵权采集插件。')}</dd>
+            <dt>{t('Default catalog', '默认目录')}<span class="plug-repo-id mono">solen-app/plugins</span></dt>
+            <dd>{t('The Solen project maintains a separate catalog for site plugins, read-only protocol adapters and examples. Inclusion does not imply endorsement by the service provider.', 'Solen 单独维护站点解析、只读协议和示例插件的目录。收录插件不代表对应网站或服务提供商为其背书。')}</dd>
           </div>
           <div>
-            <dt>{t('Independent repositories', '第三方插件仓库')}<span class="plug-repo-id mono">{t('User-added only', '由用户自行添加')}</span></dt>
-            <dd>{t('Authors may publish plugins in their own public GitHub repositories. Users add owner/repository manually under Plugins → Plugin repositories and review source, commit and permissions before installing. Neither Solen nor this site bundles or links to third-party repositories.', '作者可在自己的公开 GitHub 仓库发布插件，用户自行在桌面端「插件 → 插件仓库」填入「所有者/仓库名」并在安装前核对源码、提交与权限。主应用、默认仓库与官网均不内置或指向第三方敏感仓库。')}</dd>
+            <dt>{t('Other repositories', '第三方仓库')}</dt>
+            <dd>{t('Add a public GitHub repository by entering owner/repository in Plugins → Plugin repositories. Check the author, code and requested permissions independently.', '在「插件 → 插件仓库」中输入「所有者/仓库名」，可添加其他公开 GitHub 仓库。请自行核实维护者、源码与权限。')}</dd>
           </div>
         </dl>
         <div class="plug-actions">
-          <a id="publish" class="plug-link" href={base + '/develop#publish'}>{t('Publish a plugin', '发布插件')} <span aria-hidden="true">→</span></a>
-          <a id="protocol" class="plug-link" href={base + '/develop#protocol'}>{t('Protocol v1 & v2 reference', '协议 v1 / v2 参考')} <span aria-hidden="true">→</span></a>
+          <a id="publish" class="plug-link" href={base + '/develop#publish'}>{t('Publish a plugin', '发布插件')} →</a>
+          <a id="protocol" class="plug-link" href={base + '/develop#protocol'}>{t('Protocol v1 and v2', '协议 v1 / v2 参考')} →</a>
         </div>
       </div>
     </section>

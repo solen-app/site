@@ -5,7 +5,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const zh = lang === 'zh';
 const platforms = [
-  { id: 'mac', label: zh ? '下载 Apple 芯片版' : 'Download for Apple Silicon', detail: 'macOS 11+ · DMG', link: RELEASE.platforms.mac.url },
+  { id: 'mac', label: zh ? '下载 macOS 版' : 'Download for macOS', detail: 'Apple Silicon · macOS 11+ · DMG', link: RELEASE.platforms.mac.url },
   { id: 'win', label: zh ? '下载 Windows 版' : 'Download for Windows', detail: 'x64 · EXE', link: RELEASE.platforms.win.url },
   { id: 'linux', label: zh ? '下载 Linux 版' : 'Download for Linux', detail: 'amd64 · DEB', link: RELEASE.platforms.linux.url },
 ];
@@ -19,20 +19,30 @@ const choose = routePath(lang, 'download');
     </a>
     <a href={choose} class="all-downloads" data-all-downloads hidden>{zh ? '其他平台' : 'Other platforms'}</a>
   </div>
-  <div class="package-note"><span>{RELEASE.tag}</span><span data-selected-package>macOS · Windows · Linux</span></div>
-  {!zh && RELEASE.interfaceLanguageNote && <p class="ui-language">{RELEASE.interfaceLanguageNote}</p>}
+  <div class="package-note"><a href={RELEASE.releasesUrl} aria-label={(zh ? '查看版本说明 ' : 'Release notes ') + RELEASE.tag}>{RELEASE.tag}</a><span data-selected-package>macOS · Windows · Linux</span></div>
+  <p data-windows-install hidden>
+    {zh ? '首次安装请选择专用空文件夹。' : 'For a new installation, use a dedicated empty folder.'}
+    <a href={choose + '#windows'}>{zh ? '安装说明' : 'Installation notes'}</a>
+  </p>
   {platforms.map(platform => <template data-platform={platform.id} data-label={platform.label} data-detail={platform.detail} data-link={platform.link}></template>)}
 </div>
 
 <style>
   .download-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
   .download-button { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 22px; }
-  .all-downloads { color: var(--ink-2); font-size: 14px; text-underline-offset: 4px; }
+  .all-downloads { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); font-size: 14px; text-underline-offset: 4px; }
   .all-downloads:hover { color: var(--ink); text-decoration: underline; }
   .all-downloads[hidden] { display: none; }
   .package-note { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 11px; font: 12px/1.5 var(--font-mono); color: var(--ink-3); }
-  .ui-language { margin: 3px 0 0; color: var(--ink-2); font-size: 13px; }
-  .package-note span + span { border-left: 1px solid var(--outline); padding-left: 9px; }
+  .package-note a { text-decoration: underline; text-underline-offset: 4px; }
+  .package-note a:hover { color: var(--ink); }
+  @media (max-width: 880px) {
+    .download-buttons, .package-note { justify-content: center; }
+    .download-buttons { gap: 6px 14px; }
+  }
+  [data-windows-install] { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+  [data-windows-install] a { text-decoration: underline; text-underline-offset: 4px; }
+  .package-note a + span { border-left: 1px solid var(--outline); padding-left: 9px; }
 </style>
 
 <script>
@@ -53,5 +63,6 @@ const choose = routePath(lang, 'download');
     link.querySelector('span')!.textContent = option.dataset.label!;
     widget.querySelector<HTMLElement>('[data-selected-package]')!.textContent = option.dataset.detail!;
     widget.querySelector<HTMLElement>('[data-all-downloads]')!.hidden = false;
+    widget.querySelector<HTMLElement>('[data-windows-install]')!.hidden = platform !== 'win';
   }
 </script>
