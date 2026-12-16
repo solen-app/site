@@ -16,7 +16,8 @@ const sections = [
 ];
 const connections = [
   [t('Files and video', '文件与视频'), t('Downloading contacts the source website and its media servers. The built-in browser also loads content and sign-in pages from the site you open.', '下载会连接来源网站及其媒体服务器。使用内置网页时，也会加载你打开的网站内容和登录页面。')],
-  ['BitTorrent', t('A torrent can connect to trackers and other peers. Peers taking part in a transfer can see your network address. Public torrents can use cached public trackers and persistent DHT bootstrap nodes; private torrents (priv=1) strictly disable DHT, PEX, LSD and public trackers.', 'BT 任务会连接 Tracker 与其他节点，参与传输的节点可以看到你的网络地址。公开种子可使用多组 DHT 引导节点与缓存的公共 Tracker；私有种子（priv=1）严格禁用 DHT、PEX、LSD 且绝不追加公共 Tracker。')],
+  [t('BitTorrent tracker lists', 'BT 公共 Tracker 列表'), t('When Solen starts its first BitTorrent session, it refreshes the cached public tracker lists in the background. For each list, it tries cdn.jsdelivr.net first, then ngosang.github.io and raw.githubusercontent.com if needed.', '首次建立 BT 会话时，Solen 会在后台刷新本机缓存的公共 Tracker 列表。每份列表先从 cdn.jsdelivr.net 获取，失败时依次尝试 ngosang.github.io 和 raw.githubusercontent.com。')],
+  [t('Finding peers', 'BT 节点发现'), t('Other peers can see your network address. Public torrents can use DHT and public trackers. A magnet link with no trackers can use the public lists while Solen retrieves metadata. Once Solen identifies a private torrent, it disables DHT, PEX and LSD and uses only the trackers listed in that torrent.', '参与传输的节点可以看到你的网络地址。公开种子可使用 DHT 和公共 Tracker。磁力链接未指定 Tracker 时，获取种子信息的过程也可能用到公共列表。识别出私有种子后，Solen 会对该种子禁用 DHT、PEX 和 LSD，只使用种子自带的 Tracker。')],
   [t('App and plugin updates', '应用与插件更新'), t('Release checks and installer downloads contact GitHub. Installing plugins can also contact a configured repository (reading index-v2.json with index.json fallback) and the distribution servers listed in its verified wheel lockfiles.', '检查应用更新和获取安装包会访问 GitHub。安装或更新插件时会访问设置中的插件仓库（优先读取 index-v2.json，遇 404 回退 index.json）以及经 SHA-256 校验的依赖包分发服务器。')],
   ['PikPak', t('If you connect your own account and offload a magnet, its address is sent to PikPak. Solen uses your authorization to retrieve the resulting files.', '连接自己的账号并使用云离线时，磁力链接会发送给 PikPak。Solen 使用你的授权取回生成的文件。')],
 ];
@@ -45,7 +46,8 @@ const connections = [
         <p>{t('External control is off by default. When enabled, it listens on the local loopback address and requires the token in control.json. Keep that file private.', '本机控制接口默认关闭。启用后只监听回环地址，连接需要使用 control.json 中的令牌。请勿分享这个文件。')}</p>
       </section>
       <section class="doc-section" id="extension"><h2>{sections[3][1]}</h2>
-        <p>{t('The Chrome, Edge and Firefox extension uses Native Messaging to send links to the Solen app on your computer. A download may include the page address, media URL and request headers such as Cookie or Authorization so Solen can contact the source.', 'Chrome、Edge 和 Firefox 扩展通过 Native Messaging 向本机 Solen 发送链接。下载时可能一并传递页面地址、媒体地址和 Cookie、Authorization 等请求头，供 Solen 访问来源网站。')}</p>
+        <p>{t('The Chrome, Edge and Firefox extension sends download links to Solen on your computer via Native Messaging. It can include the source page, a suggested filename and three request headers (Referer, User-Agent and Cookie). Cookies are matched to the download URL.', 'Chrome、Edge 和 Firefox 扩展通过 Native Messaging 把下载链接发给本机 Solen。随链接传递的内容可能包括来源网页、建议文件名、Referer、User-Agent 和与下载地址匹配的 Cookie。')}</p>
+        <p>{t('In a regular browser window, the extension may also fetch an HLS or DASH playlist to check video quality and content protection.', '在普通浏览窗口中，扩展还可能请求 HLS 或 DASH 播放列表，以识别视频画质和内容保护方式。')}</p>
         <p>{t('Private browsing applies to your browser. A task sent to the desktop app can leave a local history entry and a downloaded file. Treat signed links, request headers and diagnostic exports as private.', '无痕浏览的范围限于浏览器。发给桌面端的任务可能留下本地记录和已下载的文件。请妥善保管带签名的网址、请求头和导出的诊断信息。')}</p>
       </section>
       <section class="doc-section" id="plugins"><h2>{sections[4][1]}</h2>

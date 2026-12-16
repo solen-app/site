@@ -140,12 +140,23 @@ const guideNav = [
 
         <section id="extension">
           <h2>{t('Send links from your browser', '从浏览器发送链接')}</h2>
-          <p>{t(
-            'The Chrome, Edge and Firefox extension needs a separate build. Follow the instructions in the source repository, then load the build in your browser. Start Solen and check Settings → Browser extension for the connection status.',
-            'Chrome、Edge 和 Firefox 扩展需要单独构建。请按源码仓库中的说明生成对应版本，在浏览器中加载，再启动 Solen，到「设置 → 浏览器扩展」检查连接状态。',
-          )}</p>
-          <a class="inline-link" href={RELEASE.extensionUrl}>{t('Extension source and build instructions', '扩展源码与构建说明')} ↗</a>
+          <p>{t('The extension is a separate build. Download the ', '浏览器扩展需要单独构建。下载并解压 ')}<a class="inline-link" href={RELEASE.repoUrl + '/tree/' + RELEASE.tag}>{t('full Solen source', 'Solen 完整源码')} {RELEASE.tag}</a>{t(', extract it and run the ', '，在项目根目录运行')}<a class="inline-link" href={RELEASE.extensionUrl}>{t('extension build commands', '扩展构建命令')}</a>{t(' from the project root.', '。')}</p>
           <dl class="definitions">
+            <dt>Chrome / Edge</dt>
+            <dd>
+              {t('Open Manage extensions and enable Developer mode. Choose Load unpacked and select this folder.', '进入「管理扩展」，开启「开发者模式」。点击「加载已解压的扩展程序」，选择以下目录。')}
+              <code class="path">target/browser-ext/chromium</code>
+            </dd>
+            <dt>Firefox</dt>
+            <dd>
+              {t('Open ', '打开 ')}<code>about:debugging</code>{t(' → This Firefox → Load Temporary Add-on and select this file. Repeat after restarting Firefox.', '，选择「此 Firefox → 临时载入附加组件」，打开以下文件。重启 Firefox 后需重新载入。')}
+              <code class="path">target/browser-ext/firefox/<wbr/>manifest.json</code>
+            </dd>
+            <dt>{t('Check the connection', '检查连接')}</dt>
+            <dd>{t(
+              'Start Solen and open Settings → Browser extension to check the connection. If you use both Windows editions, quit Solen and start the copy you want to receive links.',
+              '启动 Solen，在「设置 → 浏览器扩展」检查连接状态。Windows 安装版和便携版并存时，请先退出 Solen，再启动要接收链接的版本。',
+            )}</dd>
             <dt>{t('Pick links or media', '选择链接或媒体')}</dt>
             <dd>{t(
               'Select part of a page and use the Solen command in the context menu to collect links. With no selection, the command checks the page. Open the extension to select downloadable media. Detected DRM content is unavailable for download.',
@@ -184,8 +195,8 @@ const guideNav = [
             )}</dd>
             <dt>{t('Browser requests and older link formats', '浏览器请求与传统下载链接')}</dt>
             <dd>{t(
-              'For downloads that need your browser session, paste a full Copy as cURL command from your network panel. It may contain cookies and credentials. Keep it private. Solen also reads thunder://, qqdl:// and flashget:// links.',
-              '需要当前浏览器会话时，可粘贴网络面板「复制为 cURL」得到的完整命令。命令可能包含 Cookie 和登录凭据，请勿分享。也支持 thunder://、qqdl:// 与 flashget:// 链接。',
+              'For GET requests that require a login, paste the full Copy as cURL command from your browser’s network panel. It may include Cookie and Authorization headers. Keep it private. Solen also reads thunder://, qqdl:// and flashget:// links.',
+              '需要登录的 GET 请求可在浏览器网络面板中「复制为 cURL」，将完整命令粘贴到 Solen。命令可能包含 Cookie 和 Authorization 请求头，请勿分享。也支持 thunder://、qqdl:// 与 flashget:// 链接。',
             )}</dd>
           </dl>
         </section>
@@ -233,8 +244,8 @@ const guideNav = [
           <dl class="definitions">
             <dt>{t('The link expired', '下载地址过期')}</dt>
             <dd>{t(
-              'Open the existing task first. If Solen asks for a new URL, refresh it from the source page or paste a fresh link to the same file. Solen checks whether the source matches before resuming. If it cannot confirm a match, review the prompt before starting over.',
-              '先打开原任务。如果提示更新地址，从来源网页重新获取，或粘贴指向同一文件的新链接。Solen 会在续传前核对来源。若无法确认是同一文件，请先阅读提示，再决定是否重新下载。',
+              'Get a fresh link from the original source. Resume the task only if you know it points to the same file. Solen 0.7.1 can miss differences between files with the same size and opening bytes. If in doubt, download from scratch under a different filename and compare the result with the publisher’s checksum.',
+              '从来源网页获取新链接，确认仍是同一文件后再换源续传。大小和开头相同的文件，后续内容仍可能不同，Solen 0.7.1 无法识别所有这类差异。不确定时，请换个文件名从头下载，再与发布方提供的校验值比对。',
             )}</dd>
             <dt>{t('The connection dropped', '网络中断')}</dt>
             <dd>{t(
@@ -338,6 +349,7 @@ const guideNav = [
   .reading { max-width: 790px; }
   .reading > section + section { margin-top: clamp(36px, 5vw, 62px); border-top: 1px solid var(--rule); padding-top: clamp(30px, 4vw, 52px); }
   .reading code { overflow-wrap: anywhere; }
+  code.path { display: block; width: fit-content; max-width: 100%; line-height: 1.5; margin-top: 5px; }
   .reading p + .inline-link { margin-bottom: 10px; }
   h2 { margin: 0 0 22px; font-size: clamp(26px, 3vw, 42px); line-height: 1.16; letter-spacing: -.04em; font-weight: 600; }
   h3 { margin: 23px 0 5px; font-size: 19px; line-height: 1.4; font-weight: 600; }
