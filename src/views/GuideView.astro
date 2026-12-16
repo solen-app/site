@@ -125,10 +125,15 @@ const guideNav = [
               'Check items marked as duplicates in the batch or already in the task list. For possible duplicates, compare the name, size and selected tracks before deciding which to keep.',
               '查看本批重复和列表中已有的任务。遇到疑似重复项，核对名称、大小和所选音视频轨道，再决定保留哪些。',
             )}</dd>
-            <dt>{t('Set priorities and limits', '调整顺序与速度')}</dt>
+            <dt>{t('Choose how many downloads can run at once', '设置同时下载的上限')}</dt>
             <dd>{t(
-              'Drag queued tasks into order. Solen downloads three at a time by default. Change this to 1–10 in Settings → Queue & speed. Click the total speed for a shared limit or set one per task. Live recordings use neither a queue slot nor the shared limit.',
-              '拖动排队中的任务调整顺序。默认同时下载 3 项，可在「设置 → 队列与速度」改为 1–10 项。点顶栏总速度设置全局限速，也可以单独限制某项。直播录制不占下载名额，也不受全局限速约束。',
+              'By default, up to 3 downloads can run at once. If 1 is running, 2 more can start. Change the limit (1–10) in Settings → Queue & speed. Drag queued tasks to reorder them.',
+              '默认最多同时下载 3 项。当前有 1 项正在下载时，还可再开始 2 项。在「设置 → 队列与速度」中可将上限设为 1–10 项。拖动排队中的任务即可调整顺序。',
+            )}</dd>
+            <dt>{t('Limit download speed', '限制下载速度')}</dt>
+            <dd>{t(
+              'Set a global speed limit in Settings → Queue & speed, or limit a single task. Live recordings don’t take up a download slot and are exempt from the global speed limit.',
+              '在「设置 → 队列与速度」中设置全局限速，也可以单独为某个任务限速。直播录制不占下载名额，也不受全局限速约束。',
             )}</dd>
             <dt>{t('Choose folders and check files', '设置目录与核验文件')}</dt>
             <dd>{t(
@@ -184,9 +189,13 @@ const guideNav = [
           )}</p>
           <dl class="definitions">
             <dt id="confirm">{t('Check the folder before downloading', '下载前先确认保存目录')}</dt>
-            <dd>{t(
-              'In Solen 0.7.1, a task with no options can start immediately. To check its destination first, choose Settings → Download → Start download → Ask first before pasting a link.',
-              '在 Solen 0.7.1 中，无需选择画质或文件的任务可能会直接开始。若要先核对保存目录，请在粘贴前将「设置 → 下载 → 开始下载」改为「先确认」。',
+            <dd><strong>Solen 0.7.1</strong>{t(
+              ' defaults to Start immediately for tasks that need no further input. Before pasting a link, go to Settings → Download → Start download and choose Ask first to review the destination.',
+              ' 默认「直接开始」。无需选择画质或文件时，粘贴链接后可能立即下载。如需先核对保存目录，请在粘贴前打开「设置 → 下载 → 开始下载」，选择「先确认」。',
+            )}</dd>
+            <dd><strong>{t('The desktop preview', '桌面预览版')}</strong>{t(
+              ' defaults to Ask first on a fresh install, so you can edit the filename and folder before downloading. Upgrading keeps your existing choice. To change it, open Download settings in the top bar and look under New tasks.',
+              '全新安装时默认「先确认」，下载前可修改文件名和保存目录。从旧版升级会保留原有选择。点击顶栏的「下载设置」，可在「新建任务」下切换模式。',
             )}</dd>
             <dt>{t('Video quality', '视频画质')}</dt>
             <dd>{t(
