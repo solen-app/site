@@ -64,6 +64,16 @@ const description = t(
             id === 'edge' ? '开启「开发人员模式」，点击「加载解压缩」，选择包含 ' : '开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 ',
           )}<code>manifest.json</code>{t('.', ' 的文件夹。')}</p>}
         </li>
+        <li>
+          <h2>{t('Updating the extension', '更新已有扩展')}</h2>
+          <p>{firefox ? t(
+            'Remove the temporary copy and load the new manifest. Reload open tabs to use the new version.',
+            '移除旧的临时扩展，再加载新版本的 manifest.json。刷新已打开的网页以使用新版本。',
+          ) : t(
+            'Replace the files in the folder you loaded. Click Reload on the Solen extension card, then refresh open tabs.',
+            '将新文件解压到原扩展文件夹并覆盖旧文件。在管理页找到 Solen，点击重新加载，再刷新已打开的网页。',
+          )}</p>
+        </li>
       </ol>
     </header>
 

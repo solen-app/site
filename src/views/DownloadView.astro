@@ -38,7 +38,13 @@ const packages = [
     <section aria-label={zh ? '选择安装包' : 'Choose a package'}>
       {packages.map(({ id, name, file, extension, requirements }) => (
         <div id={id} class="package-row">
-          <div><h2>{name}</h2><p>{requirements}</p></div>
+          <div>
+            <h2>{name}</h2>
+            <p>{requirements}</p>
+            {id === 'windows' && <p class="upgrade">{zh
+              ? '若 0.7.2 或 0.7.3 更新后未重启或版本未变，请退出 Solen 和使用扩展的浏览器，下载 EXE 安装到原目录。'
+              : 'If 0.7.2 or 0.7.3 fails to restart or update, quit Solen and browsers using its extension. Download the EXE and install it in the same folder.'}</p>}
+          </div>
           <div class="package-actions">
             <span class="package-size mono">{(file.bytes / 1_000_000).toFixed(1)} MB</span>
             <a class="btn-primary" href={file.url} aria-label={zh ? `下载 ${extension} · ${name}` : `Download ${extension} for ${name}`}>
@@ -128,6 +134,7 @@ const packages = [
   .package-row h2, .instructions h2 { margin: 0; font-size: clamp(22px, 2.5vw, 30px); font-weight: 600; letter-spacing: -.03em; }
   #extensions .mono { font-size: 15px; color: var(--ink-3); font-weight: 400; letter-spacing: 0; }
   .package-row p, .instructions p { color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; font-size: 15px; }
+  .package-row .upgrade { max-width: 62ch; color: var(--ink); }
   .package-actions { display: flex; align-items: center; gap: 18px; }
   .package-size { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
   .package-actions a { min-height: 44px; min-width: 130px; }
