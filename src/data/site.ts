@@ -1,11 +1,23 @@
 import published from './release.json';
 
 export type Lang = 'en' | 'zh';
-export type PageKey = 'home' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact';
+export type PageKey = 'home' | 'features' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
 
 const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
 const sourceRoot = `${repoUrl}/releases/download/${tag}`;
+
+export const EXTENSION = {
+  version: '0.7.1',
+  source: `${repoUrl}/tree/bdc369316fbf834ae7a095bf08052372b36bf98a`,
+} as const;
+
+export const BROWSERS = [
+  { id: 'chrome', name: 'Chrome', address: 'chrome://extensions/', help: 'https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world' },
+  { id: 'edge', name: 'Edge', address: 'edge://extensions/', help: 'https://learn.microsoft.com/microsoft-edge/extensions/getting-started/extension-sideloading' },
+  { id: 'firefox', name: 'Firefox', address: 'about:debugging', help: 'https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/' },
+] as const;
+export type ExtensionBrowser = typeof BROWSERS[number];
 
 function installer(platform: keyof typeof published.files) {
   const file = published.files[platform];
@@ -20,9 +32,6 @@ function installer(platform: keyof typeof published.files) {
 
 export const RELEASE = {
   tag,
-  interfaceLanguageNote: published.version.startsWith('0.6.')
-    ? '0.6.x UI in Simplified Chinese · 0.7.0 adds English & Traditional Chinese.'
-    : undefined,
   date: published.date,
   repoUrl,
   pluginsRepoUrl: 'https://github.com/solen-app/plugins',
@@ -58,13 +67,17 @@ export function routePath(lang: Lang, page: PageKey): string {
 
 export const NAV_ITEMS: Record<Lang, Array<{ key: PageKey; label: string; href: string }>> = {
   en: [
-    { key: 'download', label: 'Download', href: '/download' },
+    { key: 'features', label: 'Features', href: '/features' },
     { key: 'guide', label: 'Guide', href: '/guide' },
     { key: 'plugins', label: 'Plugins', href: '/plugins' },
+    { key: 'community', label: 'Community', href: '/community' },
+    { key: 'about', label: 'About', href: '/about' },
   ],
   zh: [
-    { key: 'download', label: '下载', href: '/zh/download' },
+    { key: 'features', label: '功能', href: '/zh/features' },
     { key: 'guide', label: '使用指南', href: '/zh/guide' },
     { key: 'plugins', label: '插件', href: '/zh/plugins' },
+    { key: 'community', label: '社区与支持', href: '/zh/community' },
+    { key: 'about', label: '关于', href: '/zh/about' },
   ],
 };

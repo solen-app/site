@@ -7,8 +7,8 @@
   --moon: #020306;
   --on: #04141A;
   --ink: #EEF1F6;
-  --ink-2: rgba(238, 241, 246, 0.72);
-  --ink-3: rgba(238, 241, 246, 0.56);
+  --ink-2: rgba(238, 241, 246, 0.78);
+  --ink-3: rgba(238, 241, 246, 0.66);
   --rule: rgba(238, 241, 246, 0.10);
   --outline: rgba(238, 241, 246, 0.16);
   --wash: rgba(238, 241, 246, 0.05);
@@ -42,8 +42,8 @@
   --moon: #050302;
   --on: #200A04;
   --ink: #F7F0EA;
-  --ink-2: rgba(247, 240, 234, 0.72);
-  --ink-3: rgba(247, 240, 234, 0.56);
+  --ink-2: rgba(247, 240, 234, 0.78);
+  --ink-3: rgba(247, 240, 234, 0.66);
   --rule: rgba(247, 240, 234, 0.10);
   --outline: rgba(247, 240, 234, 0.16);
   --wash: rgba(247, 240, 234, 0.05);
@@ -115,8 +115,12 @@ button {
   cursor: pointer;
 }
 
+html { scroll-padding-top: 80px; }
+html:has(dialog[open]) { overflow: hidden; }
+[hidden] { display: none !important; }
 button:focus-visible,
 a:focus-visible,
+textarea:focus-visible,
 input:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--accent);
@@ -155,19 +159,23 @@ kbd {
 .skip { position: fixed; z-index: 90; top: -100px; left: 16px; background: var(--ink); color: var(--bg); padding: 8px 14px; }
 .skip:focus { top: 8px; }
 .site-head { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--bg) 95%, transparent); }
-.head-row { display: flex; align-items: center; gap: clamp(24px, 5vw, 80px); min-height: 70px; }
+.head-row { display: flex; align-items: center; gap: clamp(20px, 3.6vw, 60px); min-height: 70px; }
 .wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 23px; letter-spacing: -.055em; font-weight: 600; line-height: 1; }
 .wordmark img { margin-left: -4px; }
 .wide-nav, .head-tools, .end-row nav { display: flex; align-items: center; }
-.wide-nav { gap: 28px; }
+.wide-nav { gap: clamp(16px, 2vw, 32px); }
+.head-tools .nav-download { min-height: 39px; padding: 0 16px; margin-left: 8px; }
+.nav-download[aria-current="page"], .end-row button:hover { color: var(--accent); }
+.end-row button { color: var(--ink-2); font-size: 14px; min-height: 44px; padding: 0; }
+.mobile-github { display: none; }
 .wide-nav a, .head-tools a, .head-tools button, .end-row nav a, .end-license { font-size: 14px; }
 .wide-nav a, .language, .end-row nav a, .end-license { color: var(--ink-2); }
 .wide-nav a { display: inline-flex; align-items: center; min-height: 46px; }
 .wide-nav a[aria-current="page"], .wide-nav a:hover, .head-tools a:hover, .end-row a:hover { color: var(--ink); }
 .wide-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 7px; }
 .head-tools { gap: 12px; margin-left: auto; }
-.theme-toggle, .language, .git-link { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; }
-.theme-toggle, .language { min-width: 36px; }
+.theme-toggle, .language, .git-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
+.theme-toggle, .language { min-width: 44px; }
 .theme-toggle { color: var(--ink-2); }
 .theme-toggle[aria-pressed="true"] { color: var(--accent); }
 .theme-toggle[hidden] { display: none; }
@@ -194,14 +202,18 @@ kbd {
 .site-shell { position: relative; min-height: 100vh; display: flex; flex-direction: column; }
 .site-shell main { flex: 1; }
 .wrap { width: min(100%, var(--max-w)); margin: 0 auto; padding-inline: clamp(20px, 4vw, 60px); }
-@media (max-width: 740px) {
+@media (max-width: 970px) {
   .head-row { min-height: 58px; gap: 12px; }
   .head-tools { gap: 3px; }
   .wide-nav { display: none; }
   .wordmark { font-size: 21px; }
-  .git-link { border: 0; padding: 0 10px; }
+  .git-link { border: 0; padding: 0 6px; min-width: 44px; }
+  .git-link span { display: none; }
+  .git-link svg { width: 20px; height: 20px; }
   .small-nav { display: block; }
-  .small-nav summary { display: grid; place-content: center; gap: 5px; width: 42px; height: 44px; cursor: pointer; list-style: none; }
+  .small-nav[open] summary i:first-child { transform: translateY(3.25px) rotate(45deg); }
+  .small-nav[open] summary i:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+  .small-nav summary { display: grid; place-content: center; gap: 5px; width: 44px; height: 44px; cursor: pointer; list-style: none; }
   .small-nav summary::-webkit-details-marker { display: none; }
   .small-nav summary i { width: 18px; height: 1.5px; background: var(--ink); }
   .small-nav nav { position: absolute; top: 100%; right: 0; left: 0; display: grid; padding: 10px 20px 16px; background: var(--bg); border-bottom: 1px solid var(--outline); }
@@ -210,14 +222,20 @@ kbd {
   .end-row nav { width: 100%; margin: 0; gap: 10px 22px; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
+  .git-link { display: none; }
+  .mobile-github { display: block; }
+  .head-tools .nav-download { padding-inline: 10px; margin-left: 0; }
   .head-row { gap: 4px; }
-  .head-tools { gap: 0; }
-  .theme-toggle, .language { min-width: 30px; }
-  .git-link { padding: 0 5px; gap: 4px; }
-  .small-nav summary { width: 34px; }
 }
-input[data-manual-copy] { min-width: 0; max-width: 100%; background: var(--bg); color: var(--ink); border: 1px solid var(--outline); padding: 6px 8px; font: 13px var(--font-mono); }
+@media (max-width: 360px) {
+  .head-tools .nav-download { padding-inline: 7px; font-size: 13px; }
+  .theme-toggle, .language { min-width: 36px; }
+  .wordmark { gap: 4px; font-size: 19px; }
+  .head-tools { gap: 0; }
+}
+textarea[data-manual-copy] { display: block; width: min(100%, 32rem); max-width: 100%; margin: 8px 0; background: var(--bg); color: var(--ink); border: 1px solid var(--outline); border-radius: var(--r-ctrl); padding: 10px; font: 14px/1.5 var(--font-mono); }
+.end-row nav a, .end-license a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Typography Hierarchy — distinct Latin vs CJK calibration */
 
@@ -416,6 +434,9 @@ table.spec-table td:first-child {
 }
 
 .doc-toc a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 11px;
   border-radius: var(--r-ctrl);
   font-size: 13.5px;
@@ -436,7 +457,6 @@ table.spec-table td:first-child {
   padding-bottom: 52px;
   margin-bottom: 52px;
   border-bottom: 1px solid var(--rule);
-  scroll-margin-top: 86px;
 }
 
 .doc-section:last-child {

@@ -15,6 +15,10 @@ pnpm preview  # run built dist/ and the download function with Wrangler on port 
 
 The homepage, guide and [Second Contact](https://solenapp.org/watch/second-contact/) use the same original film. The player offers an HLS master playlist and an MP4 so the desktop app can discover both sources from the page address. The English and Chinese pages use the same media in `public/sample/eclipse`.
 
+The homepage preview plays the eight-second MP4 at 2× speed. The opening poster matches frame one, and the end title follows the video clock. Replay fades from the final still. The screening page plays at normal speed and exposes both sources for the desktop tutorial.
+
+The homepage, download and film sharing dialogs use the public URL for the selected language. They omit query parameters and fragments. The film link for testing downloads instead points to the current site origin, including local previews.
+
 To render the poster, MP4 and HLS renditions again, run `python3 scripts/render-eclipse.py OUTPUT_DIRECTORY` with NumPy, Pillow and FFmpeg installed. The site serves the checked-in assets directly.
 
 To rebuild the developer guide’s example kit from the desktop SDK and official plugin source, run `python3 scripts/pack-plugin-example.py PATH_TO_SOLEN PATH_TO_PLUGINS`. The script selects the upstream revisions included in the archive.

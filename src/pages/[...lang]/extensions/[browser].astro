@@ -1,0 +1,12 @@
+---
+import { BROWSERS } from '../../../data/site';
+import ExtensionView from '../../../views/ExtensionView.astro';
+
+export function getStaticPaths() {
+  return (['en', 'zh'] as const).flatMap(lang => BROWSERS.map(browser => ({
+    params: { lang: lang === 'zh' ? 'zh' : undefined, browser: browser.id },
+    props: { lang, browser },
+  })));
+}
+---
+<ExtensionView {...Astro.props} />

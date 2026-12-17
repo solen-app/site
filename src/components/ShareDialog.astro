@@ -1,0 +1,102 @@
+---
+import { routePath, type Lang } from '../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const destinations = [
+  {
+    id: 'home', page: 'home',
+    title: t('Solen · Open-source desktop downloader', 'Solen · 开源桌面下载器'),
+    text: t('Save web videos, extract original audio and record live streams on macOS, Windows and Linux.', '保存网页视频、提取原音轨、录制直播。支持 macOS、Windows 和 Linux。'),
+    image: '/screenshots/solen-071-' + lang + '.jpg',
+  },
+  {
+    id: 'film', page: 'watch/second-contact',
+    title: t('Second Contact · A Solen original', '食既 · Solen 原创短片'),
+    text: t('Watch a solar eclipse in eight seconds, then save it in 720p with Solen.', '看一场八秒的日食，用 Solen 把它保存成 720p 视频。'),
+    image: '/sample/eclipse/poster.jpg',
+  },
+  {
+    id: 'download', page: 'download',
+    title: t('Download Solen', '下载 Solen'),
+    text: t('Installers and checksums for macOS, Windows and Linux.', 'macOS、Windows 和 Linux 桌面版安装包与校验值。'),
+    image: '/screenshots/solen-071-' + lang + '.jpg',
+  },
+] as const;
+---
+{destinations.map(item => {
+  // 分享只使用对应语言的公开地址，不带预览域名、查询参数或定位片段。
+  const url = new URL(routePath(lang, item.page).replace(/\/?$/, '/'), Astro.site).href;
+  return (
+    <dialog id={'share-' + item.id} aria-labelledby={'share-title-' + item.id}>
+      <form method="dialog">
+        <h2 id={'share-title-' + item.id}>{t('Share', '分享')}</h2>
+        <button type="submit">{t('Close', '关闭')} ×</button>
+      </form>
+      <div class="card">
+        <img src={item.image} loading="lazy" alt="" />
+        <div><strong>{item.title}</strong><p>{item.text}</p></div>
+      </div>
+      <input type="url" readonly aria-label={t('Public link', '公开链接')} value={url} />
+      <div class="options">
+        <button class="btn-primary" data-copy-text={url} data-copied-label={t('Copied', '已复制')} aria-live="polite">{t('Copy link', '复制链接')}</button>
+        <button class="btn-secondary" data-copy-text={item.title + '\n' + item.text + '\n' + url} data-copied-label={t('Copied', '已复制')} aria-live="polite">{t('Copy with description', '复制介绍和链接')}</button>
+        <button class="system" hidden>{t('Share via…', '系统分享…')}</button>
+      </div>
+      <p role="status" data-error={t('Could not open the share sheet. Copy the link instead.', '无法打开系统分享面板，请复制链接。')}></p>
+    </dialog>
+  );
+})}
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+    const dialog = document.querySelector<HTMLDialogElement>('#share-' + button.dataset.share)!;
+    if (typeof dialog.showModal !== 'function') continue;
+    button.hidden = false;
+    button.addEventListener('click', () => dialog.showModal());
+  }
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[id^=share-]')) {
+    const input = dialog.querySelector('input')!;
+    const systemShare = dialog.querySelector<HTMLButtonElement>('.system')!;
+    const status = dialog.querySelector<HTMLElement>('[role=status]')!;
+    input.addEventListener('click', () => input.select());
+    dialog.addEventListener('close', () => {
+      status.textContent = '';
+      dialog.querySelector('[data-manual-copy]')?.remove();
+    });
+    if (typeof navigator.share !== 'function') continue;
+    systemShare.hidden = false;
+    systemShare.addEventListener('click', async () => {
+      status.textContent = '';
+      try {
+        await navigator.share({
+          title: dialog.querySelector('strong')!.textContent!,
+          text: dialog.querySelector('.card p')!.textContent!,
+          url: input.value,
+        });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        status.textContent = status.dataset.error!;
+        input.select();
+      }
+    });
+  }
+</script>
+<style>
+  dialog { width: min(520px, 94vw); max-height: 90dvh; padding: clamp(15px, 3vw, 28px); border: 1px solid var(--outline); border-radius: var(--r-box); background: var(--bg); color: var(--ink); }
+  dialog::backdrop { background: #000b; backdrop-filter: blur(5px); }
+  form, .options { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  h2, p { margin: 0; }
+  h2 { font-size: 21px; }
+  form button, .system { min-height: 44px; font-size: 14px; color: var(--ink-2); }
+  .system:hover, form button:hover { color: var(--accent); }
+  .card { display: grid; grid-template-columns: 32% auto; gap: 16px; border: 1px solid var(--outline); border-radius: var(--r-ctrl); overflow: hidden; margin-top: 12px; }
+  img { width: 100%; height: 100%; object-fit: cover; object-position: 62% center; }
+  .card div { padding: 14px 14px 14px 0; }
+  p { color: var(--ink-2); font-size: 14px; margin-top: 6px; }
+  p:empty { display: none; }
+  input { width: 100%; background: var(--wash); font: 13px var(--font-mono); padding: 12px 10px; color: var(--ink); border: 1px solid var(--outline); border-radius: var(--r-ctrl); margin: 18px 0; }
+  .options { justify-content: start; }
+  @media (max-width: 480px) { .card { grid-template-columns: 1fr; gap: 0; } .card div { padding: 12px; } .card img { object-fit: contain; height: auto; } .options button { flex: 1 0 auto; font-size: 14px; padding-inline: 11px; } }
+</style>
