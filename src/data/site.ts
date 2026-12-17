@@ -8,8 +8,8 @@ const tag = `v${published.version}`;
 const sourceRoot = `${repoUrl}/releases/download/${tag}`;
 
 export const EXTENSION = {
-  version: '0.7.1',
-  source: `${repoUrl}/tree/bdc369316fbf834ae7a095bf08052372b36bf98a`,
+  version: '0.7.4',
+  source: `${repoUrl}/tree/v0.7.4`,
 } as const;
 
 export const BROWSERS = [
