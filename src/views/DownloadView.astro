@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import ExtensionLinks from '../components/ExtensionLinks.astro';
+import { EXTENSION, RELEASE, routePath, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -27,6 +28,7 @@ const packages = [
         <a href={RELEASE.releasesUrl}>{zh ? 'GitHub 发布记录' : 'Release notes on GitHub'}</a>
       </div>
       <p class="install-help">
+        <a href="#extensions">{zh ? '浏览器扩展' : 'Browser extension'}</a>
         <a href="#install">{zh ? '安装与更新' : 'Install and update'}</a>
         <a href="#signing">{zh ? '校验与备用下载' : 'Verification and GitHub downloads'}</a>
         <a href={routePath(lang, 'guide')}>{zh ? '第一次下载' : 'Your first download'}</a>
@@ -45,6 +47,11 @@ const packages = [
           </div>
         </div>
       ))}
+    </section>
+    <section class="instructions" id="extensions">
+      <h2>{zh ? '浏览器扩展' : 'Browser extension'} <span class="mono">{EXTENSION.version}</span></h2>
+      <p>{zh ? '扩展需单独下载和加载。选择浏览器，获取 ZIP 和安装步骤。Firefox 重启后需重新加载。' : 'Choose your browser for a separate ZIP and manual setup steps. Reload the extension after each Firefox restart.'}</p>
+      <ExtensionLinks lang={lang} />
     </section>
     <section class="instructions" id="install">
       <h2>{zh ? '安装与更新' : 'Install and update'}</h2>
@@ -65,10 +72,6 @@ const packages = [
         <pre><code>{linux.cmd}</code></pre>
       </details>
       <details>
-        <summary>{zh ? '浏览器扩展（单独安装）' : 'Browser extension (separate install)'}</summary>
-        <p>{zh ? 'Chrome、Edge 和 Firefox 扩展需要从源码构建并单独加载。桌面端只负责注册本机连接。' : 'Build and load the extension separately for Chrome, Edge or Firefox. The desktop app registers the local connection.'} <a href={RELEASE.extensionUrl}>{zh ? '构建说明' : 'Build instructions'}</a> · <a href={routePath(lang, 'guide') + '#extension'}>{zh ? '连接与使用' : 'Connect and use'}</a></p>
-      </details>
-      <details>
         <summary>{zh ? '从 hs-dlx 0.5.x 升级' : 'Upgrading from hs-dlx 0.5.x'}</summary>
         <p>{zh ? '手动安装一次 Solen。首次启动会迁移原有任务和设置。如果插件需要在 Mac 上读取浏览器登录信息，升级后需再次授予相应权限。' : 'Install Solen manually once. On first launch it migrates your tasks and settings. If your plugins read browser sign-ins on macOS, grant the corresponding permission again after upgrading.'}</p>
       </details>
@@ -83,7 +86,7 @@ const packages = [
         </div>
         <div>
           <dt>Windows & Linux</dt>
-          <dd>{zh ? '全平台发布包均附带 SHA256SUMS 与 minisign 签名供离线核验。Windows 安装程序暂未接入 Authenticode 签名，首次运行若遇 SmartScreen 提示，可先核对下方哈希与发布公钥。' : 'All release artifacts publish SHA256SUMS and detached minisign signatures for offline verification. Windows installers are not yet Authenticode-signed; verify the SHA-256 digest and minisign signature below if SmartScreen prompts.'}</dd>
+          <dd>{zh ? '各平台的桌面端发布包均附带 SHA256SUMS 与 minisign 签名供离线核验。Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。' : 'All desktop packages include SHA256SUMS and detached minisign signatures for offline verification. The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.'}</dd>
         </div>
         <div>
           <dt>{zh ? '数据与联网透明' : 'Privacy & network transparency'}</dt>
@@ -123,6 +126,7 @@ const packages = [
   .package-row { padding: 24px 0; border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; gap: 18px; }
   .package-row:last-child, details { border-bottom: 1px solid var(--rule); }
   .package-row h2, .instructions h2 { margin: 0; font-size: clamp(22px, 2.5vw, 30px); font-weight: 600; letter-spacing: -.03em; }
+  #extensions .mono { font-size: 15px; color: var(--ink-3); font-weight: 400; letter-spacing: 0; }
   .package-row p, .instructions p { color: var(--ink-2); margin: 6px 0 0; line-height: 1.6; font-size: 15px; }
   .package-actions { display: flex; align-items: center; gap: 18px; }
   .package-size { color: var(--ink-2); font-size: 13px; white-space: nowrap; }

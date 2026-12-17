@@ -1,11 +1,23 @@
 import published from './release.json';
 
 export type Lang = 'en' | 'zh';
-export type PageKey = 'home' | 'features' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact';
+export type PageKey = 'home' | 'features' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
 
 const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
 const sourceRoot = `${repoUrl}/releases/download/${tag}`;
+
+export const EXTENSION = {
+  version: '0.7.1',
+  source: `${repoUrl}/tree/bdc369316fbf834ae7a095bf08052372b36bf98a`,
+} as const;
+
+export const BROWSERS = [
+  { id: 'chrome', name: 'Chrome', address: 'chrome://extensions/', help: 'https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world' },
+  { id: 'edge', name: 'Edge', address: 'edge://extensions/', help: 'https://learn.microsoft.com/microsoft-edge/extensions/getting-started/extension-sideloading' },
+  { id: 'firefox', name: 'Firefox', address: 'about:debugging', help: 'https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/' },
+] as const;
+export type ExtensionBrowser = typeof BROWSERS[number];
 
 function installer(platform: keyof typeof published.files) {
   const file = published.files[platform];
@@ -20,7 +32,6 @@ function installer(platform: keyof typeof published.files) {
 
 export const RELEASE = {
   tag,
-  extensionUrl: `${repoUrl}/tree/${tag}/extensions/browser`,
   date: published.date,
   repoUrl,
   pluginsRepoUrl: 'https://github.com/solen-app/plugins',

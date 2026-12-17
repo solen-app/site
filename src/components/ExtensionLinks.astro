@@ -1,0 +1,19 @@
+---
+import { BROWSERS, routePath, type ExtensionBrowser, type Lang } from '../data/site';
+
+interface Props { lang: Lang; current?: ExtensionBrowser['id'] }
+const { lang, current } = Astro.props;
+---
+<nav class="browsers" aria-label={lang === 'zh' ? '浏览器扩展安装指南' : 'Browser extension setup'}>
+  {BROWSERS.map(({ id, name }) =>
+    <a href={routePath(lang, `extensions/${id}`) + (lang === 'en' ? '/?lang=en' : '/')} aria-current={id === current ? 'page' : undefined}>
+      {name}
+    </a>
+  )}
+</nav>
+
+<style>
+  .browsers { display: flex; gap: clamp(18px, 3vw, 32px); flex-wrap: wrap; }
+  .browsers a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); border-bottom: 2px solid var(--outline); }
+  .browsers a:is(:hover, [aria-current]) { color: var(--accent); border-bottom-color: currentColor; }
+</style>
