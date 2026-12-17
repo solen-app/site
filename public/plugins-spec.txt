@@ -1,4 +1,4 @@
-# Solen Plugin Developer Specification (Protocol v1 & v2, Declarative UI v1)
+# Solen Plugin Developer Specification (Protocol v1 & v2, Declarative UI v1 & v2)
 # Self-contained guide for human developers and AI coding assistants.
 # Canonical spec: https://github.com/solen-app/solen/blob/main/PLUGINS.md
 # Official plugin repository: https://github.com/solen-app/plugins
@@ -20,7 +20,7 @@ A Solen plugin is a directory containing `plugin.json` and a Python entry script
 ### Hard Sandbox Rules (CRITICAL — violating these causes runtime crashes or CI rejection)
 1. **No executable binaries** may be shipped inside a plugin package.
 2. **Proxy env vars are cleared**: Solen strips `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY` (upper & lower case) before spawning. Always read `req["proxy"]` (or `ctx.proxy` in Protocol v2 `multiplex` mode; `""` for direct, or an `http(s)://` / `socks5://` URL) and pass it explicitly to your HTTP client. Note: Python stdlib `urllib.request` supports HTTP(S) proxies only; if you need `socks5://` proxy or browser TLS impersonation, declare `httpx[socks]` or `curl-cffi` in `requires`.
-3. **Read-only code & dependencies**: When `"browser-cookies"` is NOT declared, plugins run inside OS sandboxes (macOS Seatbelt + `responsibility_spawnattrs_setdisclaim`; Linux Landlock; Windows Job Object + platform isolation):
+3. **Read-only code & dependencies**: Without `"browser-cookies"`, Solen applies filesystem isolation on supported systems (macOS Seatbelt and Linux Landlock). Check the isolation level shown by Solen before installing.
    - **Read-only**: bundled runtime, plugin directory, plugin `site-packages` (with read + execute-map for native wheels). Never write files into your plugin directory!
    - **Read-write**: `ctx.data_dir` (persistent; per-account isolated subdir under `scope: "account"`), `ctx.cache_dir` (and `TMPDIR`/`TEMP`/`TMP` -> `<cache_dir>/tmp`), and `req["dir"]` during `download` / temp paths during `segment`.
    - **Network**: outbound IP & system DNS only. Listening on local ports, connecting to local Unix sockets, or executing arbitrary host commands are blocked.
@@ -65,7 +65,7 @@ Note on local development with PyPI dependencies:
 | `author` | No | Non-blank author identifier |
 | `entry` | Yes | Relative POSIX path inside package ending with `.py` (no `..`, `.`, `\`, leading `/`) |
 | `ops` | Yes | Non-empty unique array. v1 ops: `"resolve"`, `"download"`, `"claim"`, `"options"`, `"key"`, `"segment"`, `"search"`. v2-only ops: `"login"`, `"logout"`, `"browse"`, `"cleanup"`. `"logout"` requires `"login"` in `ops`; `"cleanup"` requires `"download"` in `ops`. Never list built-in transport ops (`hello`, `cancel`, `control`, `shutdown`). |
-| `ui` | Conditional | **Protocol >= 2 only**. Required when `ops` includes `"login"` or `"browse"`: `{"version": 1, "entries"?: [{"key": "...", "op": "browse", "label": "...", "label_i18n"?: {...}}]}` (up to 16 entries). `browse` requires >=1 `"browse"` entry and vice versa. |
+| `ui` | Conditional | Only for `protocol: 2`. Required for `login` or `browse`. Set `version` to `1` or `2`. Declare 1–16 `entries` if and only if `ops` includes `browse`. Each entry needs `key`, `op: "browse"` and `label`. Optional `label_i18n` localizes the entry. Setting `requires_account: true` requires `login` in `ops`. |
 | `session` | No | **Protocol >= 2 only**. Omitted or `{"mode": "stateless"}` (must NOT set `scope`), OR `{"mode": "multiplex", "scope": "account" \| "plugin"}`. `scope: "account"` requires `"login"` in `ops`. If `"login"` is in `ops` without `scope: "account"`, `"logout"` MUST also be in `ops`. |
 | `runtimes` | No | Default `["python"]`; must include `"python"`, optionally add `"quickjs"` |
 | `permissions` | No | Unique array of `"browser-cookies"` (disables FS sandbox, requires user confirmation) and/or `"any-host"` (allows `"any_host": true` claims) |
@@ -80,7 +80,7 @@ Note on local development with PyPI dependencies:
 Supported locale keys: `"zh-Hans"`, `"zh-Hant"`, `"en"` (non-blank, no control characters; missing locales fall back to the base field).
 - Manifest / index: `name_i18n`, `description_i18n`, `summary_i18n`
 - Settings & dynamic options: `title_i18n`, `label_i18n`, `reason_i18n`
-- Declarative UI v1 views & accounts: `title_i18n`, `label_i18n`, `text_i18n`, `detail_i18n`
+- Declarative UI views & accounts: `title_i18n`, `label_i18n`, `text_i18n`, `detail_i18n`
 
 ### `settings` Types (delivered in `hello.settings`)
 Every item has unique `key` (`[a-z0-9][a-z0-9_-]{0,63}`), `title`, and `type`:
@@ -167,11 +167,11 @@ Protocol v1 request:
   "settings": {}
 }
 ```
-Protocol v2 request adds `"ui_versions": [1]`, `"session": {"mode": "multiplex"|"stateless", "scope": "account"|"plugin"|null, "role": "account"|"login"|"anonymous"|"quick"|"worker", "account_id": "<id>"|null}`, initial `"proxy"`, and initial `"speed_limit"`. Plugins MUST ignore unknown optional fields in `hello` and future requests.
+Protocol v2 request adds `"ui_versions": [1, 2]`, `"session": {"mode": "multiplex"|"stateless", "scope": "account"|"plugin"|null, "role": "account"|"login"|"anonymous"|"quick"|"worker", "account_id": "<id>"|null}`, initial `"proxy"`, and initial `"speed_limit"`. Solen 0.7.0 and 0.7.1 advertise only `[1]`. Plugins MUST ignore unknown optional fields in `hello` and future requests.
 
 Response `ok`:
 - Protocol v1: `{"id": "<id>", "version": "<version>", "ops": [...], "package_version"?: "<str>"}`
-- Protocol v2: adds `"protocol": 2`, `"ui_version": 1 | null`, `"session": "stateless" | "multiplex"`.
+- Protocol v2: adds `"protocol": 2`, `"ui_version": 1 | 2 | null`, `"session": "stateless" | "multiplex"`. Return the exact `ui.version` declared by the manifest, which must be supported by the host. Return `null` if the manifest omits `ui`.
 
 ### 5.2 `resolve` (120s timeout; 180s during `stage: "cookies"`)
 Request includes `url`, `proxy`, `cookies`, `site`, `expected_id`, and (Protocol v2) `"account_id": "<id>" | null`.
@@ -196,20 +196,33 @@ Triggered when chosen format has `"download": "plugin"`. Protocol v2 request add
 - `key` / `segment`: HLS decryption key (`16-byte base64`) and temp-file segment transform hooks.
 - `search`: `{"id": n, "op": "search", "query": "...", "page": 1, "proxy": ""}` -> `{"items": [...], "has_more": bool}` (wire op; search UI scheduled for 0.9.x).
 
-### 5.5 Protocol v2 Declarative Native UI (`ui.version = 1`): `login` & `browse`
+### 5.5 Protocol v2 Declarative Native UI: `login` & `browse`
 Solen renders every step natively—plugins NEVER send HTML, CSS, or scripts. Host always renders plugin name, version, source repository and short commit outside the plugin container.
-- Events: `open` (30s timeout), `submit` (60s timeout), `poll` (15s timeout, `login` + active `qr` only, interval >= 1000ms), `cancel` (5s timeout, idempotent -> `{"cancelled": true}`).
+- Both UI versions support `open` (30s timeout), `submit` (60s) and idempotent `cancel` (5s, return `{"cancelled": true}`). For `login`, `poll` (15s) requires an active `qr` block and runs at intervals of at least 1000 ms. A `{"pending":true}` reply keeps the current revision. UI v2 adds background `browse` events described below.
 - View object: `{"rev": <uint starting at 1, strictly +1 per new view>, "title": "...", "title_i18n"?, "blocks": [...], "actions": [...]}`
-  - Limits per view: <= 256 KiB JSON, <= 16 blocks, <= 32 total input keys, <= 100 items per `list`/`enum`, <= 4 actions (>= 1 action unless view contains a `qr` block).
+  - Each view allows <= 256 KiB including the newline, 1–16 blocks, <= 32 unique input keys, <= 100 items per list batch or enum, <= 4 actions. Provide at least one action unless the view contains a QR code or clickable navigation.
   - Block types:
     - `note`: `{"type": "note", "text": "...", "text_i18n"?, "tone"?: "error"}`
     - `form`: `{"type": "form", "fields": [...]}` — field types `text`, `bool`, `enum` (must include valid initial `value`), plus **`login`-only** `otp` and `password` (**MUST NOT** include `value`; cleared from host memory immediately after submit).
-    - `list`: single-select list (`key`, `label`, `items: [{id, title, detail?}]`, `value`). Final multi-selection happens in Solen's Batch Preview.
+    - `list` is a single-select list with `key`, `label`, nonempty `items: [{id, title, detail?}]` and `value`.
     - `qr` (**`login`-only**, max 1 per view): `{"type": "qr", "payload": "<1..2048 chars>", "expires_in": 5..600, "poll_ms": <suggested ms>}`. Host clamps polling interval to `max(poll_ms, 1000)`. Rendered locally offline; never fetched as a URL.
-  - Actions: `{"id": "...", "label": "...", "label_i18n"?, "send": ["<input_key>", ...]}`. First action is primary. `send: []` submits no inputs.
+  - Define actions with `{"id": "...", "label": "...", "label_i18n"?, "send": ["<input_key>", ...]}`. `send: []` submits no inputs. Enter in a text, OTP or password field submits the first action bound to `enum.on_change` that sends this field. Otherwise Enter submits the first action only if it sends this field.
 - Terminal `ok` payloads:
   - `login`: `{"account": {"id": "<immutable server ID>", "name": "...", "handle"?: "...", "detail"?: "...", "detail_i18n"?: {...}}}` (zero secrets/tokens allowed). Under `scope: "account"`, `login` runs in isolated `ephemeral/<flow>/`, then host shuts it down cleanly and atomically promotes the directory to `accounts/acct-<sha256(id)[0..32]>/`.
   - `browse`: non-empty `{"entries": [{"url": "https://...", "id"?, "title"?, "duration"?, "size"?}]}`. Host validates URLs, inherits `account_id` ONLY for URLs still claimed by the same plugin, and opens Batch Preview.
+
+#### Browse extensions in UI v2 (Solen 0.7.2)
+
+Only `browse` with `ui.version = 2` accepts these extensions. Keep the same `flow` and `rev` for background requests. Return a new view with the next revision for navigation, tool and filter submissions.
+
+- Put up to three `navigation` blocks first, for example `{"type":"navigation","key":"group","label":"Group","action":"open_group","items":[{"id":"all","title":"All"}],"value":"all"}`. A click submits just the block key and item ID. Each block can have up to three `tools` actions with empty `send`. Keep navigation, tool and footer action IDs unique. Footer actions cannot send navigation keys.
+- `enum.on_change` names a view action that sends this enum. Changing the value triggers the action directly. Return the active value in the new view.
+- `multi_list` requires nonempty `items` unless `more` is explicitly set. It uses an array of selected item IDs in `value`. Start with `[]` for no selection. Checkboxes only change local state. An action sending this key must submit 1–100 distinct loaded IDs. Only multi-select items can use `caption` (nonblank, <= 4096 UTF-8 bytes).
+- Only the first navigation block can declare `pending: true` to request `poll` (15s). Return `{"pending":true}` or a complete `{"items":[...]}` from local state. Preserve existing IDs, titles, localized titles and avatars. New items must omit avatars.
+- Navigation columns 2–3 can declare `more: true` to request `extend` (60s). Given `key` and loaded item count `offset`, return only `items` and boolean `more`. Each batch adds up to 100 new IDs and cannot be empty if more navigation items remain. Reuse a navigation list with `items: [], reuse: true` only in the next view of the same flow with matching column position, key, action, more flag and parent selections.
+- Continuous `multi_list` must be last, with at most two navigation columns. Set boolean `more` to enable it. Its `extend` request also includes `progress`, the number of successful append batches, initially zero. An empty batch may still have `more: true`. Advance the cursor on success, including empty batches. Preserve the cursor on failure. Stop by 10,000 batches. Columns 2–3 together and each continuous list have separate limits of 10,000 items and 32 MiB of compact item-array JSON.
+- Inline `avatar_jpeg` must be standard Base64 JPEG, <= 64 KiB decoded and <= 256 × 256 pixels. Only navigation columns 2–3 can set `avatar_pending: true`. For `avatars` (15s), return `items` with one result for each of the 1–2 requested visible IDs. Include the ID and either a JPEG, `pending: true`, a non-sensitive single-line `error` (<= 256 bytes), or just the ID if no new image is available.
+- On explicit `network`, `reset`, `unreachable`, `proxy`, `rate_limited` or `changed` errors from these background events, preserve the view, selections, offsets and progress for retry or submission. Other errors and failed `open` or `submit` end the flow. Release flow-local state idempotently on `cancel`. Every response line must fit within 256 KiB.
 
 ### 5.6 Protocol v2 Control & Lifecycle Operations
 - `logout` (5s best-effort): `{"id": M, "op": "logout", "account_id": "<id>", "proxy": "..."}` -> host then sends `shutdown` and deletes the account's `data/` and `cache/` directories.
@@ -235,7 +248,7 @@ Solen renders every step natively—plugins NEVER send HTML, CSS, or scripts. Ho
 | `reset` | Connection reset by peer |
 | `unreachable` | Connection timed out |
 | `proxy` | Proxy unreachable / tunnel failed / HTTP 407 |
-| `changed` | Target `FormatKey` missing during `download` |
+| `changed` | Target `FormatKey` missing during `download` or the browse list changed during loading |
 | `disk` | Local filesystem I/O error |
 | `other` | Unexpected failure (usually target site markup change) |
 
@@ -276,7 +289,7 @@ python3.13 solen_plugin.py lock plugins/<id> --channel stable --output plugins/<
 ## 7. Publishing & Three-Layer Repository Boundaries
 
 Solen keeps a strict separation between the desktop engine (`solen-app/solen`), the default official catalog (`solen-app/plugins`), and independent user-added public repositories:
-- **Official repository (`https://github.com/solen-app/plugins`)**: Hosts publicly compliant plugins (open site extractors, standard read-only protocol adapters, official API integrations, starter templates). Rejects DRM bypass, rate-limit circumvention, shared accounts and infringing scrapers. Merging publishes Releases and updates BOTH `index.json` (format v1 for Solen 0.6.x) and `index-v2.json` (format v2 with per-baseline compatibility selection for Solen 0.7.0+).
+- **Official repository (`https://github.com/solen-app/plugins`)**: Hosts publicly compliant plugins (open site extractors, standard read-only protocol adapters, official API integrations, starter templates). Rejects DRM bypass, rate-limit circumvention, shared accounts and infringing scrapers. Merging publishes Releases and updates BOTH `index.json` (format v1 for Solen 0.6.x) and `index-v2.json` (format v2 for Solen 0.7.0+, retaining the latest build per channel for each `(protocol, min_solen_version, ui_version)` combination).
 - **Self-hosted third-party repository**: Create any public GitHub repo `<owner>/<repo>` with the same `plugins/<id>/` layout and reuse the official workflows (no custom Secrets needed):
 
 ```yaml

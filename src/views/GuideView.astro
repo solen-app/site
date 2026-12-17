@@ -188,14 +188,18 @@ const guideNav = [
             '可粘贴文件直链、网页地址、HLS 播放列表（.m3u8）、DASH 直链（.mpd）或磁力链接。「设置 → 下载」中可按需开启剪贴板监听。',
           )}</p>
           <dl class="definitions">
-            <dt id="confirm">{t('Check the folder before downloading', '下载前先确认保存目录')}</dt>
+            <dt id="confirm">{t('Check the folder and filename before downloading', '下载前先确认保存目录和文件名')}</dt>
+            <dd><strong>Solen 0.7.2</strong>{t(
+              ' defaults to Ask first on a fresh install. Paste a file link or type it and press Enter. Review the folder and filename, then click Start download.',
+              ' 全新安装时默认「先确认」。粘贴文件直链，或输入链接后按回车。核对保存目录和文件名，再点「开始下载」。',
+            )}</dd>
+            <dd>{t(
+              'Upgrading keeps your previous setting. If downloads start immediately, open Download settings in the top bar and set New tasks to Ask first.',
+              '升级会保留原有设置。如果粘贴后直接开始下载，点顶栏的「下载设置」，将「新建任务」改为「先确认」。',
+            )}</dd>
             <dd><strong>Solen 0.7.1</strong>{t(
               ' defaults to Start immediately for tasks that need no further input. Before pasting a link, go to Settings → Download → Start download and choose Ask first to review the destination.',
               ' 默认「直接开始」。无需选择画质或文件时，粘贴链接后可能立即下载。如需先核对保存目录，请在粘贴前打开「设置 → 下载 → 开始下载」，选择「先确认」。',
-            )}</dd>
-            <dd><strong>{t('The desktop preview', '桌面预览版')}</strong>{t(
-              ' defaults to Ask first on a fresh install, so you can edit the filename and folder before downloading. Upgrading keeps your existing choice. To change it, open Download settings in the top bar and look under New tasks.',
-              '全新安装时默认「先确认」，下载前可修改文件名和保存目录。从旧版升级会保留原有选择。点击顶栏的「下载设置」，可在「新建任务」下切换模式。',
             )}</dd>
             <dt>{t('Video quality', '视频画质')}</dt>
             <dd>{t(

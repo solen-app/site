@@ -14,8 +14,8 @@ sample.searchParams.set('to', 'https://solenapp.org/sample/eclipse/eclipse.mp4')
 const kit = '/kits/solen-plugin-example.zip';
 const transcript = '$ python3.13 run_example.py\n\nhello    example 1.0.0\nresolve  100  mp4-720  1280x720  http';
 const description = t(
-  'Run a working Solen plugin in Python, adopt Protocol v2 declarative native UI (ui.version = 1) and multiplex sandboxing, and publish to solen-app/plugins or your own GitHub repository.',
-  '运行官方 Python 示例插件，掌握插件协议第 2 版、声明式原生界面（ui.version = 1）与沙盒落盘契约，并将插件发布到官方目录或独立仓库。',
+  'Run a Python plugin, choose a native UI version for Protocol v2, and publish to the Solen catalog or your own GitHub repository.',
+  '运行 Python 示例插件，选择适合的原生界面版本，将插件发布到 Solen 目录或自己的 GitHub 仓库。',
 );
 ---
 <BaseLayout lang={lang} page="plugins" title={t('Build your first Solen plugin', '开发第一个 Solen 插件')} description={description}>
@@ -44,7 +44,7 @@ const description = t(
     </section>
     <section class="plug-section plug-info" id="use">
       <h2>{t('Download the sample in Solen', '在 Solen 里下载样片')}</h2>
-      <div><p>{t('In the desktop app, open Plugins → Manual install → Local folder and select the extracted example folder containing plugin.json. Paste the share link below in the main window. Solen downloads the MP4 and asks for confirmation if you have enabled that setting.', '在桌面端打开「插件 → 手动安装 → 本地目录」，选中解压后含有 plugin.json 的 example 文件夹。回到主窗口粘贴下面的分享链接。Solen 会下载 MP4，开启了开始前确认时需先确认保存。')}</p>
+      <div><p>{t('Open Plugins → Manual install → Local folder in Solen. Select the extracted example folder containing plugin.json. Paste the link below into the main window. If Solen asks for confirmation, check the filename and folder before starting.', '打开「插件 → 手动安装 → 本地目录」，选中解压后含有 plugin.json 的 example 文件夹。在主窗口粘贴下方链接。如果出现确认页，核对文件名和保存目录后再开始下载。')}</p>
         <div class="plug-copy-box"><code data-example-url>{sample.href}</code><button class="plug-copy" hidden aria-live="polite" data-example-copy data-copy-text={sample.href} data-copy-label={t('Copy URL', '复制网址')} data-copied-label={t('Copied', '已复制')}>{t('Copy URL', '复制网址')}</button></div>
         <p>{t('Here the same plugin returns a redirect. It reads the target from the share link’s to parameter and hands the sample URL to Solen’s file downloader.', '这次示例插件返回重定向地址。它从分享链接的 to 参数中取出样片直链，交给 Solen 下载文件。')}</p>
       </div>
@@ -53,10 +53,10 @@ const description = t(
       <h2>{t('Adapt it to your site', '接入自己的站点')}</h2>
       <div>
         <p><strong>plugin.json</strong> · {t('Give your plugin an ID matching its folder name, declare claims for supported hosts and paths, and add matching/non-matching assertions in claims.tests.json. Plugins targeting 0.7.0 capabilities (trilingual *_i18n labels, Protocol v2, ui or session) must set min_solen_version to "0.7.0" or higher; pure 0.6.x-compatible Protocol v1 packages omit it.', '指定与目录同名的插件编号，在 claims 中声明支持的域名与路径，并在 claims.tests.json 中编写应匹配与应跳过的用例。使用 0.7.0 能力（三语 *_i18n 译文、协议第 2 版、ui 或 session）的清单必须声明 min_solen_version（不低于 "0.7.0"）；纯 0.6.x 兼容的协议 v1 包省略该字段。')}</p>
-        <p><strong>main.py</strong> · {t('Implement resolve to return media and formats, a redirect, or playlist entries (optional size in bytes for Batch Preview). Standard HTTP files, HLS and direct DASH streams are handled by Solen’s Rust engine; custom transports use download: "plugin".', '在 resolve 中返回媒体格式、重定向地址或条目列表（可带精确字节 size 供批量预览展示）。标准 HTTP、HLS 与直链 DASH 由桌面端引擎直接下载，专有协议可声明 download: "plugin"。')}</p>
+        <p><strong>main.py</strong> · {t('Return media and formats, a redirect or a list of entries from resolve. Include size in bytes when known. Solen handles standard HTTP and HLS formats. For custom transports, declare the download operation and set download to "plugin" on the format.', '在 resolve 中返回媒体格式、重定向地址或条目列表。已知准确大小时，用 size 指明字节数。标准 HTTP 和 HLS 格式由 Solen 下载。专有协议需要声明 download 操作，并将对应格式的 download 设为 "plugin"。')}</p>
         <p><strong>{t('Dependencies', '第三方依赖')}</strong> · {t('Declare PyPI requirements in requires. Use solen_plugin.py lock and verify-lock to generate and audit cross-platform wheel lockfiles (only files.pythonhosted.org wheels verified by SHA-256) before publishing.', '在 requires 中声明 PyPI 依赖，发布前用 solen_plugin.py 的 lock 与 verify-lock 生成并核验三平台 wheel 锁定文件（仅允许经 SHA-256 校验的 files.pythonhosted.org 预编译包）。')}</p>
         <div class="plug-actions">
-          <a class="plug-link" href="/plugins-spec.txt">{t('Full v1 & v2 plain-text spec', '协议 v1 / v2 纯文本开发参考')} <span aria-hidden="true">→</span></a>
+          <a class="plug-link" href="/plugins-spec.txt">{t('Plain-text protocol reference', '协议 v1 / v2 纯文本开发参考')} <span aria-hidden="true">→</span></a>
           <a class="plug-link" href={spec}>{t('PLUGINS.md on GitHub', 'GitHub 上的 PLUGINS.md')} <span aria-hidden="true">↗</span></a>
           <button hidden class="plug-link plug-copy-spec" type="button" data-success={t('Reference copied.', '已复制开发参考。')} data-failure={t('Copy failed. Open the plain-text reference to select and copy it.', '复制失败，请打开纯文本开发参考手动复制。')}>{t('Copy reference for AI', '复制开发参考给 AI')}</button>
         </div>
@@ -64,19 +64,19 @@ const description = t(
       </div>
     </section>
     <section class="plug-section plug-info" id="protocol-v2">
-      <h2>{t('Protocol v2 & Declarative UI v1', '协议第 2 版与声明式界面')}</h2>
+      <h2>{t('Protocol v2 and native UI', '协议第 2 版与原生界面')}</h2>
       <div>
         <p>{t(
-          'Introduced in Solen 0.7.0, Protocol v2 (protocol: 2) adds native account authentication, browsable resource feeds, and full-duplex multiplexed sessions without breaking Protocol v1 plugins.',
-          'Solen 0.7.0 引入协议第 2 版（protocol: 2），在不影响既有协议 v1 插件的前提下，原生支持分步账号授权、资源浏览以及全双工多路复用常驻进程。',
+          'With protocol set to 2, declare login or browse in ops and choose the UI version in ui.version. Solen 0.7.0 and 0.7.1 support UI v1. Solen 0.7.2 supports both v1 and v2.',
+          '使用协议第 2 版时，在 ops 中声明需要的 login 或 browse 操作，用 ui.version 指定界面版本。Solen 0.7.0 和 0.7.1 支持界面第 1 版，0.7.2 同时支持第 1 版和第 2 版。',
         )}</p>
         <div class="plug-grid-2">
           <div class="plug-card plug-card-lit">
-            <span class="plug-meta">ui.version = 1</span>
+            <span class="plug-meta">{t('ui.version · 1 or 2', 'ui.version · 1 或 2')}</span>
             <h3>{t('Declarative login & browse', '声明式登录与浏览')}</h3>
             <p>{t(
-              'Declare ops: ["login", "browse", ...] and ui: { version: 1, entries: [...] }. Return immutable rev-stepped views composed of note, form (text, bool, enum, plus login-only otp/password), list, and login-only local qr blocks. Solen renders all chrome natively and never loads plugin HTML or scripts.',
-              '在清单声明 ui: { version: 1, entries: [...] } 与 login / browse 操作。每步返回 rev 严格递增的视图，仅由 note、form（含仅限登录的 otp / password）、list 与仅限登录的本地 qr 块组成；宿主统一渲染并展示来源行，不加载插件 HTML 或脚本。',
+              'Both versions support notes, forms and single-choice lists. Only login can request a password or verification code, or display a QR code. In UI v2, browse can add navigation, filters, avatars and multi-select lists.',
+              '两版均支持提示、表单和单选列表。只有 login 可使用密码、验证码和二维码。界面第 2 版的 browse 还支持分栏导航、即时筛选、头像和多选列表。',
             )}</p>
           </div>
           <div class="plug-card">
@@ -89,8 +89,8 @@ const description = t(
           </div>
         </div>
         <p>{t(
-          'The downloadable starter zip above stays on Protocol v1 so both Solen 0.6.1 and 0.7.0 can run it offline immediately. For complete Protocol v2 JSON schemas, timeouts, SDK hooks (ctx.throttle, ctx.check_cancelled, @plugin.on_control, @plugin.on_shutdown) and error kinds (account_required, cancelled), read the plain-text reference above.',
-          '上方示例压缩包保持协议 v1 最小可运行形态，确保 Solen 0.6.1 与 0.7.0 均可离线运行。完整的协议 v2 字段定义、超时表、Python SDK 接口（ctx.throttle、ctx.check_cancelled、@plugin.on_control、@plugin.on_shutdown）与新增错误种类（account_required、cancelled）请参阅上方纯文本开发参考。',
+          'The example uses Protocol v1. For a Protocol v2 plugin, set min_solen_version to the earliest release that supports the features you use. The catalog keeps separate builds for each combination of protocol, min_solen_version and ui_version so older clients can still select a compatible build.',
+          '示例使用协议第 1 版。开发协议第 2 版插件时，请将 min_solen_version 设为支持所用功能的最低版本。插件目录按 protocol、min_solen_version 和 ui_version 的组合分别保留安装包，旧版客户端仍可选择兼容包。',
         )}</p>
       </div>
     </section>

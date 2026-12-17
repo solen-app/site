@@ -63,10 +63,10 @@ const description = t(
           '安装非官方 Telegram 插件，扫码或用手机号登录。启用两步验证的账号还需要在登录表单中输入密码。请勿在反馈中公开登录二维码或验证码。',
         )}</p>
         <p>{t(
-          'Choose a channel or Saved Messages. Filter by media type or keyword, select the attachments and check the destination in batch preview. If you have a message link, paste it directly while signed in to an account with access.',
-          '打开频道或「已保存的消息」，按媒体类型或关键词筛选。勾选附件，在批量预览里核对保存目录。如果已有消息链接，可登录有权查看该消息的账号，直接粘贴链接。',
+          'For folder navigation and multiple selection, use Solen 0.7.2 and update the plugin. Open a channel or Saved Messages, filter by media type or keyword, then select attachments and check the destination in batch preview.',
+          '使用 Solen 0.7.2 并更新插件后，可以按文件夹浏览会话并多选附件。打开频道或「已保存的消息」，按媒体类型或关键词筛选，勾选附件后在批量预览中核对保存目录。',
         )}</p>
-        <p>{t('For an attachment in a comment, copy the message link from the discussion group. The plugin cannot import links with a comment parameter.', '要保存评论里的附件，请到讨论组复制那条消息的链接。插件不支持带 comment 参数的链接。')}</p>
+        <p>{t('You can also paste a message link while signed in to an account with access. For a comment, copy the message link from the discussion group. Links with a comment parameter are unsupported.', '也可以登录有权查看消息的账号，直接粘贴消息链接。要保存评论里的附件，请到讨论组复制那条消息的链接。插件不支持带 comment 参数的链接。')}</p>
         <a class="plug-link" href={directory + '/telegram'}>{t('Telegram plugin guide and source', 'Telegram 插件说明与源码')} ↗</a>
       </div>
     </section>
