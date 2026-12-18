@@ -7,9 +7,10 @@ const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
 const sourceRoot = `${repoUrl}/releases/download/${tag}`;
 
+const extensionVersion = '0.7.5';
 export const EXTENSION = {
-  version: '0.7.4',
-  source: `${repoUrl}/tree/v0.7.4`,
+  version: extensionVersion,
+  source: `${repoUrl}/tree/v${extensionVersion}`,
 } as const;
 
 export const BROWSERS = [

@@ -34,6 +34,9 @@ const packages = [
         <a href={routePath(lang, 'guide')}>{zh ? '第一次下载' : 'Your first download'}</a>
         <button type="button" data-share="download" hidden>{zh ? '分享下载页' : 'Share download page'} ↗</button>
       </p>
+      <p>{zh
+        ? '首次启动 0.7.5 会升级任务库。如需回退到旧版，请在升级前退出 Solen 并备份应用数据目录。'
+        : 'Solen 0.7.5 upgrades the task database on first launch. To keep the option of rolling back, quit Solen and back up its data folder before updating.'}</p>
     </header>
     <section aria-label={zh ? '选择安装包' : 'Choose a package'}>
       {packages.map(({ id, name, file, extension, requirements }) => (
@@ -56,7 +59,7 @@ const packages = [
     </section>
     <section class="instructions" id="extensions">
       <h2>{zh ? '浏览器扩展' : 'Browser extension'} <span class="mono">{EXTENSION.version}</span></h2>
-      <p>{zh ? '扩展需单独下载和加载。选择浏览器，获取 ZIP 和安装步骤。Firefox 重启后需重新加载。' : 'Choose your browser for a separate ZIP and manual setup steps. Reload the extension after each Firefox restart.'}</p>
+      <p>{zh ? '请单独更新扩展并刷新网页，即可在原页查看接管结果，或在扩展中点击「在 Solen 选片」。Firefox 重启后需重新加载。' : 'Update the extension separately and refresh open tabs to see download confirmations on the page and use “Choose in Solen”. Reload the extension after each Firefox restart.'}</p>
       <ExtensionLinks lang={lang} />
     </section>
     <section class="instructions" id="install">
