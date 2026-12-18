@@ -85,8 +85,8 @@ const guideNav = [
             <li>
               <h3>{t('Pick the HLS stream', '选择 HLS 视频流')}</h3>
               <p>{t(
-                'Open the task in Needs attention. This player offers a direct MP4 and an HLS playlist. Choose master.m3u8, then click Use stream to see its two quality options.',
-                '在「等你处理」里打开任务。放映页的播放器同时提供 MP4 和 HLS。选中 master.m3u8，点「使用这条」，就能查看它提供的两档画质。',
+                'Open the task in Needs attention. This player offers a direct MP4 and an HLS playlist. Select the HLS playlist (master.m3u8) and click Use video. Check the quality selected for this task.',
+                '在「等你处理」里打开任务。放映页的播放器同时提供 MP4 和 HLS。选中 HLS 播放列表（master.m3u8），点「选择此视频」，核对当前画质。',
               )}</p>
               <a class="inline-link" href={sample + '/streams-' + lang + '.webp'}>{t('See the stream picker', '查看实机选流界面')} <span aria-hidden="true">↗</span></a>
             </li>
@@ -162,6 +162,16 @@ const guideNav = [
               'Select part of a page and use the Solen command in the context menu to collect links. With no selection, the command checks the page. Open the extension to select downloadable media. Detected DRM content is unavailable for download.',
               '选中网页的一部分，在右键菜单选择「用 Solen 下载全部链接」。未选中内容时会检查整页。打开扩展面板可多选能下载的媒体，检测到 DRM 保护的内容无法勾选。',
             )}</dd>
+            <dt>{t('Choose one video or save several', '选一条视频或分别下载')}</dt>
+            <dd>{t(
+              'With both the app and extension at 0.7.5 or later, check the videos and click Choose in Solen to compare them in one task. Use Download selected to save separate files.',
+              '将桌面端和扩展都更新到 0.7.5 或更高版本。勾选视频后，点「在 Solen 选片」可在同一任务中比较。需要分别保存时，使用多选下载。',
+            )}</dd>
+            <dt>{t('Check where the download went', '确认下载去向')}</dt>
+            <dd>{t(
+              'Look for the handoff result on the original page or open the extension to see the latest result. If it is unclear, check both download lists before clicking again.',
+              '在来源页查看接管结果，或打开扩展查看最近一次结果。如果无法确认，请先检查 Solen 和浏览器的下载列表，避免重复下载。',
+            )}</dd>
             <dt>{t('Keep a download in your browser', '临时交给浏览器下载')}</dt>
             <dd>{t(
               'Hold Alt (Option on Mac) while clicking a download. Automatic handoff requires extension 0.7.1 or later. Form submissions using POST stay in the browser.',
@@ -221,6 +231,18 @@ const guideNav = [
             '已安装的插件支持该地址时，会列出可用格式。其他页面由内置浏览器尝试查找视频。任务停在「等你处理」时，点开按提示播放、登录或选择视频流。',
           )}</p>
           <p>{t(
+            'Compare the duration and resolution of each video. Some MP4 and M4A files let you preview the beginning. If the list only shows a trailer, open the page in Solen and start the full video.',
+            '先比较时长和分辨率。部分 MP4、M4A 支持预览开头。如果只找到预告，可打开内置网页，播放正片后再选。',
+          )}</p>
+          <p>{t(
+            'For separate tracks, Player match means the in-app browser found a unique audio track for the same player with matching timing. Similar duration alone leaves the choice to you. Select a track and click Combine tracks to save a video with sound.',
+            '画面和声音分开时，「播放器匹配」表示内置网页找到了同一播放器中时间范围相符、配对唯一的音轨。「时长接近」需要你自己确认。选好音轨后点「合并音画」，即可保存有声视频。',
+          )}</p>
+          <p>{t(
+            'If you picked the wrong video, open the finished or failed task and look for Choose again & save a copy (R). Solen keeps the original file. After a restart or when a link expires, reopen the source page. For private browsing, start again in the private window.',
+            '选错时，在已完成或失败的任务中点「重新选片并另存」（R），原文件会保留。重启或链接过期后需要重新打开来源页。私密任务请从私密窗口重新发起。',
+          )}</p>
+          <p>{t(
             'Some websites require a subscription or restrict downloads. Save only material you have permission to keep. Solen does not download DRM-protected video.',
             '部分网站要求订阅或限制下载。请仅保存你有权下载的内容。Solen 不支持下载受 DRM 保护的视频。',
           )}</p>
@@ -255,6 +277,11 @@ const guideNav = [
         <section id="troubleshoot">
           <h2>{t('When a download stops', '下载中断后怎么办')}</h2>
           <dl class="definitions">
+            <dt>{t('HTTP 403 when using a proxy', '使用代理时遇到 HTTP 403')}</dt>
+            <dd>{t(
+              'In the failed task, choose Retry directly if you want to connect without a proxy. The site can see your public IP. Other tasks keep their proxy settings. New installations default to a direct connection. Upgrades keep your previous setting.',
+              '在失败任务的「任务代理」中点「直连重试」，网站会看到你的公网 IP。其他任务的代理设置保持不变。新安装默认直连，升级保留原设置。',
+            )}</dd>
             <dt>{t('The link expired', '下载地址过期')}</dt>
             <dd>{t(
               'Get a fresh link from the original source. Resume the task only if you know it points to the same file. Solen 0.7.1 can miss differences between files with the same size and opening bytes. If in doubt, download from scratch under a different filename and compare the result with the publisher’s checksum.',
@@ -296,6 +323,10 @@ const guideNav = [
           <p>{t(
             'Settings are organized into Download, Queue & speed, BT, Browser extension, Cloud, Appearance (Eclipse / Blood Moon), External control, and Updates and about. Interface language defaults to your system locale (Simplified Chinese, Traditional Chinese or English) and switches live.',
             '设置页分为「下载、队列与速度、BT、浏览器扩展、网盘、外观（日蚀 / 血月）、外部控制、更新与关于」八组。界面语言默认跟随系统（简繁英三语），手动切换后窗口、托盘与菜单即时更新。',
+          )}</p>
+          <p>{t(
+            'On Windows, closing the main window keeps downloads running when the Solen tray icon is available. Click the icon to restore the window. Right-click it to quit Solen.',
+            '在 Windows 上，通知区域有 Solen 图标时，关闭主窗口会在后台继续下载。单击图标恢复窗口，右键选择「退出 Solen」可彻底退出。',
           )}</p>
           <h3>{t('Keyboard shortcuts', '键盘快捷键')}</h3>
           <div class="shortcuts">
