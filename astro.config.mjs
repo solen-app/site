@@ -12,6 +12,7 @@ export default defineConfig({
         'astro:config:setup': ({ command, injectRoute }) => {
           if (command === 'dev') {
             injectRoute({ pattern: '/dl/[platform]', entrypoint: './delivery/dev-route.ts', prerender: false });
+            injectRoute({ pattern: '/mirror/plugins/[...path]', entrypoint: './delivery/plugin-mirror-dev-route.ts', prerender: false });
           }
         },
       },
