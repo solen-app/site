@@ -182,7 +182,6 @@ export async function mirrorPluginAsset(request, options = {}) {
   const { target } = resolved;
   const fetchImpl = options.fetchImpl ?? fetch;
   const cache = options.cache === undefined ? defaultEdgeCache() : options.cache;
-  const waitUntil = options.waitUntil ?? ((promise) => { void promise.catch(() => {}); });
 
   const cacheUrl = `${CANONICAL_ORIGIN}${target.canonicalPath}`;
   const fullCacheKey = new Request(cacheUrl, { method: 'GET' });
@@ -201,8 +200,10 @@ export async function mirrorPluginAsset(request, options = {}) {
     const cachedResponse = await matchEdgeCache(cache, fullCacheKey, cacheUrl, {
       method: request.method,
       ifNoneMatch,
+      ifModifiedSince,
       rawRange: wantRange ? rawRange : null,
       ifRange: wantRange ? ifRange : null,
+      cors: target.cors,
     });
     if (cachedResponse !== null) {
       return cachedResponse;
@@ -218,11 +219,12 @@ export async function mirrorPluginAsset(request, options = {}) {
 
   /** @type {RequestInit} */
   const init = { method: request.method, headers: upstreamHeaders, signal: request.signal };
-  let upstream;
+  /** @type {Response | null} */
+  let upstream = null;
   try {
     upstream = await fetchUpstreamAsset(target.source, init, fetchImpl);
     if (upstream === null) {
-      return unavailable(target.source);
+      return unavailable(target.source, target.cors);
     }
     if (upstreamHeaders.has('range') && ifRange !== null && (upstream.status === 206 || upstream.status === 416)) {
       let validators = upstream.headers;
@@ -235,23 +237,25 @@ export async function mirrorPluginAsset(request, options = {}) {
         if (metadata === null || metadata.status !== 200) {
           await metadata?.body?.cancel();
           await upstream.body?.cancel();
-          return unavailable(target.source);
+          return unavailable(target.source, target.cors);
         }
         validators = metadata.headers;
         await metadata.body?.cancel();
       }
       if (!matchesIfRange(ifRange, validators)) {
         await upstream.body?.cancel();
+        upstream = null;
         upstreamHeaders.delete('range');
         upstream = await fetchUpstreamAsset(target.source, init, fetchImpl);
         if (upstream === null) {
-          return unavailable(target.source);
+          return unavailable(target.source, target.cors);
         }
       }
     }
   } catch (error) {
+    await upstream?.body?.cancel();
     if (request.signal?.aborted) throw error;
-    return unavailable(target.source);
+    return unavailable(target.source, target.cors);
   }
 
   if (upstream.status === 404) {
@@ -262,27 +266,33 @@ export async function mirrorPluginAsset(request, options = {}) {
     });
   }
 
-  const headers = buildSuccessHeaders(target, upstream.headers, 'MISS');
-
   if (upstream.status === 304) {
     await upstream.body?.cancel();
-    return new Response(null, { status: 304, headers });
+    return new Response(null, {
+      status: 304,
+      headers: buildNotModifiedHeaders(target, upstream.headers, 'MISS'),
+    });
   }
 
   if (upstream.status === 416) {
     await upstream.body?.cancel();
-    headers.delete('content-length');
-    return new Response(null, { status: 416, headers });
+    return new Response(null, {
+      status: 416,
+      headers: buildRangeErrorHeaders(upstream.headers, target.cors, 'MISS'),
+    });
   }
 
   if (
     (upstream.status !== 200 && upstream.status !== 206) ||
-    isUnexpectedHtmlPayload(upstream.headers)
+    isUnexpectedHtmlPayload(upstream.headers) ||
+    (upstream.status === 200 && !hasPositiveContentLength(upstream.headers)) ||
+    (upstream.status === 206 && !upstream.headers.has('content-range'))
   ) {
     await upstream.body?.cancel();
-    return unavailable(target.source);
+    return unavailable(target.source, target.cors);
   }
 
+  const headers = buildSuccessHeaders(target, upstream.headers, 'MISS');
   const response = new Response(request.method === 'HEAD' ? null : upstream.body, {
     status: upstream.status,
     headers,
@@ -296,11 +306,16 @@ export async function mirrorPluginAsset(request, options = {}) {
     request.method === 'GET' &&
     upstream.status === 200 &&
     !upstreamHeaders.has('range') &&
-    headers.has('content-length')
+    hasPositiveContentLength(headers)
   ) {
     const cacheCopy = response.clone();
     cacheCopy.headers.delete('X-Solen-Cache');
-    waitUntil(cache.put(fullCacheKey, cacheCopy));
+    const putPromise = cache.put(fullCacheKey, cacheCopy);
+    if (options.waitUntil) {
+      options.waitUntil(putPromise);
+    } else {
+      await putPromise;
+    }
   }
 
   return response;
@@ -409,39 +424,53 @@ function isRedirectStatus(status) {
  * @param {{
  *   method: string;
  *   ifNoneMatch: string | null;
+ *   ifModifiedSince: string | null;
  *   rawRange: string | null;
  *   ifRange: string | null;
+ *   cors: boolean;
  * }} opts
  * @returns {Promise<Response | null>}
  */
 async function matchEdgeCache(cache, fullCacheKey, cacheUrl, opts) {
-  if (opts.rawRange !== null) {
-    if (opts.ifRange !== null) {
-      const fullHit = await cache.match(fullCacheKey);
-      if (!fullHit) return null;
-      if (!matchesIfRange(opts.ifRange, fullHit.headers)) {
-        return withCacheHeader(fullHit, 'HIT');
-      }
-      await fullHit.body?.cancel();
+  const hit = await cache.match(fullCacheKey);
+  if (!hit) return null;
+
+  // RFC 9110 §13.2.2：条件验证器（If-None-Match 优先于 If-Modified-Since）先于 Range 求值
+  const cachedEtag = hit.headers.get('etag');
+  if (opts.ifNoneMatch !== null) {
+    if (cachedEtag !== null && matchesIfNoneMatch(opts.ifNoneMatch, cachedEtag)) {
+      const headers = sanitizeCachedNotModifiedHeaders(hit.headers);
+      await hit.body?.cancel();
+      return new Response(null, { status: 304, headers });
     }
+  } else if (opts.ifModifiedSince !== null) {
+    const cachedLastModified = hit.headers.get('last-modified');
+    if (cachedLastModified !== null && isNotModifiedSince(opts.ifModifiedSince, cachedLastModified)) {
+      const headers = sanitizeCachedNotModifiedHeaders(hit.headers);
+      await hit.body?.cancel();
+      return new Response(null, { status: 304, headers });
+    }
+  }
+
+  if (opts.rawRange !== null) {
+    if (opts.ifRange !== null && !matchesIfRange(opts.ifRange, hit.headers)) {
+      return withCacheHeader(hit, 'HIT');
+    }
+    await hit.body?.cancel();
     const rangeReq = new Request(cacheUrl, {
       method: 'GET',
       headers: { Range: opts.rawRange },
     });
     const rangedHit = await cache.match(rangeReq);
     if (!rangedHit) return null;
+    if (rangedHit.status === 416) {
+      await rangedHit.body?.cancel();
+      return new Response(null, {
+        status: 416,
+        headers: buildRangeErrorHeaders(rangedHit.headers, opts.cors, 'HIT'),
+      });
+    }
     return withCacheHeader(rangedHit, 'HIT');
-  }
-
-  const hit = await cache.match(fullCacheKey);
-  if (!hit) return null;
-
-  const cachedEtag = hit.headers.get('etag');
-  if (opts.ifNoneMatch !== null && cachedEtag !== null && matchesIfNoneMatch(opts.ifNoneMatch, cachedEtag)) {
-    const headers = new Headers(hit.headers);
-    headers.set('X-Solen-Cache', 'HIT');
-    await hit.body?.cancel();
-    return new Response(null, { status: 304, headers });
   }
 
   if (opts.method === 'HEAD') {
@@ -452,6 +481,58 @@ async function matchEdgeCache(cache, fullCacheKey, cacheUrl, opts) {
   }
 
   return withCacheHeader(hit, 'HIT');
+}
+
+/** @param {Headers} cachedHeaders */
+function sanitizeCachedNotModifiedHeaders(cachedHeaders) {
+  const headers = new Headers(cachedHeaders);
+  headers.delete('content-length');
+  headers.delete('content-range');
+  headers.delete('content-disposition');
+  headers.set('X-Solen-Cache', 'HIT');
+  return headers;
+}
+
+/**
+ * @param {MirrorTarget} target
+ * @param {Headers} upstreamHeaders
+ * @param {'HIT' | 'MISS'} cacheStatus
+ */
+function buildNotModifiedHeaders(target, upstreamHeaders, cacheStatus) {
+  const result = new Headers({
+    'Cache-Control': target.cacheControl,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Solen-Cache': cacheStatus,
+  });
+  for (const name of ['etag', 'last-modified', 'date']) {
+    const value = upstreamHeaders.get(name);
+    if (value !== null) result.set(name, value);
+  }
+  if (target.cors) {
+    result.set('Access-Control-Allow-Origin', '*');
+  }
+  return result;
+}
+
+/**
+ * @param {Headers} sourceHeaders
+ * @param {boolean} cors
+ * @param {'HIT' | 'MISS'} cacheStatus
+ */
+function buildRangeErrorHeaders(sourceHeaders, cors, cacheStatus) {
+  const result = new Headers({
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Solen-Cache': cacheStatus,
+  });
+  for (const name of ['accept-ranges', 'content-range', 'etag', 'last-modified', 'date']) {
+    const value = sourceHeaders.get(name);
+    if (value !== null) result.set(name, value);
+  }
+  if (cors) {
+    result.set('Access-Control-Allow-Origin', '*');
+  }
+  return result;
 }
 
 /**
@@ -498,6 +579,23 @@ function isUnexpectedHtmlPayload(headers) {
   return contentType.toLowerCase().includes('text/html');
 }
 
+/** @param {Headers} headers */
+function hasPositiveContentLength(headers) {
+  const raw = headers.get('content-length');
+  return raw !== null && /^[1-9]\d*$/.test(raw.trim());
+}
+
+/**
+ * @param {string} ifModifiedSince
+ * @param {string} lastModified
+ */
+function isNotModifiedSince(ifModifiedSince, lastModified) {
+  const sinceMs = Date.parse(ifModifiedSince);
+  const modifiedMs = Date.parse(lastModified);
+  if (Number.isNaN(sinceMs) || Number.isNaN(modifiedMs)) return false;
+  return Math.floor(modifiedMs / 1000) <= Math.floor(sinceMs / 1000);
+}
+
 /**
  * @param {string} headerValue
  * @param {string} etag
@@ -540,19 +638,22 @@ function baseErrorHeaders(cors) {
   return headers;
 }
 
-/** @param {string} source */
-function unavailable(source) {
+/**
+ * @param {string} source
+ * @param {boolean} cors
+ */
+function unavailable(source, cors) {
+  /** @type {Record<string, string>} */
+  const headers = {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Retry-After': '30',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (cors) headers['Access-Control-Allow-Origin'] = '*';
   return new Response(
     `Official plugin mirror temporarily unavailable. Retry or fetch directly from the official release asset:\n${source}\n`,
-    {
-      status: 502,
-      headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'Retry-After': '30',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    },
+    { status: 502, headers },
   );
 }
 

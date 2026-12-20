@@ -277,7 +277,7 @@ describe('mirrorPluginAsset HTTP, edge cache, Range, and redirect SSRF guards', 
     assert.equal(evilRedirect.headers.get('cache-control'), 'no-store');
     assert.equal(cache.store.size, 0);
 
-    // 2. 上游返回 200 text/html 维护页 -> 502 且绝不入缓存
+    // 2. 上游返回 200 text/html 维护页 -> 502 且绝不入缓存，索引 502 仍带 CORS 头
     const htmlError = await mirrorPluginAsset(
       new Request('https://solenapp.org/mirror/plugins/index-v2.json'),
       {
@@ -290,7 +290,92 @@ describe('mirrorPluginAsset HTTP, edge cache, Range, and redirect SSRF guards', 
       },
     );
     assert.equal(htmlError.status, 502);
+    assert.equal(htmlError.headers.get('access-control-allow-origin'), '*');
     assert.equal(cache.store.size, 0);
+
+    // 3. 上游异常返回 Content-Length: 0 的 200 -> 502 且绝不写入 immutable 缓存
+    const emptyPkg = await mirrorPluginAsset(
+      new Request('https://solenapp.org/mirror/plugins/telegram-stable-0.1.3/telegram-stable-0.1.3.zip'),
+      {
+        cache,
+        fetchImpl: async () =>
+          new Response('', {
+            status: 200,
+            headers: { 'content-type': 'application/zip', 'content-length': '0' },
+          }),
+      },
+    );
+    assert.equal(emptyPkg.status, 502);
+    assert.equal(cache.store.size, 0);
+  });
+
+  it('enforces RFC 9110 conditional precedence over Range, sanitizes 304 Content-Length, and marks 416 no-store', async () => {
+    const cache = createMockEdgeCache();
+    const body = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const lastModified = 'Sun, 20 Dec 2026 10:00:00 GMT';
+    const pkgUrl = 'https://solenapp.org/mirror/plugins/telegram-stable-0.1.3/telegram-stable-0.1.3.zip';
+
+    // MISS 304 带上游 Content-Length: 0 时不透传 0
+    const miss304 = await mirrorPluginAsset(
+      new Request('https://solenapp.org/mirror/plugins/index-v2.json', {
+        headers: { 'If-None-Match': '"v2"' },
+      }),
+      {
+        cache,
+        fetchImpl: async () =>
+          new Response(null, {
+            status: 304,
+            headers: { etag: '"v2"', 'content-length': '0' },
+          }),
+      },
+    );
+    assert.equal(miss304.status, 304);
+    assert.equal(miss304.headers.get('content-length'), null);
+
+    // 预热包缓存
+    const warm = await mirrorPluginAsset(new Request(pkgUrl), {
+      cache,
+      fetchImpl: async () =>
+        new Response(body, {
+          status: 200,
+          headers: {
+            'content-type': 'application/octet-stream',
+            'content-length': String(body.byteLength),
+            etag: '"pkg-etag"',
+            'last-modified': lastModified,
+          },
+        }),
+    });
+    assert.equal(warm.status, 200);
+
+    // HIT 时同时携带匹配 If-None-Match 与 Range -> 必须优先返回 304 而非 206
+    const condRange = await mirrorPluginAsset(
+      new Request(pkgUrl, {
+        headers: { 'If-None-Match': '"pkg-etag"', Range: 'bytes=0-3' },
+      }),
+      { cache, fetchImpl: async () => { throw new Error('should not fetch upstream'); } },
+    );
+    assert.equal(condRange.status, 304);
+    assert.equal(condRange.headers.get('content-length'), null);
+
+    // HIT 时仅携带 If-Modified-Since -> 返回 304
+    const imsHit = await mirrorPluginAsset(
+      new Request(pkgUrl, {
+        headers: { 'If-Modified-Since': lastModified },
+      }),
+      { cache, fetchImpl: async () => { throw new Error('should not fetch upstream'); } },
+    );
+    assert.equal(imsHit.status, 304);
+
+    // HIT 时越界 Range -> 416 必须为 Cache-Control: no-store 且无 Content-Disposition
+    const hit416 = await mirrorPluginAsset(
+      new Request(pkgUrl, { headers: { Range: 'bytes=999-' } }),
+      { cache, fetchImpl: async () => { throw new Error('should not fetch upstream'); } },
+    );
+    assert.equal(hit416.status, 416);
+    assert.equal(hit416.headers.get('cache-control'), 'no-store');
+    assert.equal(hit416.headers.get('content-disposition'), null);
+    assert.equal(hit416.headers.get('content-length'), null);
   });
 });
 
