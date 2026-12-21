@@ -10,7 +10,7 @@ const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const base = routePath(lang, 'plugins');
 const directory = RELEASE.pluginsRepoUrl + '/tree/main/plugins';
 const description = t(
-  'Browse official sandboxed plugins for yt-dlp, GitHub Releases, Hugging Face, Telegram, WebDAV / OpenList, and Gallery & Feeds with built-in edge mirror fallback.',
+  'Browse official sandboxed plugins for yt-dlp, GitHub, Hugging Face, Telegram, WebDAV / OpenList, and Gallery & Feeds with built-in edge mirror fallback.',
   '浏览 Solen 官方合规插件目录：yt-dlp、GitHub、Hugging Face、Telegram、WebDAV / OpenList 与 Gallery & Feeds，支持 OS 沙盒隔离与边缘镜像加速。',
   '瀏覽 Solen 官方合規外掛目錄：yt-dlp、GitHub、Hugging Face、Telegram、WebDAV / OpenList 與 Gallery & Feeds，支援 OS 沙箱隔離與邊緣鏡像加速。',
 );
@@ -47,16 +47,16 @@ const description = t(
       <h2>{t('Telegram attachments', '下载 Telegram 附件', '下載 Telegram 附件')}</h2>
       <div>
         <p>{t(
-          'Install the unofficial Telegram plugin. Sign in by QR code or phone number. If you use two-step verification, enter your password in the sign-in form. Never share sign-in codes or QR codes in an issue.',
-          '安装非官方 Telegram 插件，扫码或用手机号登录。启用两步验证的账号还需要在登录表单中输入密码。请勿在反馈中公开登录二维码或验证码。',
-          '安裝非官方 Telegram 外掛，以 QR Code 或手機號碼登入。已啟用兩步驟驗證的帳號須於登入表單輸入密碼。切勿在問題回報中公開登入 QR Code 或驗證碼。',
+          'Install the Telegram plugin. Sign in by QR code or phone number. If you use two-step verification, enter your password in the sign-in form. Never share sign-in codes or QR codes in an issue.',
+          '安装 Telegram 插件，扫码或用手机号登录。启用两步验证的账号还需要在登录表单中输入密码。请勿在反馈中公开登录二维码或验证码。',
+          '安裝 Telegram 外掛，以 QR Code 或手機號碼登入。已啟用兩步驟驗證的帳號須於登入表單輸入密碼。切勿在問題回報中公開登入 QR Code 或驗證碼。',
         )}</p>
         <p>{t(
           'For folder navigation and multiple selection, use Solen 0.7.2 and update the plugin. Open a channel or Saved Messages, filter by media type or keyword, then select attachments and check the destination in batch preview.',
           '使用 Solen 0.7.2 并更新插件后，可以按文件夹浏览会话并多选附件。打开频道或「已保存的消息」，按媒体类型或关键词筛选，勾选附件后在批量预览中核对保存目录。',
           '使用 Solen 0.7.2 並更新外掛後，可依資料夾瀏覽對話並多選附件。開啟頻道或「已儲存的訊息」，按媒體類型或關鍵字篩選，勾選附件後於批次預覽中核對儲存資料夾。',
         )}</p>
-        <p>{t('You can also paste a message link while signed in to an account with access. For a comment, copy the message link from the discussion group. Links with a comment parameter are unsupported.', '也可以登录有权查看消息的账号，直接粘贴消息链接。要保存评论里的附件，请到讨论组复制那条消息的链接。插件不支持带 comment 参数的链接。', '亦可於已登入且具存取權限的帳號中直接貼上訊息連結。若要下載留言中的附件，請至討論群組複製該則訊息連結；外掛不支援含 comment 參數的連結。')}</p>
+        <p>{t('You can also paste a message link, forum topic link, or channel comment link (?comment= / ?thread=) while signed in to an account with access.', '也可以登录有权查看消息的账号，直接粘贴消息直链、群组话题链接或频道评论区链接（?comment= / ?thread=）。', '亦可於已登入且具存取權限的帳號中直接貼上訊息連結、群組主題連結或頻道留言區連結（?comment= / ?thread=）。')}</p>
         <a class="plug-link" href={directory + '/telegram'}>{t('Telegram plugin guide and source', 'Telegram 插件说明与源码', 'Telegram 外掛說明與原始碼')} ↗</a>
       </div>
     </section>

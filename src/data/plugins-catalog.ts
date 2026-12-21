@@ -143,9 +143,9 @@ export const OFFICIAL_PLUGINS: OfficialPluginItem[] = [
     name: 'Telegram',
     status: 'available',
     versionLabel: {
-      en: 'Available · v0.1.3',
-      zh: '已上架 · v0.1.3',
-      'zh-hant': '已上架 · v0.1.3',
+      en: 'Available · v0.1.4',
+      zh: '已上架 · v0.1.4',
+      'zh-hant': '已上架 · v0.1.4',
     },
     sandboxed: true,
     sandboxBadge: {
@@ -181,11 +181,11 @@ export const OFFICIAL_PLUGINS: OfficialPluginItem[] = [
   {
     id: 'webdav',
     name: 'WebDAV / OpenList',
-    status: 'upcoming',
+    status: 'available',
     versionLabel: {
-      en: 'In rollout · Wave 2 (Protocol v2 ready)',
-      zh: '即将上架 · Wave 2（基于现行协议 v2）',
-      'zh-hant': '即將上架 · Wave 2（基於現行協定 v2）',
+      en: 'Available · v0.1.0',
+      zh: '已上架 · v0.1.0',
+      'zh-hant': '已上架 · v0.1.0',
     },
     sandboxed: true,
     sandboxBadge: {
@@ -210,22 +210,22 @@ export const OFFICIAL_PLUGINS: OfficialPluginItem[] = [
       zh: ['直连自有 NAS 与 OpenList', '跨目录只读树多选导入', '短期直链过期自动刷新续传'],
       'zh-hant': ['直連自有 NAS 與 OpenList', '跨目錄唯讀檔案樹多選匯入', '短期簽章連結過期自動更新續傳'],
     },
-    href: (_base, repo) => `${repo}`,
+    href: (_base, repo) => `${repo}/tree/main/plugins/webdav`,
     external: true,
     actionLabel: {
-      en: 'Follow catalog repository',
-      zh: '关注官方插件仓',
-      'zh-hant': '追蹤官方外掛儲存庫',
+      en: 'Source & manifest',
+      zh: '查看清单与源码',
+      'zh-hant': '檢視清單與原始碼',
     },
   },
   {
-    id: 'gallery-feeds',
+    id: 'gallery',
     name: 'Gallery & Feeds',
-    status: 'upcoming',
+    status: 'available',
     versionLabel: {
-      en: 'In rollout · Wave 2 (Protocol v2 ready)',
-      zh: '即将上架 · Wave 2（基于现行协议 v2）',
-      'zh-hant': '即將上架 · Wave 2（基於現行協定 v2）',
+      en: 'Available · v0.1.0',
+      zh: '已上架 · v0.1.0',
+      'zh-hant': '已上架 · v0.1.0',
     },
     sandboxed: true,
     sandboxBadge: {
@@ -250,12 +250,12 @@ export const OFFICIAL_PLUGINS: OfficialPluginItem[] = [
       zh: ['图文画廊与播客 RSS 展开', '配合宿主子目录与序号命名规则', '部分失败仅补下失败项'],
       'zh-hant': ['圖文相簿與 Podcast RSS 展開', '搭配主程式子目錄與序號命名規則', '部分失敗時僅補下載失敗項目'],
     },
-    href: (_base, repo) => `${repo}`,
+    href: (_base, repo) => `${repo}/tree/main/plugins/gallery`,
     external: true,
     actionLabel: {
-      en: 'Follow catalog repository',
-      zh: '关注官方插件仓',
-      'zh-hant': '追蹤官方外掛儲存庫',
+      en: 'Source & manifest',
+      zh: '查看清单与源码',
+      'zh-hant': '檢視清單與原始碼',
     },
   },
 ];
