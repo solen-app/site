@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { mirrorPluginAsset, resolveMirrorTarget } from '../delivery/plugin-mirror.js';
@@ -383,7 +384,18 @@ describe('Firefox signed .xpi and updates.json static hosting config', () => {
   it('declares Mozilla Update Manifest for browser-extension@solenapp.org and x-xpinstall MIME headers', () => {
     const updates = JSON.parse(readFileSync(new URL('../public/extensions/updates.json', import.meta.url), 'utf8'));
     assert.ok(updates.addons && typeof updates.addons === 'object');
-    assert.deepEqual(updates.addons['browser-extension@solenapp.org'], { updates: [] });
+    const addonEntry = updates.addons['browser-extension@solenapp.org'];
+    assert.ok(addonEntry && Array.isArray(addonEntry.updates));
+
+    for (const item of addonEntry.updates) {
+      assert.match(item.version, /^\d+\.\d+\.\d+$/);
+      const expectedFile = `solen-extension-firefox-${item.version}.xpi`;
+      assert.equal(item.update_link, `https://solenapp.org/extensions/${expectedFile}`);
+      const xpiBytes = readFileSync(new URL(`../public/extensions/${expectedFile}`, import.meta.url));
+      const actualHash = `sha256:${createHash('sha256').update(xpiBytes).digest('hex')}`;
+      assert.equal(item.update_hash, actualHash);
+      assert.ok(typeof item.applications?.gecko?.strict_min_version === 'string' && item.applications.gecko.strict_min_version.length > 0);
+    }
 
     const headersText = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8');
     assert.match(headersText, /\/extensions\/\*\.xpi[\s\S]*Content-Type:\s*application\/x-xpinstall/);
