@@ -11,16 +11,24 @@ const { lang, browser } = Astro.props;
 const { id, name, address } = browser;
 const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const firefox = id === 'firefox';
-const file = `solen-extension-${firefox ? 'firefox' : 'chromium'}-${EXTENSION.version}.zip`;
+const file = firefox
+  ? `solen-extension-firefox-${EXTENSION.version}.xpi`
+  : `solen-extension-chromium-${EXTENSION.version}.zip`;
 const url = '/extensions/' + file;
-const zip = readFileSync('public' + url);
-const checksum = createHash('sha256').update(zip).digest('hex');
+const pkg = readFileSync('public' + url);
+const checksum = createHash('sha256').update(pkg).digest('hex');
 const title = t(`Solen for ${name} — Browser extension`, `Solen 的 ${name} 扩展 — 下载与安装`, `Solen 的 ${name} 擴充功能 — 下載與安裝`);
-const description = t(
-  `Download the Solen extension for ${name}, load it manually and check the connection to the desktop app.`,
-  `下载 Solen 的 ${name} 扩展，查看手动加载方法、桌面端连接步骤、权限说明与 SHA-256 校验值。`,
-  `下載 Solen 的 ${name} 擴充功能，檢視手動載入步驟、桌面端連線方式、權限說明與 SHA-256 校驗值。`,
-);
+const description = firefox
+  ? t(
+      'Install the Mozilla-signed Solen extension for Firefox with automatic updates and SHA-256 verification.',
+      '一键安装 Mozilla 官方签名的 Solen Firefox 扩展，支持永久保留与自动更新，并附 SHA-256 校验值。',
+      '一鍵安裝 Mozilla 官方簽署的 Solen Firefox 擴充功能，支援永久保留與自動更新，並附 SHA-256 校驗值。',
+    )
+  : t(
+      `Download the Solen extension for ${name}, load it manually and check the connection to the desktop app.`,
+      `下载 Solen 的 ${name} 扩展，查看手动加载方法、桌面端连接步骤、权限说明与 SHA-256 校验值。`,
+      `下載 Solen 的 ${name} 擴充功能，檢視手動載入步驟、桌面端連線方式、權限說明與 SHA-256 校驗值。`,
+    );
 ---
 <BaseLayout lang={lang} page={`extensions/${id}`} title={title} description={description}>
   <div class="wrap project-page">
@@ -30,58 +38,73 @@ const description = t(
         <h1>{t(`Solen for ${name}`, `${name} 扩展`, `${name} 擴充功能`)}</h1>
         <p class="lead">{t('Send links and media from a webpage to Solen on your computer.', '把网页上的链接和媒体发送到电脑上的 Solen。', '將網頁上的連結與媒體傳送至電腦上的 Solen。')}</p>
         <p>{firefox ? t(
-          'Firefox 115 or later. Load the extension temporarily after each browser restart.',
-          '需要 Firefox 115 或更高版本。仅供临时加载，重启浏览器后需重新加载。',
-          '需要 Firefox 115 或更新版本。僅供暫時載入，重新啟動瀏覽器後須再次載入。',
+          'Firefox 115 or later. Signed by Mozilla for permanent installation and automatic updates.',
+          '需要 Firefox 115 或更高版本。由 Mozilla 官方签名，支持一键永久安装与自动更新。',
+          '需要 Firefox 115 或更新版本。由 Mozilla 官方簽署，支援一鍵永久安裝與自動更新。',
         ) : t(
           'Chrome and Edge use the same ZIP. Keep the extracted folder after setup.',
           'Chrome 和 Edge 共用一个 ZIP。加载后请保留解压文件夹。',
           'Chrome 與 Edge 共用同一份 ZIP。載入後請保留解壓縮的資料夾。',
         )}</p>
         <div class="links">
-          <a href={url} class="btn-primary" download={file}>{t('Download', '下载扩展', '下載擴充功能')} <span class="mono">ZIP</span></a>
+          {firefox ? (
+            <a href={url} class="btn-primary">{t('Install for Firefox', '一键安装扩展', '一鍵安裝擴充功能')} <span class="mono">XPI</span></a>
+          ) : (
+            <a href={url} class="btn-primary" download={file}>{t('Download', '下载扩展', '下載擴充功能')} <span class="mono">ZIP</span></a>
+          )}
           <a href="#verify" class="text-link">{t('SHA-256 and source', '校验与源码', '驗證與原始碼')}</a>
         </div>
-        <p class="version">{t('Extension', '扩展版本', '擴充版本')} {EXTENSION.version} · {(zip.byteLength / 1000).toFixed(1)} KB · {t('Manual install only', '暂未上架扩展商店', '尚未上架擴充商店')}</p>
+        <p class="version">{t('Extension', '扩展版本', '擴充版本')} {EXTENSION.version} · {(pkg.byteLength / 1000).toFixed(1)} KB · {firefox
+          ? t('Mozilla-signed · Auto updates', 'Mozilla 官方签名 · 自动更新', 'Mozilla 官方簽署 · 自動更新')
+          : t('Manual install · Store review pending', '手动加载 · 商店审核准备中', '手動載入 · 商店審核準備中')}</p>
       </div>
-      <ol class="steps">
-        <li>
-          <h2>{t('Extract the ZIP', '解压扩展包', '解壓縮套件')}</h2>
-          <p>{t('Keep the extracted folder in a permanent location. Look inside for ', '把解压后的文件夹保存在固定位置，确认里面有 ', '將解壓縮後的資料夾存放在固定位置，確認裡面包含 ')}<code>manifest.json</code>{t('.', '。', '。')}</p>
-        </li>
-        <li>
-          <h2>{t(`Open this address in ${name}`, `在 ${name} 打开管理页`, `在 ${name} 開啟管理頁`)}</h2>
-          <p>{t('Paste the address into a new tab’s address bar and press Enter.', '新建标签页，将下方地址粘贴到地址栏并按回车。', '開啟新分頁，將下方網址貼至網址列並按 Enter。')}</p>
-          <div class="address">
-            <code>{address}</code>
-            <button type="button" hidden aria-live="polite" data-copy-text={address} data-copied-label={t('Copied', '已复制', '已複製')}>{t('Copy address', '复制地址', '複製網址')}</button>
-          </div>
-        </li>
-        <li>
-          <h2>{firefox ? t('Load a temporary add-on', '临时加载扩展', '暫時載入附加元件') : t('Load the folder', '加载文件夹', '載入資料夾')}</h2>
-          {firefox ? <p>{t(
-            'Choose This Firefox → Load Temporary Add-on and select the extracted ',
-            '选择「此 Firefox → 临时载入附加组件」，打开解压后的 ',
-            '選擇「此 Firefox → 載入暫時附加元件」，開啟解壓縮後的 ',
-          )}<code>manifest.json</code>{t(' file.', ' 文件。', ' 檔案。')}</p> : <p>{t(
-            'Turn on Developer mode, click Load unpacked and select the folder containing ',
-            id === 'edge' ? '开启「开发人员模式」，点击「加载解压缩」，选择包含 ' : '开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 ',
-            id === 'edge' ? '開啟「開發人員模式」，點擊「載入解壓縮」，選取包含 ' : '開啟「開發人員模式」，點擊「載入未封裝項目」，選取包含 ',
-          )}<code>manifest.json</code>{t('.', ' 的文件夹。', ' 的資料夾。')}</p>}
-        </li>
-        <li>
-          <h2>{t('Updating the extension', '更新已有扩展', '更新既有擴充功能')}</h2>
-          <p>{firefox ? t(
-            'Remove the temporary copy and load the new manifest. Reload open tabs to use the new version.',
-            '移除旧的临时扩展，再加载新版本的 manifest.json。刷新已打开的网页以使用新版本。',
-            '移除舊版暫時附加元件，再載入新版本的 manifest.json。重新整理已開啟的分頁即可套用新版。',
-          ) : t(
-            'Replace the files in the folder you loaded. Click Reload on the Solen extension card, then refresh open tabs.',
-            '将新文件解压到原扩展文件夹并覆盖旧文件。在管理页找到 Solen，点击重新加载，再刷新已打开的网页。',
-            '將新檔案解壓覆蓋至原資料夾。在管理頁找到 Solen 並點擊重新載入，再重新整理已開啟的網頁。',
-          )}</p>
-        </li>
-      </ol>
+      {firefox ? (
+        <ol class="steps">
+          <li>
+            <h2>{t('Click Install for Firefox', '点击一键安装扩展', '點擊一鍵安裝擴充功能')}</h2>
+            <p>{t('Open this page in Firefox and click the button on the left. Firefox will prompt you to allow installation from solenapp.org.', '在 Firefox 中打开本页并点击左侧安装按钮，在顶部提示中允许来自 solenapp.org 的安装请求。', '在 Firefox 開啟本頁並點擊左側安裝按鈕，於上方提示允許來自 solenapp.org 的安裝請求。')}</p>
+          </li>
+          <li>
+            <h2>{t('Confirm permissions', '确认添加扩展', '確認新增擴充功能')}</h2>
+            <p>{t('Review the requested permissions and click Add. The extension stays installed permanently across restarts.', '确认权限后点击「添加」。官方签名扩展会永久保留，重启 Firefox 不会失效。', '確認權限後點擊「新增」。官方簽署擴充功能會永久保留，重啟 Firefox 不會失效。')}</p>
+          </li>
+          <li>
+            <h2>{t('Automatic updates', '自动接收后续更新', '自動接收後續更新')}</h2>
+            <p>{t('Firefox checks ', 'Firefox 会定期检查 ', 'Firefox 會定期檢查 ')}<code>solenapp.org/extensions/updates.json</code>{t(' and installs signed updates automatically. Manage the add-on anytime at ', ' 并自动安装后续签名更新。你可随时在 ', ' 並自動安裝後續簽署更新。您可隨時於 ')}<code>{address}</code>{t('.', ' 管理扩展。', ' 管理擴充功能。')}</p>
+          </li>
+        </ol>
+      ) : (
+        <ol class="steps">
+          <li>
+            <h2>{t('Extract the ZIP', '解压扩展包', '解壓縮套件')}</h2>
+            <p>{t('Keep the extracted folder in a permanent location. Look inside for ', '把解压后的文件夹保存在固定位置，确认里面有 ', '將解壓縮後的資料夾存放在固定位置，確認裡面包含 ')}<code>manifest.json</code>{t('.', '。', '。')}</p>
+          </li>
+          <li>
+            <h2>{t(`Open this address in ${name}`, `在 ${name} 打开管理页`, `在 ${name} 開啟管理頁`)}</h2>
+            <p>{t('Paste the address into a new tab’s address bar and press Enter.', '新建标签页，将下方地址粘贴到地址栏并按回车。', '開啟新分頁，將下方網址貼至網址列並按 Enter。')}</p>
+            <div class="address">
+              <code>{address}</code>
+              <button type="button" hidden aria-live="polite" data-copy-text={address} data-copied-label={t('Copied', '已复制', '已複製')}>{t('Copy address', '复制地址', '複製網址')}</button>
+            </div>
+          </li>
+          <li>
+            <h2>{t('Load the folder', '加载文件夹', '載入資料夾')}</h2>
+            <p>{t(
+              'Turn on Developer mode, click Load unpacked and select the folder containing ',
+              id === 'edge' ? '开启「开发人员模式」，点击「加载解压缩」，选择包含 ' : '开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 ',
+              id === 'edge' ? '開啟「開發人員模式」，點擊「載入解壓縮」，選取包含 ' : '開啟「開發人員模式」，點擊「載入未封裝項目」，選取包含 ',
+            )}<code>manifest.json</code>{t('.', ' 的文件夹。', ' 的資料夾。')}</p>
+          </li>
+          <li>
+            <h2>{t('Updating the extension', '更新已有扩展', '更新既有擴充功能')}</h2>
+            <p>{t(
+              'Replace the files in the folder you loaded. Click Reload on the Solen extension card, then refresh open tabs.',
+              '将新文件解压到原扩展文件夹并覆盖旧文件。在管理页找到 Solen，点击重新加载，再刷新已打开的网页。',
+              '將新檔案解壓覆蓋至原資料夾。在管理頁找到 Solen 並點擊重新載入，再重新整理已開啟的網頁。',
+            )}</p>
+          </li>
+        </ol>
+      )}
     </header>
 
     <section class="columns" id="connect">
@@ -129,14 +152,16 @@ const description = t(
     </section>
 
     <section class="columns" id="verify">
-      <h2>{t('Verify the ZIP', '校验扩展包', '驗證擴充套件')}</h2>
+      <h2>{firefox ? t('Verify the XPI', '校验签名扩展包', '驗證簽署套件') : t('Verify the ZIP', '校验扩展包', '驗證擴充套件')}</h2>
       <div class="body">
         <code class="filename">{file}</code>
-        <p>{t('Compare the ZIP’s SHA-256 with the value below. If it differs, do not load the extension.', '请将 ZIP 的 SHA-256 与下方校验值比对。如不一致，请勿加载扩展。', '請將 ZIP 的 SHA-256 與下方校驗值比對，若不一致請勿載入。')}</p>
+        <p>{firefox
+          ? t('Compare the signed XPI’s SHA-256 with the value below.', '可将签名 XPI 的 SHA-256 与下方校验值比对。', '可將簽署 XPI 的 SHA-256 與下方校驗值比對。')
+          : t('Compare the ZIP’s SHA-256 with the value below. If it differs, do not load the extension.', '请将 ZIP 的 SHA-256 与下方校验值比对。如不一致，请勿加载扩展。', '請將 ZIP 的 SHA-256 與下方校驗值比對，若不一致請勿載入。')}</p>
         <code class="digest">{checksum}</code>
         <div class="links">
           <a class="text-link" href={EXTENSION.source}>{t('Full source', '完整源码', '完整原始碼')} ↗</a>
-          <a class="text-link" href={EXTENSION.source + '/extensions/browser'}>{t('Build from source', '从源码构建', '從原始碼建置')} ↗</a>
+          <a class="text-link" href={EXTENSION.repoUrl + '/releases'}>{t('Release archives', '历史发行包', '歷史發行套件')} ↗</a>
           <a class="text-link" href={browser.help}>{t(`${name} documentation`, `${name} 官方说明`, `${name} 官方文件`)} ↗</a>
         </div>
       </div>
@@ -145,7 +170,8 @@ const description = t(
 </BaseLayout>
 
 <script>
-  document.querySelector<HTMLButtonElement>('.address button')!.hidden = false;
+  const copyBtn = document.querySelector<HTMLButtonElement>('.address button');
+  if (copyBtn) copyBtn.hidden = false;
 </script>
 
 <style>
