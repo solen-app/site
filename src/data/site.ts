@@ -1,7 +1,7 @@
 import published from './release.json';
 
 export type Lang = 'en' | 'zh';
-export type PageKey = 'home' | 'features' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
+export type PageKey = 'home' | 'features' | 'compare' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
 
 const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
@@ -69,6 +69,7 @@ export function routePath(lang: Lang, page: PageKey): string {
 export const NAV_ITEMS: Record<Lang, Array<{ key: PageKey; label: string; href: string }>> = {
   en: [
     { key: 'features', label: 'Features', href: '/features' },
+    { key: 'compare', label: 'Compare', href: '/compare' },
     { key: 'guide', label: 'Guide', href: '/guide' },
     { key: 'plugins', label: 'Plugins', href: '/plugins' },
     { key: 'community', label: 'Community', href: '/community' },
@@ -76,6 +77,7 @@ export const NAV_ITEMS: Record<Lang, Array<{ key: PageKey; label: string; href: 
   ],
   zh: [
     { key: 'features', label: '功能', href: '/zh/features' },
+    { key: 'compare', label: '对比', href: '/zh/compare' },
     { key: 'guide', label: '使用指南', href: '/zh/guide' },
     { key: 'plugins', label: '插件', href: '/zh/plugins' },
     { key: 'community', label: '社区与支持', href: '/zh/community' },
