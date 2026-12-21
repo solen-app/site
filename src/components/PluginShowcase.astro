@@ -1,0 +1,277 @@
+---
+import { OFFICIAL_PLUGINS } from '../data/plugins-catalog';
+import { RELEASE, routePath, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+  headingId?: string;
+  compact?: boolean;
+}
+
+const { lang, headingId = 'plugin-showcase-title', compact = false } = Astro.props;
+const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
+const basePluginsPath = routePath(lang, 'plugins');
+const repoUrl = RELEASE.pluginsRepoUrl;
+---
+
+<section class={`plugin-showcase ${compact ? 'is-compact' : ''}`} aria-labelledby={headingId}>
+  <div class="ps-head">
+    <div>
+      <p class="eyebrow">{t('Official plugin catalog', '官方合规插件橱窗')}</p>
+      <h2 id={headingId}>
+        {t(
+          'Native UI inside OS sandboxes. Install only what you need.',
+          '原生声明式界面与 OS 沙盒隔离，按需扩展来源。',
+        )}
+      </h2>
+    </div>
+    <div class="ps-head-links">
+      <a class="read" href={compact ? basePluginsPath : `${repoUrl}/tree/main/plugins`}>
+        {compact
+          ? t('Open full plugin catalog', '查看完整插件说明')
+          : t('Browse solen-app/plugins on GitHub', '在 GitHub 查看官方插件仓')} →
+      </a>
+    </div>
+  </div>
+
+  <div class="ps-mirror-note callout">
+    <strong>{t('Global CDN & Mainland China edge mirror built in', '内置全球分发与国内边缘镜像加速')}</strong>
+    <span>
+      {t(
+        'Solen automatically falls back to https://solenapp.org/mirror/plugins/index-v2.json when GitHub Releases times out, keeping identical byte-length, SHA-256, and minisign verification.',
+        '桌面端直连 GitHub Releases 超时或连接重置时，自动切换至 https://solenapp.org/mirror/plugins/index-v2.json 只读边缘镜像；客户端维持 100% 相同的字节长度、SHA-256 与 minisign 签名核验。',
+      )}
+    </span>
+  </div>
+
+  <div class="ps-grid">
+    {OFFICIAL_PLUGINS.map((plugin) => {
+      const targetHref = plugin.href(basePluginsPath, repoUrl);
+      return (
+        <article class={`ps-card ${plugin.status === 'available' ? 'is-live' : 'is-upcoming'}`}>
+          <div class="ps-card-top">
+            <div>
+              <h3>{plugin.name}</h3>
+              <p class="ps-version mono">{plugin.versionLabel[lang]}</p>
+            </div>
+            <span class={`ps-badge mono ${plugin.sandboxed ? 'is-sandbox' : 'is-unsandboxed'}`}>
+              {plugin.sandboxed
+                ? t('OS Sandboxed', 'OS 沙盒')
+                : t('Unsandboxed', '未启用沙盒')}
+            </span>
+          </div>
+
+          <p class="ps-summary">{plugin.summary[lang]}</p>
+
+          <ul class="ps-highlights">
+            {plugin.highlights[lang].map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+
+          <div class="ps-meta-block">
+            <span class="mono ps-perm">{plugin.permissionsLabel[lang]}</span>
+            <span class="mono ps-proto">{plugin.protocolLabel} · Solen {plugin.minHostVersion}</span>
+          </div>
+
+          <div class="ps-card-foot">
+            <span class="ps-sandbox-detail mono">{plugin.sandboxBadge[lang]}</span>
+            <a
+              class="ps-action"
+              href={targetHref}
+              rel={plugin.external ? 'noopener noreferrer' : undefined}
+              target={plugin.external ? '_blank' : undefined}
+            >
+              {plugin.actionLabel[lang]} {plugin.external ? '↗' : '→'}
+            </a>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  .eyebrow {
+    margin: 0 0 12px;
+    font: 13px/1.5 var(--font-mono);
+    color: var(--accent);
+  }
+  :global(html:lang(zh)) .eyebrow {
+    letter-spacing: 0.08em;
+    font-size: 14px;
+  }
+  .plugin-showcase {
+    padding-block: clamp(48px, 6vw, 88px);
+    border-top: 1px solid var(--rule);
+  }
+  .plugin-showcase.is-compact {
+    padding-block: clamp(56px, 6.4vw, 96px);
+  }
+  .ps-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin-bottom: 22px;
+  }
+  .ps-head h2 {
+    margin: 0;
+    font-size: clamp(26px, 3vw, 42px);
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.04em;
+    max-width: 24ch;
+  }
+  :global(html:lang(zh)) .ps-head h2 {
+    letter-spacing: -0.025em;
+    line-height: 1.24;
+  }
+  .ps-head-links .read {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--accent);
+    font-size: 15px;
+  }
+  .ps-head-links .read:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  .ps-mirror-note {
+    margin-bottom: 24px;
+  }
+  .ps-mirror-note span {
+    display: block;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .ps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .ps-card {
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-box);
+    background: linear-gradient(180deg, var(--accent-wash-lo), transparent 58%), var(--sunken);
+  }
+  .ps-card.is-live {
+    border-top-color: var(--accent-edge);
+  }
+  .ps-card.is-upcoming {
+    background: var(--sunken);
+  }
+  .ps-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .ps-card h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+  .ps-version {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .ps-badge {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: var(--r-key);
+    font-size: 11px;
+    border: 1px solid var(--rule);
+    white-space: nowrap;
+  }
+  .ps-badge.is-sandbox {
+    color: var(--accent);
+    border-color: var(--accent-edge);
+    background: var(--accent-wash-lo);
+  }
+  .ps-badge.is-unsandboxed {
+    color: var(--warn);
+    border-color: var(--warn-edge);
+    background: var(--warn-wash);
+  }
+  .ps-summary {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+  .ps-highlights {
+    margin: 0 0 16px;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 6px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .ps-highlights li::marker {
+    color: var(--accent);
+  }
+  .ps-meta-block {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .ps-perm {
+    color: var(--ink-2);
+  }
+  .ps-card-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .ps-sandbox-detail {
+    font-size: 11px;
+    color: var(--ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ps-action {
+    flex: 0 0 auto;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .ps-action:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 1080px) {
+    .ps-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 680px) {
+    .ps-grid {
+      grid-template-columns: 1fr;
+    }
+    .ps-sandbox-detail {
+      white-space: normal;
+    }
+  }
+</style>
