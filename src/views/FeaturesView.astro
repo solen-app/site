@@ -1,59 +1,61 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { routePath, type Lang } from '../data/site';
+import { mediaLang, routePath, tr, type Lang } from '../data/site';
 import '../styles/project.css';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const imgLang = mediaLang(lang);
 const guide = routePath(lang, 'guide');
 const description = t(
   'Choose a source and quality, save an audio track, recover a live recording, or manage a batch of files and torrents. Explore the browser extension, plugins and local API.',
   '选择视频来源与画质、提取音轨、保存中断的直播，或批量管理文件与 BT 任务。了解浏览器扩展、插件和本地控制接口。',
+  '選擇影片來源與畫質、擷取音軌、保存中斷的直播，或批次管理檔案與 BT 任務。認識瀏覽器擴充功能、外掛與本機控制介面。',
 );
 const tasks = [
-  [t('A video on a webpage', '网页里的一段视频'),
-    t('Paste the page URL. When the player offers multiple streams, choose the one you want, then select a quality. The choices depend on the source.', '粘贴网页地址。页面里有多个视频流时，先选中你要的内容，再选画质。可选画质取决于片源。'),
-    t('Save the sample film', '试着保存《食既》'), guide + '#tour'],
-  [t('Just the audio', '只听声音'),
-    t('For a talk or a lesson, keep the original audio track without re-encoding. The source determines which formats are available.', '想在路上听一堂课？有音轨的片源可以直接提取原音频，无需重新编码，格式由片源决定。'),
-    t('Extract a track', '提取原音轨'), guide + '#audio'],
-  [t('A live broadcast', '正在进行的直播'),
-    t('Record HLS or DASH while the stream is available. Check the timeline for gaps. If you go offline, you can still export the parts already recorded.', '用 HLS 或 DASH 地址录制直播，时间线会标出缺失片段。中途断网，也可以把已经录到的部分保存成文件。'),
-    t('Record and export', '录制与导出'), guide + '#live'],
-  [t('A list of links', '整组链接'),
-    t('Paste one URL per line. Check for duplicates and set a folder and quality limit for the batch. Adjust individual items before you start.', '每行一个链接，整组粘贴。核对重复项，统一指定目录和画质上限，再按需调整单个条目。'),
-    t('Review a batch', '批量预览与限速'), guide + '#batch'],
-  [t('Files and torrents', '文件与 BT 下载'),
-    t('Queue direct links alongside magnets and torrent files. Select the files you need from a torrent and check peer connections if it stalls.', '文件直链、磁力链接和种子文件都能加入队列。只勾选种子里需要的文件，遇到停滞时可检查节点连接。'),
-    t('Select files in a torrent', '选择种子内的文件'), guide + '#bt'],
-  [t('Media on a supported service', '站点与频道里的内容'),
-    t('Use yt-dlp for supported video sites, or browse your Telegram attachments with a separate plugin. Check permissions before you sign in.', '可用 yt-dlp 解析支持的视频站点，也可以通过单独的 Telegram 插件浏览自己的附件。登录前请先核对插件权限。'),
-    t('Find a plugin', '查找适用的插件'), routePath(lang, 'plugins')],
+  [t('A video on a webpage', '网页里的一段视频', '網頁中的一段影片'),
+    t('Paste the page URL. When the player offers multiple streams, choose the one you want, then select a quality. The choices depend on the source.', '粘贴网页地址。页面里有多个视频流时，先选中你要的内容，再选画质。可选画质取决于片源。', '貼上網頁網址。頁面包含多個影片串流時，先選取目標內容，再挑選畫質。可選畫質取決於片源。'),
+    t('Save the sample film', '试着保存《食既》', '試著下載《食既》'), guide + '#tour'],
+  [t('Just the audio', '只听声音', '只要音訊'),
+    t('For a talk or a lesson, keep the original audio track without re-encoding. The source determines which formats are available.', '想在路上听一堂课？有音轨的片源可以直接提取原音频，无需重新编码，格式由片源决定。', '想在通勤時聽一堂課？含音軌的片源可直接擷取原音訊，無需重新編碼，格式由片源決定。'),
+    t('Extract a track', '提取原音轨', '擷取原音軌'), guide + '#audio'],
+  [t('A live broadcast', '正在进行的直播', '正在進行的直播'),
+    t('Record HLS or DASH while the stream is available. Check the timeline for gaps. If you go offline, you can still export the parts already recorded.', '用 HLS 或 DASH 地址录制直播，时间线会标出缺失片段。中途断网，也可以把已经录到的部分保存成文件。', '使用 HLS 或 DASH 網址錄製直播，時間軸會標出缺失片段。中途斷線時，仍可將已錄下的部分匯出成檔案。'),
+    t('Record and export', '录制与导出', '錄製與匯出'), guide + '#live'],
+  [t('A list of links', '整组链接', '整組連結'),
+    t('Paste one URL per line. Check for duplicates and set a folder and quality limit for the batch. Adjust individual items before you start.', '每行一个链接，整组粘贴。核对重复项，统一指定目录和画质上限，再按需调整单个条目。', '每行一個連結整組貼上。檢查重複項目，統一指定資料夾與畫質上限，再依需求個別調整。'),
+    t('Review a batch', '批量预览与限速', '批次預覽與限速'), guide + '#batch'],
+  [t('Files and torrents', '文件与 BT 下载', '檔案與 BT 下載'),
+    t('Queue direct links alongside magnets and torrent files. Select the files you need from a torrent and check peer connections if it stalls.', '文件直链、磁力链接和种子文件都能加入队列。只勾选种子里需要的文件，遇到停滞时可检查节点连接。', '直連檔案、磁力連結與種子檔案皆可加入佇列。只勾選種子中需要的檔案，遇到停滯時可檢查節點連線。'),
+    t('Select files in a torrent', '选择种子内的文件', '選取種子內的檔案'), guide + '#bt'],
+  [t('Media on a supported service', '站点与频道里的内容', '網站與頻道中的內容'),
+    t('Use yt-dlp for supported video sites, or browse your Telegram attachments with a separate plugin. Check permissions before you sign in.', '可用 yt-dlp 解析支持的视频站点，也可以通过单独的 Telegram 插件浏览自己的附件。登录前请先核对插件权限。', '可使用 yt-dlp 解析支援的影音網站，或透過獨立的 Telegram 外掛瀏覽個人附件。登入前請先核對外掛權限。'),
+    t('Find a plugin', '查找适用的插件', '尋找適用的外掛'), routePath(lang, 'plugins')],
 ];
 ---
-<BaseLayout lang={lang} page="features" title={t('Features · Solen', '功能 · Solen')} description={description}>
+<BaseLayout lang={lang} page="features" title={t('Features · Solen', '功能 · Solen', '功能 · Solen')} description={description}>
   <div class="wrap project-page">
     <header class="columns">
       <div>
-        <p class="kicker">{t('Solen features', 'Solen 功能')}</p>
-        <h1>{lang === 'zh' ? <>所有下载，<br/>一处管理。</> : 'One queue for all your downloads.'}</h1>
-        <p class="lead">{t('Line up videos, files and torrents. Keep bandwidth free for your calls with a speed limit and adjust how many tasks run at once.', '把视频、文件和 BT 任务放在一起管理。要开视频会议时，调低下载速度或同时运行的任务数，给通话留出带宽。')}</p>
+        <p class="kicker">{t('Solen features', 'Solen 功能', 'Solen 功能')}</p>
+        <h1>{lang === 'en' ? 'One queue for all your downloads.' : lang === 'zh' ? <>所有下载，<br/>一处管理。</> : <>所有下載，<br/>一處管理。</>}</h1>
+        <p class="lead">{t('Line up videos, files and torrents. Keep bandwidth free for your calls with a speed limit and adjust how many tasks run at once.', '把视频、文件和 BT 任务放在一起管理。要开视频会议时，调低下载速度或同时运行的任务数，给通话留出带宽。', '將影片、檔案與 BT 任務集中於同一佇列。開視訊會議時可調降下載速度或同時執行數，為通話保留頻寬。')}</p>
         <div class="links">
-          <a class="btn-primary" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen')}</a>
-          <a class="text-link" href={routePath(lang, 'compare')}>{t('Compare with other tools', '与主流下载器对照')} →</a>
-          <a class="text-link" href={guide + '#batch'}>{t('Manage the queue', '队列与限速')} →</a>
+          <a class="btn-primary" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen', '下載 Solen')}</a>
+          <a class="text-link" href={routePath(lang, 'compare')}>{t('Compare with other tools', '与主流下载器对照', '與主流下載器比較')} →</a>
+          <a class="text-link" href={guide + '#batch'}>{t('Manage the queue', '队列与限速', '佇列與限速')} →</a>
         </div>
       </div>
       <figure>
-        <a href={'/sample/eclipse/downloading-' + lang + '.webp'}>
-          <img width="1600" height="994" src={'/sample/eclipse/downloading-' + lang + '.webp'} alt={t('Solen downloading Second Contact with the task progress visible', 'Solen 正在下载《食既》，任务详情中可见分片进度')}/>
+        <a href={'/sample/eclipse/downloading-' + imgLang + '.webp'}>
+          <img width="1600" height="994" src={'/sample/eclipse/downloading-' + imgLang + '.webp'} alt={t('Solen downloading Second Contact with the task progress visible', 'Solen 正在下载《食既》，任务详情中可见分片进度', 'Solen 正在下載《食既》，任務詳情中可見分段進度')}/>
         </a>
-        <figcaption>{t('Solen for macOS · Download in progress', 'macOS 版 Solen · 下载进行中')}</figcaption>
+        <figcaption>{t('Solen for macOS · Download in progress', 'macOS 版 Solen · 下载进行中', 'macOS 版 Solen · 下載進行中')}</figcaption>
       </figure>
     </header>
     <section>
-      <h2>{t('What are you saving?', '按内容选择下载方式')}</h2>
+      <h2>{t('What are you saving?', '按内容选择下载方式', '依內容選擇下載方式')}</h2>
       <div class="catalog">
         {tasks.map(([heading, text, label, url]) => <article>
           <h3>{heading}</h3>
@@ -64,14 +66,14 @@ const tasks = [
     </section>
     <section class="columns" id="tools">
       <div>
-        <h2>{t('Make Solen part of your workflow.', '从浏览器发起，或交给脚本。')}</h2>
-        <p>{t('Send links from your browser with a separately installed extension. For automation, enable the local WebSocket interface to submit tasks, monitor progress and adjust limits.', '单独安装浏览器扩展后，可从当前网页发送链接。需要自动化时，启用本地 WebSocket 接口，就能通过脚本提交任务、查询进度或调整限速。')}</p>
+        <h2>{t('Make Solen part of your workflow.', '从浏览器发起，或交给脚本。', '從瀏覽器發起，或交給腳本。')}</h2>
+        <p>{t('Send links from your browser with a separately installed extension. For automation, enable the local WebSocket interface to submit tasks, monitor progress and adjust limits.', '单独安装浏览器扩展后，可从当前网页发送链接。需要自动化时，启用本地 WebSocket 接口，就能通过脚本提交任务、查询进度或调整限速。', '單獨安裝瀏覽器擴充功能後，可從目前網頁傳送連結。需要自動化時，啟用本機 WebSocket 介面即可透過腳本提交任務、查詢進度或調整限速。')}</p>
       </div>
       <div>
-        <a class="row" href={guide + '#extension'}>{t('Connect a browser', '连接浏览器')} <span>Chrome · Edge · Firefox →</span></a>
-        <a class="row" href={guide + '#control'}>{t('External control', '外部控制')} <span>JSON-RPC →</span></a>
-        <a class="row" href={routePath(lang, 'plugins') + '/develop'}>{t('Build a plugin', '开发插件')} <span>Python →</span></a>
-        <a class="row" href={guide + '#benchmarks'}>{t('Verify a sample download', '核对样片下载结果')} <span>720p · SHA-256 →</span></a>
+        <a class="row" href={guide + '#extension'}>{t('Connect a browser', '连接浏览器', '連接瀏覽器')} <span>Chrome · Edge · Firefox →</span></a>
+        <a class="row" href={guide + '#control'}>{t('External control', '外部控制', '外部控制')} <span>JSON-RPC →</span></a>
+        <a class="row" href={routePath(lang, 'plugins') + '/develop'}>{t('Build a plugin', '开发插件', '開發外掛')} <span>Python →</span></a>
+        <a class="row" href={guide + '#benchmarks'}>{t('Verify a sample download', '核对样片下载结果', '驗證樣片下載結果')} <span>720p · SHA-256 →</span></a>
       </div>
     </section>
   </div>

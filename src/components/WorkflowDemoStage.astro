@@ -1,12 +1,12 @@
 ---
-import { routePath, type Lang } from '../data/site';
+import { routePath, tr, type Lang } from '../data/site';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const guide = routePath(lang, 'guide');
 const plugins = routePath(lang, 'plugins');
 
@@ -34,47 +34,52 @@ const scenes: DemoScene[] = [
   {
     id: 'hls-mux',
     index: '01',
-    tab: t('HLS & Split A/V Muxing', '网页 HLS 选轨与无损合成'),
+    tab: t('HLS & Split A/V Muxing', '网页 HLS 选轨与无损合成', '網頁 HLS 選軌與無損封裝'),
     duration: '15s',
     heading: t(
       'Separate trailers from the feature film and mux clean MP4 / MKV.',
       '同页剥离预告片，一次选对高画质与独立音轨无损合成 MP4 / MKV。',
+      '同頁分離預告片，一次選對高畫質與獨立音軌無損封裝 MP4 / MKV。',
     ),
     lead: t(
       'Solen groups matching variants on the same page, separates standalone trailers, and remuxes video, audio, and SRT subtitles without re-encoding.',
       '自动区分同页贴片预告与正片，合并多档清晰度、分离音画轨与字幕，无需重新编码即可直接封装为可播放的 MP4 或 MKV。',
+      '自動區分同頁貼片預告與正片，合併多檔解析度、分離影音軌與字幕，無需重新編碼即可直接封裝為可播放的 MP4 或 MKV。',
     ),
-    ctaLabel: t('See how video selection works', '查看网页视频选轨指南'),
+    ctaLabel: t('See how video selection works', '查看网页视频选轨指南', '檢視網頁影片選軌指南'),
     ctaHref: `${guide}#video`,
     steps: [
       {
         range: '00:00 – 00:05',
-        label: t('Isolate feature stream', '剥离预告 · 定位正片'),
+        label: t('Isolate feature stream', '剥离预告 · 定位正片', '分離預告 · 定位正片'),
         summary: t(
           '2 streams detected on page: 00:42 trailer separated from 48:16 main HLS master playlist.',
           '同页检出 2 条流：00:42 独立预告片自动分离，主正片 48:16 HLS 主清单置顶。',
+          '同頁偵測到 2 條串流：00:42 獨立預告片自動分離，主正片 48:16 HLS 主清單置頂。',
         ),
-        metric: t('1 feature · 4 qualities · 2 audio tracks', '1 条正片 · 4 档画质 · 2 条音轨'),
+        metric: t('1 feature · 4 qualities · 2 audio tracks', '1 条正片 · 4 档画质 · 2 条音轨', '1 條正片 · 4 檔畫質 · 2 條音軌'),
         status: 'accent',
       },
       {
         range: '00:05 – 00:10',
-        label: t('Pick quality, audio & SRT', '选画质 · 音轨 · 字幕'),
+        label: t('Pick quality, audio & SRT', '选画质 · 音轨 · 字幕', '選畫質 · 音軌 · 字幕'),
         summary: t(
           'Select 1080p H.264 + AAC Stereo + Chinese/English SRT; inspect exact stream layout before starting.',
           '勾选 1080p H.264 + 原声 AAC + 中英 SRT 字幕，开始前清晰确认轨道与容器。',
+          '勾選 1080p H.264 + 原聲 AAC + 中英 SRT 字幕，開始前清楚確認軌道與封裝格式。',
         ),
-        metric: t('1080p · AAC 192k · MKV / MP4', '1080p · 原声 AAC · MKV / MP4'),
+        metric: t('1080p · AAC 192k · MKV / MP4', '1080p · 原声 AAC · MKV / MP4', '1080p · 原聲 AAC · MKV / MP4'),
         status: 'accent',
       },
       {
         range: '00:10 – 00:15',
-        label: t('Lossless remux verified', '无损封装 · 逐轨核验'),
+        label: t('Lossless remux verified', '无损封装 · 逐轨核验', '無損封裝 · 逐軌驗證'),
         summary: t(
           'All segments downloaded and muxed via stream copy — zero quality loss, full tracks preserved.',
           '全部分片拉取完毕并以流复制无损封装，原始画质零损失，音画与字幕轨完整保留。',
+          '全部分段下載完成並以串流複製無損封裝，原始畫質零損失，影音與字幕軌完整保留。',
         ),
-        metric: t('Done · 1.24 GB · 0 frames dropped', '已完成 · 1.24 GB · 零掉帧'),
+        metric: t('Done · 1.24 GB · 0 frames dropped', '已完成 · 1.24 GB · 零掉帧', '已完成 · 1.24 GB · 零掉幀'),
         status: 'accent',
       },
     ],
@@ -82,47 +87,52 @@ const scenes: DemoScene[] = [
   {
     id: 'resume-rebind',
     index: '02',
-    tab: t('Expired Link 1s Resume', '断网换源三级校验续传'),
+    tab: t('Expired Link 1s Resume', '断网换源三级校验续传', '斷線換源三級驗證續傳'),
     duration: '15s',
     heading: t(
       'Link expired at 90%? Swap the signed URL and resume without redownloading.',
       '大文件下到 90% 报 403/410？粘贴新直链三级校验后 1 秒原地续传。',
+      '大型檔案下載到 90% 出現 403/410？貼上新連結經三級驗證後 1 秒原地續傳。',
     ),
     lead: t(
       'When temporary signatures expire mid-download, Solen runs size, head/tail, and sampled block checks before resuming — and refuses mismatched content to protect local data.',
       '数十 GB 模型或安装包遭遇临时签名失效时，粘贴新地址即可触发体积、首尾与抽样三级核验；确认同一文件后直接续传剩余 10%，内容不符则硬拒绝并保护已落盘进度。',
+      '數十 GB 模型或安裝檔遭遇臨時簽章失效時，貼上新網址即觸發容量、首尾與抽樣三級驗證；確認為同一檔案後直接續傳剩餘 10%，內容不符則嚴格拒絕並保護已寫入資料。',
     ),
-    ctaLabel: t('Read recovery & rebind rules', '查看换源与续传说明'),
-    ctaHref: `${guide}#recovery`,
+    ctaLabel: t('Read recovery & rebind rules', '查看换源与续传说明', '檢視換源與續傳說明'),
+    ctaHref: `${guide}#troubleshoot`,
     steps: [
       {
         range: '00:00 – 00:05',
-        label: t('403 / 410 expiry caught', '90% 遇 403 / 410 过期'),
+        label: t('403 / 410 expiry caught', '90% 遇 403 / 410 过期', '90% 遇 403 / 410 過期'),
         summary: t(
           '13.32 GB / 14.80 GB already on disk. Signature expired — task pauses safely without discarding bytes.',
           '已落盘 13.32 GB / 14.80 GB，签名链接过期。任务安全暂停，已下载数据完整保留。',
+          '已寫入 13.32 GB / 14.80 GB，簽章連結已過期。任務安全暫停，已下載資料完整保留。',
         ),
-        metric: t('HTTP 403 · 13.32 GB preserved', 'HTTP 403 · 已保留 13.32 GB'),
+        metric: t('HTTP 403 · 13.32 GB preserved', 'HTTP 403 · 已保留 13.32 GB', 'HTTP 403 · 已保留 13.32 GB'),
         status: 'warn',
       },
       {
         range: '00:05 – 00:10',
-        label: t('3-stage identity verification', '粘贴新链 · 三级身份校验'),
+        label: t('3-stage identity verification', '粘贴新链 · 三级身份校验', '貼上新連結 · 三級身分驗證'),
         summary: t(
           'Paste refreshed URL or cURL. Exact byte length, boundary bytes, and sampled SHA-256 blocks match.',
           '粘贴刷新后的签名直链或 cURL：精确字节长度、首尾边界与随机抽样块哈希全部通过。',
+          '貼上更新後的簽章連結或 cURL：精確位元組長度、首尾邊界與隨機抽樣區塊雜湊全數相符。',
         ),
-        metric: t('Length + Head/Tail + Sample SHA-256 ✓', '长度 + 首尾 + 抽样哈希 ✓'),
+        metric: t('Length + Head/Tail + Sample SHA-256 ✓', '长度 + 首尾 + 抽样哈希 ✓', '長度 + 首尾 + 抽樣雜湊 ✓'),
         status: 'accent',
       },
       {
         range: '00:10 – 00:15',
-        label: t('Zero-redownload completion', '零重下续传至 100%'),
+        label: t('Zero-redownload completion', '零重下续传至 100%', '零重下續傳至 100%'),
         summary: t(
           'Remaining 1.48 GB fetched at full speed; final file SHA-256 verified against publisher checksum.',
           '仅拉取剩余 1.48 GB 并满速完结，终盘文件 SHA-256 与发布方校验和完全一致。',
+          '僅下載剩餘 1.48 GB 並滿速完成，最終檔案 SHA-256 與發布者校驗雜湊完全一致。',
         ),
-        metric: t('100% · 0 bytes wasted · Verified', '100% · 零重复下载 · 校验通过'),
+        metric: t('100% · 0 bytes wasted · Verified', '100% · 零重复下载 · 校验通过', '100% · 零重複下載 · 驗證通過'),
         status: 'accent',
       },
     ],
@@ -130,47 +140,52 @@ const scenes: DemoScene[] = [
   {
     id: 'sandbox-plugins',
     index: '03',
-    tab: t('Sandboxed Plugin Batch', 'OS 沙盒插件原生多选直下'),
+    tab: t('Sandboxed Plugin Batch', 'OS 沙盒插件原生多选直下', 'OS 沙箱外掛原生多選直下'),
     duration: '15s',
     heading: t(
       'Browse GitHub, Hugging Face, and Telegram natively inside OS sandboxes.',
       '在 OS 沙盒中原生浏览 GitHub、Hugging Face 与 Telegram，多选直下。',
+      '在 OS 沙箱中原生瀏覽 GitHub、Hugging Face 與 Telegram，多選直接下載。',
     ),
     lead: t(
       'Protocol v2 plugins render native lists for Releases, GGUF quantizations, and channel attachments. Batch rules finish 97 items silently and pin only the 3 needing attention.',
       '基于协议 v2 的声明式原生界面，直接按系统架构或 GGUF 量化精度筛选多选并导入宿主队列；百项混合批次自动去重套规则，97 条静默完成，仅 3 条待授权项置顶处理。',
+      '基於協定 v2 的宣告式原生介面，直接依作業系統架構或 GGUF 量化精度篩選多選並匯入主程式佇列；百項混合批次自動去重並套用規則，97 項靜默完成，僅 3 項待授權項目置頂處理。',
     ),
-    ctaLabel: t('Explore official plugins', '浏览官方合规插件'),
+    ctaLabel: t('Explore official plugins', '浏览官方合规插件', '瀏覽官方合規外掛'),
     ctaHref: plugins,
     steps: [
       {
         range: '00:00 – 00:05',
-        label: t('Filter in native plugin UI', '原生界面按条件筛选'),
+        label: t('Filter in native plugin UI', '原生界面按条件筛选', '原生介面依條件篩選'),
         summary: t(
           'GitHub (arm64/x64), Hugging Face (Q4_K_M GGUF), or Telegram folder topics rendered inside Solen.',
           '在 Solen 内直接展开 GitHub Releases、Hugging Face GGUF 权重树或 Telegram 频道文件夹。',
+          '在 Solen 內直接展開 GitHub Releases、Hugging Face GGUF 權重樹或 Telegram 頻道資料夾。',
         ),
-        metric: t('OS Sandboxed · Network-only process', 'OS 沙盒隔离 · 仅联网权限'),
+        metric: t('OS Sandboxed · Network-only process', 'OS 沙盒隔离 · 仅联网权限', 'OS 沙箱隔離 · 僅連線權限'),
         status: 'accent',
       },
       {
         range: '00:05 – 00:10',
-        label: t('Multi-select batch preview', '多选导入统一批量预览'),
+        label: t('Multi-select batch preview', '多选导入统一批量预览', '多選匯入統一批次預覽'),
         summary: t(
           '100 mixed items deduplicated with target folder rules and auto-populated LFS / Release SHA-256.',
           '100 条混合文件自动去重、应用子目录命名规则，并自动带入 Release / LFS SHA-256 摘要。',
+          '100 項混合檔案自動去重、套用子目錄命名規則，並自動帶入 Release / LFS SHA-256 摘要。',
         ),
-        metric: t('100 items · SHA-256 auto-filled', '100 项任务 · 自动带入摘要'),
+        metric: t('100 items · SHA-256 auto-filled', '100 项任务 · 自动带入摘要', '100 項任務 · 自動帶入摘要'),
         status: 'accent',
       },
       {
         range: '00:10 – 00:15',
-        label: t('Focus only on exceptions', '97 条静默完成 · 3 条置顶'),
+        label: t('Focus only on exceptions', '97 条静默完成 · 3 条置顶', '97 項靜默完成 · 3 項置頂'),
         summary: t(
           '97 transfers finish unattended; 3 gated or auth-required items stay pinned at the top for one-click action.',
           '97 条可执行项无人值守完成；仅 3 条需授权或待处理项集中置顶，无需翻遍列表排查。',
+          '97 項可執行項目無人值守完成；僅 3 項需授權或待處理項目集中置頂，不必翻遍清單排查。',
         ),
-        metric: t('97 done · 3 awaiting action', '97 已完成 · 3 待处理'),
+        metric: t('97 done · 3 awaiting action', '97 已完成 · 3 待处理', '97 已完成 · 3 待處理'),
         status: 'accent',
       },
     ],
@@ -181,9 +196,9 @@ const scenes: DemoScene[] = [
 <section class="wrap workflow-band" id="workflows" aria-labelledby="workflows-title">
   <div class="wf-head">
     <div>
-      <p class="eyebrow">{t('3 × 15s core workflows', '3 × 15 秒核心痛点演示')}</p>
+      <p class="eyebrow">{t('3 × 15s core workflows', '3 × 15 秒核心痛点演示', '3 × 15 秒核心情境展示')}</p>
       <h2 id="workflows-title">
-        {t('See why switching saves hours, not seconds.', '三个真实场景，看清与普通下载器的差异。')}
+        {t('See why switching saves hours, not seconds.', '三个真实场景，看清与普通下载器的差异。', '三個真實情境，看清與一般下載器的差異。')}
       </h2>
     </div>
     <div class="wf-controls" data-wf-controls hidden>
@@ -192,16 +207,16 @@ const scenes: DemoScene[] = [
         type="button"
         class="btn-secondary wf-toggle"
         data-wf-toggle
-        data-pause-label={t('Pause cycle', '暂停循环')}
-        data-play-label={t('Auto-cycle', '自动循环')}
+        data-pause-label={t('Pause cycle', '暂停循环', '暫停輪播')}
+        data-play-label={t('Auto-cycle', '自动循环', '自動輪播')}
         aria-pressed="false"
       >
-        {t('Pause cycle', '暂停循环')}
+        {t('Pause cycle', '暂停循环', '暫停輪播')}
       </button>
     </div>
   </div>
 
-  <div class="wf-tabs" role="tablist" aria-label={t('Core workflow demonstrations', '核心工作流演示切换')}>
+  <div class="wf-tabs" role="tablist" aria-label={t('Core workflow demonstrations', '核心工作流演示切换', '核心工作流程展示切換')}>
     {scenes.map((scene, idx) => (
       <button
         type="button"
@@ -271,19 +286,19 @@ const scenes: DemoScene[] = [
           {scene.id === 'hls-mux' && (
             <div class="wf-mock wf-mock-hls">
               <div class="wf-mock-sidebar">
-                <div class="wf-mock-group mono">{t('AWAITING CHOICE', '等你处理')}</div>
+                <div class="wf-mock-group mono">{t('AWAITING CHOICE', '等你处理', '待你處理')}</div>
                 <div class="wf-mock-row is-selected">
                   <span class="wf-ring accent"></span>
                   <div>
                     <b>Solen_Feature_48m.m3u8</b>
-                    <small>{t('Main feature · 4 qualities · 2 audio', '正片 · 4 档画质 · 2 条音轨')}</small>
+                    <small>{t('Main feature · 4 qualities · 2 audio', '正片 · 4 档画质 · 2 条音轨', '正片 · 4 檔畫質 · 2 條音軌')}</small>
                   </div>
                 </div>
                 <div class="wf-mock-row is-muted">
                   <span class="wf-ring"></span>
                   <div>
                     <b>Promo_Trailer_42s.mp4</b>
-                    <small>{t('Separated trailer · skipped', '独立预告 · 已自动分离')}</small>
+                    <small>{t('Separated trailer · skipped', '独立预告 · 已自动分离', '獨立預告 · 已自動分離')}</small>
                   </div>
                 </div>
               </div>
@@ -303,14 +318,14 @@ const scenes: DemoScene[] = [
                       <span class="mono">640 MB</span>
                     </div>
                     <div class="wf-opt">
-                      <span>{t('Audio: Original AAC 192k + SRT (ZH/EN)', '音轨：原声 AAC 192k + 中英 SRT')}</span>
+                      <span>{t('Audio: Original AAC 192k + SRT (ZH/EN)', '音轨：原声 AAC 192k + 中英 SRT', '音軌：原聲 AAC 192k + 中英 SRT')}</span>
                       <span class="mono">COPY</span>
                     </div>
                   </div>
                 </div>
                 <div class="wf-footer-bar">
-                  <span class="mono">{t('Output: MP4 / MKV (lossless stream copy)', '输出：MP4 / MKV（无损流复制）')}</span>
-                  <span class="wf-pill accent">{t('Start · 1080p', '开始下载 · 1080p')}</span>
+                  <span class="mono">{t('Output: MP4 / MKV (lossless stream copy)', '输出：MP4 / MKV（无损流复制）', '輸出：MP4 / MKV（無損串流複製）')}</span>
+                  <span class="wf-pill accent">{t('Start · 1080p', '开始下载 · 1080p', '開始下載 · 1080p')}</span>
                 </div>
               </div>
             </div>
@@ -330,7 +345,7 @@ const scenes: DemoScene[] = [
                 <div class="wf-check-item">
                   <span class="mono wf-check-tag">01</span>
                   <div>
-                    <b>{t('Exact Byte Length', '精确字节长度核对')}</b>
+                    <b>{t('Exact Byte Length', '精确字节长度核对', '精確位元組長度核對')}</b>
                     <small class="mono">15,891,378,176 bytes === 15,891,378,176 bytes</small>
                   </div>
                   <span class="mono wf-pass">PASS</span>
@@ -338,7 +353,7 @@ const scenes: DemoScene[] = [
                 <div class="wf-check-item">
                   <span class="mono wf-check-tag">02</span>
                   <div>
-                    <b>{t('Head & Tail Boundary Match', '文件首尾边界字节一致')}</b>
+                    <b>{t('Head & Tail Boundary Match', '文件首尾边界字节一致', '檔案首尾邊界位元組一致')}</b>
                     <small class="mono">Range 0-65535 &amp; tail 64 KiB verified</small>
                   </div>
                   <span class="mono wf-pass">PASS</span>
@@ -346,15 +361,15 @@ const scenes: DemoScene[] = [
                 <div class="wf-check-item">
                   <span class="mono wf-check-tag">03</span>
                   <div>
-                    <b>{t('Random Sampled Block SHA-256', '已落盘区块随机抽样哈希')}</b>
+                    <b>{t('Random Sampled Block SHA-256', '已落盘区块随机抽样哈希', '已寫入區塊隨機抽樣雜湊')}</b>
                     <small class="mono">3 interior chunks matched · 0 bytes redownloaded</small>
                   </div>
                   <span class="mono wf-pass">PASS</span>
                 </div>
               </div>
               <div class="wf-footer-bar">
-                <span class="mono">{t('Mismatch protection: hard-reject if different file', '防串文件保护：内容不符则硬拒绝并保留原进度')}</span>
-                <span class="wf-pill accent">{t('Resuming 90% → 100%', '原地续传 90% → 100%')}</span>
+                <span class="mono">{t('Mismatch protection: hard-reject if different file', '防串文件保护：内容不符则硬拒绝并保留原进度', '防錯檔保護：內容不符即拒絕並保留原進度')}</span>
+                <span class="wf-pill accent">{t('Resuming 90% → 100%', '原地续传 90% → 100%', '原地續傳 90% → 100%')}</span>
               </div>
             </div>
           )}
@@ -365,29 +380,29 @@ const scenes: DemoScene[] = [
                 <span class="wf-chip is-on">Hugging Face</span>
                 <span class="wf-chip">GitHub Releases</span>
                 <span class="wf-chip">Telegram</span>
-                <span class="wf-sandbox-tag mono">{t('OS Sandboxed', 'OS 沙盒隔离')}</span>
+                <span class="wf-sandbox-tag mono">{t('OS Sandboxed', 'OS 沙盒隔离', 'OS 沙箱隔離')}</span>
               </div>
               <div class="wf-batch-list">
                 <div class="wf-batch-row is-warn">
                   <span class="mono">03</span>
                   <div>
-                    <b>{t('Awaiting authorization (pinned)', '待授权 / 需确认项（已置顶）')}</b>
-                    <small>{t('Gated repo token or destination conflict', '受限模型令牌或目标目录确认')}</small>
+                    <b>{t('Awaiting authorization (pinned)', '待授权 / 需确认项（已置顶）', '待授權／需確認項目（已置頂）')}</b>
+                    <small>{t('Gated repo token or destination conflict', '受限模型令牌或目标目录确认', '受限模型權杖或目標資料夾確認')}</small>
                   </div>
-                  <span class="wf-pill warn">{t('Review 3', '集中处理')}</span>
+                  <span class="wf-pill warn">{t('Review 3', '集中处理', '集中處理')}</span>
                 </div>
                 <div class="wf-batch-row">
                   <span class="mono">97</span>
                   <div>
-                    <b>{t('Completed silently with SHA-256', '97 条任务静默完成并校验')}</b>
-                    <small>{t('Auto-filtered by Q4_K_M / arm64 · deduplicated', '已按 Q4_K_M / arm64 自动筛选去重')}</small>
+                    <b>{t('Completed silently with SHA-256', '97 条任务静默完成并校验', '97 項任務靜默完成並驗證')}</b>
+                    <small>{t('Auto-filtered by Q4_K_M / arm64 · deduplicated', '已按 Q4_K_M / arm64 自动筛选去重', '已依 Q4_K_M / arm64 自動篩選去重')}</small>
                   </div>
                   <span class="mono wf-pass">97 / 100</span>
                 </div>
               </div>
               <div class="wf-footer-bar">
                 <span class="mono">Seatbelt · Landlock · Restricted Token</span>
-                <span class="wf-pill accent">{t('Zero host upgrade needed', '插件独立热更新')}</span>
+                <span class="wf-pill accent">{t('Zero host upgrade needed', '插件独立热更新', '外掛獨立熱更新')}</span>
               </div>
             </div>
           )}

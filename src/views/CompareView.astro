@@ -7,21 +7,23 @@ import {
   STREAMING_BENCHMARKS,
   TOOL_PROFILES,
 } from '../data/compare';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { RELEASE, routePath, tr, type Lang } from '../data/site';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const title = t(
   'Compare Solen — IDM, FDM, Downie 4, N_m3u8DL-RE, qBittorrent & Motrix/Gopeed',
   '竞品能力对照 — Solen 与 IDM、FDM、Downie 4、N_m3u8DL-RE、qBittorrent、Motrix/Gopeed',
+  '競品能力比較 — Solen 與 IDM、FDM、Downie 4、N_m3u8DL-RE、qBittorrent、Motrix/Gopeed',
 );
 const description = t(
   'An objective, reproducible comparison of Solen against IDM, FDM, Downie 4, N_m3u8DL-RE, qBittorrent, and Motrix/Gopeed with published test dates, versions, and honest boundaries.',
   '客观、克制、附公开复验样本与日期的下载器能力对照：对比 Solen 与 IDM、FDM、Downie 4、N_m3u8DL-RE、qBittorrent 及 Motrix/Gopeed，如实标注各自优势与当前未覆盖边界。',
+  '客觀、克制、附公開複驗樣本與測試日期的下載器能力比較：對照 Solen 與 IDM、FDM、Downie 4、N_m3u8DL-RE、qBittorrent 及 Motrix/Gopeed，如實標註各自優勢與目前未涵蓋邊界。',
 );
 ---
 
@@ -29,35 +31,37 @@ const description = t(
   <div class="wrap compare-page">
     <header class="sub-hero">
       <div class="meta-pill">
-        <b>{t('Evidence-first comparison', '实测与证据优先')}</b>
-        <span>{t(`Audited ${COMPARE_META.auditDate} · Aligned ${COMPARE_META.alignedDate}`, `实测 ${COMPARE_META.auditDate} · 对齐 ${COMPARE_META.alignedDate}`)}</span>
+        <b>{t('Evidence-first comparison', '实测与证据优先', '實測與證據優先')}</b>
+        <span>{t(`Audited ${COMPARE_META.auditDate} · Aligned ${COMPARE_META.alignedDate}`, `实测 ${COMPARE_META.auditDate} · 对齐 ${COMPARE_META.alignedDate}`, `實測 ${COMPARE_META.auditDate} · 對齊 ${COMPARE_META.alignedDate}`)}</span>
       </div>
       <h1 class="page-h1">
-        {t('How Solen compares — and where other tools still win.', 'Solen 与主流下载器的客观对照。')}
+        {t('How Solen compares — and where other tools still win.', 'Solen 与主流下载器的客观对照。', 'Solen 與主流下載器的客觀比較。')}
       </h1>
       <p class="lead">
         {t(
           'Every claim below distinguishes same-machine benchmarks from release-note verification. Where another tool is stronger or a Solen capability is still on the roadmap, we say so plainly.',
           '下表严格区分「同机复测结果」与「固定版本源码/文档核对」。凡是其他工具更成熟的场景、未经同机实测的指标或 Solen 尚未交付的边界，均如实单列，不做夸大。',
+          '下表嚴格區分「同機複測結果」與「固定版本原始碼／文件核對」。凡是其他工具更成熟的情境、未經同機實測的指標或 Solen 尚未交付的邊界，均如實單列，絕不誇大。',
         )}
       </p>
       <div class="cmp-hero-links">
-        <a class="btn-primary" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen')}</a>
-        <a class="btn-secondary" href="#benchmarks">{t('View 42-run streaming benchmark', '查看 42 次流媒体同机复测')} ↓</a>
-        <a class="text-link" href="#boundaries">{t('Current gaps & roadmap', '当前未覆盖边界')} ↓</a>
+        <a class="btn-primary" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen', '下載 Solen')}</a>
+        <a class="btn-secondary" href="#benchmarks">{t('View 42-run streaming benchmark', '查看 42 次流媒体同机复测', '檢視 42 次串流同機複測')} ↓</a>
+        <a class="text-link" href="#boundaries">{t('Current gaps & roadmap', '当前未覆盖边界', '目前未涵蓋邊界')} ↓</a>
       </div>
     </header>
 
     <section class="cmp-section" id="matrix" aria-labelledby="matrix-title">
       <div class="cmp-section-head">
         <div>
-          <p class="eyebrow">{t('Capability matrix', '核心维度横向对照')}</p>
-          <h2 id="matrix-title">{t('One queue across web video, files, torrents & plugins', '跨网页视频、大文件、BT 与插件生态的能力分布')}</h2>
+          <p class="eyebrow">{t('Capability matrix', '核心维度横向对照', '核心維度橫向比較')}</p>
+          <h2 id="matrix-title">{t('One queue across web video, files, torrents & plugins', '跨网页视频、大文件、BT 与插件生态的能力分布', '跨網頁影片、大型檔案、BT 與外掛生態的能力分佈')}</h2>
         </div>
         <p class="cmp-note">
           {t(
             'Reference versions: Solen ' + RELEASE.tag + ' · IDM 6.43 Build 20 · FDM 6.37.0 · Downie 4.13.9 · N_m3u8DL-RE v0.6.0-beta · qBittorrent 5.3.1 · Motrix 2.6.1 · Gopeed 2.0.0.',
             '对照版本基准：Solen ' + RELEASE.tag + ' · IDM 6.43 Build 20 · FDM 6.37.0 · Downie 4.13.9 · N_m3u8DL-RE v0.6.0-beta · qBittorrent 5.3.1 · Motrix 2.6.1 · Gopeed 2.0.0。',
+            '對照版本基準：Solen ' + RELEASE.tag + ' · IDM 6.43 Build 20 · FDM 6.37.0 · Downie 4.13.9 · N_m3u8DL-RE v0.6.0-beta · qBittorrent 5.3.1 · Motrix 2.6.1 · Gopeed 2.0.0。',
           )}
         </p>
       </div>
@@ -66,7 +70,7 @@ const description = t(
         <table class="spec-table cmp-table">
           <thead>
             <tr>
-              <th>{t('Dimension', '对比维度')}</th>
+              <th>{t('Dimension', '对比维度', '比較維度')}</th>
               <th class="col-solen">Solen</th>
               <th>IDM</th>
               <th>FDM</th>
@@ -96,6 +100,7 @@ const description = t(
         {t(
           'Note on speed & idle memory: raw public-internet throughput depends on server throttling and concurrency; idle memory across all 7 tools has not been published under a single same-machine harness yet, so we do not claim "lowest" or "fastest" without repeatable numbers.',
           '关于速度与空闲内存的说明：公网下载速度受服务端限速与并发策略影响；7 款工具的统一同机空闲内存与吞吐基准尚未全部跑完并公开发布，因此此处不标「最快」或「最低占用」。',
+          '關於速度與閒置記憶體的說明：公網下載速度取決於伺服器限速與並行策略；7 款工具的統一同機閒置記憶體與吞吐基準尚未全數完測並公開，因此此處不標榜「最快」或「最低佔用」。',
         )}
       </p>
     </section>
@@ -103,8 +108,8 @@ const description = t(
     <section class="cmp-section" id="benchmarks" aria-labelledby="bench-title">
       <div class="cmp-section-head">
         <div>
-          <p class="eyebrow">{t('Same-machine benchmark · 2026-12-17', '同机复测记录 · 2026-12-17')}</p>
-          <h2 id="bench-title">{t('Streaming integrity: hs-m3u8 vs N_m3u8DL-RE', '流媒体抗损与选轨复测：hs-m3u8 对照 N_m3u8DL-RE')}</h2>
+          <p class="eyebrow">{t('Same-machine benchmark · 2026-12-17', '同机复测记录 · 2026-12-17', '同機複測紀錄 · 2026-12-17')}</p>
+          <h2 id="bench-title">{t('Streaming integrity: hs-m3u8 vs N_m3u8DL-RE', '流媒体抗损与选轨复测：hs-m3u8 对照 N_m3u8DL-RE', '串流抗損與選軌複測：hs-m3u8 對照 N_m3u8DL-RE')}</h2>
         </div>
         <p class="cmp-note mono">
           {COMPARE_META.platform} · {COMPARE_META.hsM3u8Ref} vs {COMPARE_META.reRef}
@@ -112,11 +117,12 @@ const description = t(
       </div>
 
       <div class="callout cmp-method">
-        <strong>{t('Test setup & scope (42 runs total)', '测试条件与证据边界（共 42 次运行）')}</strong>
+        <strong>{t('Test setup & scope (42 runs total)', '测试条件与证据边界（共 42 次运行）', '測試條件與證據邊界（共 42 次執行）')}</strong>
         <p>
           {t(
             'Loopback HTTP server, concurrency 6, MKV output, 12-second 25 fps source (300 frames). Each of the 7 cases ran 3 alternating rounds per engine with identical results across all 3 rounds. Outputs were checked frame-by-frame with ffprobe (-count_frames -show_streams) and per-track SHA-256 streamhash. This benchmark tests engine artifacts only — not Solen desktop UI or public network speed.',
             '本机回环 HTTP 服务、并发 6、MKV 封装、12 秒 25 fps 原片（300 帧）。7 组样本每引擎各交替运行 3 轮（共 42 次），逐帧（ffprobe -count_frames -show_streams）与逐轨摘要（ffmpeg -map 0 -f streamhash -hash sha256 -）三轮结果完全一致。此处仅验证引擎产物，不代表桌面交互或公网速度。',
+            '本機迴路 HTTP 伺服器、並行 6、MKV 封裝、12 秒 25 fps 原片（300 幀）。7 組樣本每引擎交替執行 3 輪（共 42 次），逐幀（ffprobe -count_frames -show_streams）與逐軌雜湊（ffmpeg -map 0 -f streamhash -hash sha256 -）三輪結果完全一致。此處僅驗證引擎產物，不代表桌面操作或公網速度。',
           )}
         </p>
       </div>
@@ -125,10 +131,10 @@ const description = t(
         <table class="spec-table">
           <thead>
             <tr>
-              <th>{t('Controlled sample', '受控样本')}</th>
+              <th>{t('Controlled sample', '受控样本', '受控樣本')}</th>
               <th class="col-solen">hs-m3u8 (Core 0.3.3)</th>
               <th>N_m3u8DL-RE (v0.6.0-beta)</th>
-              <th>{t('Verification note', '复核说明')}</th>
+              <th>{t('Verification note', '复核说明', '複核說明')}</th>
             </tr>
           </thead>
           <tbody>
@@ -146,21 +152,22 @@ const description = t(
 
       <div class="cmp-repro">
         <div>
-          <h3>{t('Reproduce on your own machine', '在本机公开复验')}</h3>
+          <h3>{t('Reproduce on your own machine', '在本机公开复验', '在本機公開複驗')}</h3>
           <p>
             {t(
               'Start with our public 8-second HLS film Second Contact. Downloading 720p as MP4 in Solen produces a 1280 × 720, 192-frame file whose SHA-256 you can verify directly:',
               '可使用本网站公开托管的 8 秒 HLS 短片《食既》进行复验：在 Solen 中选 720p 保存为 MP4，应得到 1280 × 720、192 帧成品，可直接核对 SHA-256：',
+              '可使用本網站公開託管的 8 秒 HLS 短片《食既》進行複驗：在 Solen 中選擇 720p 並儲存為 MP4，應得到 1280 × 720、192 幀成品，可直接比對 SHA-256：',
             )}
           </p>
           <code class="cmp-sha">{COMPARE_META.sampleSha256}</code>
         </div>
         <div class="cmp-repro-links">
           <a class="btn-secondary" href={routePath(lang, 'watch/second-contact') + '/'}>
-            {t('Open Second Contact sample', '打开《食既》公开样片')} →
+            {t('Open Second Contact sample', '打开《食既》公开样片', '開啟《食既》公開樣片')} →
           </a>
           <a class="text-link" href={routePath(lang, 'guide') + '#benchmarks'}>
-            {t('Read verification guide', '查看核验步骤')} →
+            {t('Read verification guide', '查看核验步骤', '檢視驗證步驟')} →
           </a>
         </div>
       </div>
@@ -169,8 +176,8 @@ const description = t(
     <section class="cmp-section" id="profiles" aria-labelledby="profiles-title">
       <div class="cmp-section-head">
         <div>
-          <p class="eyebrow">{t('Tool-by-tool perspective', '各工具定位与适用场景')}</p>
-          <h2 id="profiles-title">{t('When to keep your current tool — and when Solen fits better', '什么时候继续用现有工具，什么时候适合切到 Solen')}</h2>
+          <p class="eyebrow">{t('Tool-by-tool perspective', '各工具定位与适用场景', '各工具定位與適用情境')}</p>
+          <h2 id="profiles-title">{t('When to keep your current tool — and when Solen fits better', '什么时候继续用现有工具，什么时候适合切到 Solen', '何時繼續使用現有工具，何時適合改用 Solen')}</h2>
         </div>
       </div>
 
@@ -183,11 +190,11 @@ const description = t(
             </div>
             <p class="cmp-scope mono">{tool.scope[lang]}</p>
             <div class="cmp-card-block">
-              <span class="cmp-label">{t('Where it shines', '对方优势')}</span>
+              <span class="cmp-label">{t('Where it shines', '对方优势', '對方優勢')}</span>
               <p>{tool.strengths[lang]}</p>
             </div>
             <div class="cmp-card-block">
-              <span class="cmp-label accent">{t('Where Solen fits', '何时选 Solen')}</span>
+              <span class="cmp-label accent">{t('Where Solen fits', '何时选 Solen', '何時選 Solen')}</span>
               <p>{tool.whenSolenFits[lang]}</p>
             </div>
           </article>
@@ -198,8 +205,8 @@ const description = t(
     <section class="cmp-section" id="boundaries" aria-labelledby="boundaries-title">
       <div class="cmp-section-head">
         <div>
-          <p class="eyebrow">{t('Honest boundaries', '当前未覆盖边界与路线')}</p>
-          <h2 id="boundaries-title">{t('What Solen does not cover yet', 'Solen 目前尚未覆盖或仍在演进的能力')}</h2>
+          <p class="eyebrow">{t('Honest boundaries', '当前未覆盖边界与路线', '目前未涵蓋邊界與路線')}</p>
+          <h2 id="boundaries-title">{t('What Solen does not cover yet', 'Solen 目前尚未覆盖或仍在演进的能力', 'Solen 目前尚未涵蓋或仍在演進的能力')}</h2>
         </div>
       </div>
 

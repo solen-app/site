@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import ShareDialog from '../components/ShareDialog.astro';
-import { NAV_ITEMS, RELEASE, routePath, type Lang, type PageKey } from '../data/site';
+import { LANG_META, mediaLang, NAV_ITEMS, RELEASE, routePath, tr, type Lang, type PageKey } from '../data/site';
 
 interface Props {
   lang: Lang;
@@ -12,23 +12,30 @@ interface Props {
 }
 
 const { lang, page, title, description, image } = Astro.props;
-const zh = lang === 'zh';
-const preview = image ?? '/screenshots/solen-071-' + lang + '.jpg';
+const meta = LANG_META[lang];
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const preview = image ?? '/screenshots/solen-071-' + mediaLang(lang) + '.jpg';
 const previewAlt = image
-  ? zh ? '无声短片《食既》，群山之上的日全食' : 'Second Contact, a silent eclipse above the mountains'
-  : zh ? 'Solen 开源桌面下载器，选择 720p 画质并保存为 MP4' : 'Solen desktop downloader with 720p quality and MP4 output selected';
+  ? t('Second Contact, a silent eclipse above the mountains', '无声短片《食既》，群山之上的日全食', '無聲短片《食既》，群山之上的日全食')
+  : t('Solen desktop downloader with 720p quality and MP4 output selected', 'Solen 开源桌面下载器，选择 720p 画质并保存为 MP4', 'Solen 開源桌面下載器，已選擇 720p 畫質並儲存為 MP4');
 const path = Astro.url.pathname.replace(/\/?$/, '/');
-const en = path.replace(/^\/zh(?=\/|$)/, '') || '/';
+const en = path.replace(/^\/zh(?:-hant)?(?=\/|$)/, '') || '/';
 const cn = '/zh' + en;
+const hant = '/zh-hant' + en;
 const absolute = (value: string) => new URL(value, Astro.site).href;
 const nav = NAV_ITEMS[lang];
 const home = routePath(lang, 'home');
 const extension = page.startsWith('extensions/');
 const autoLanguage = page === 'home' || extension;
-const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?lang=en' : '') : cn;
+const langLinks: Array<{ code: Lang; label: string; href: string; hreflang: string }> = [
+  { code: 'en', label: 'English', href: page === 'not-found' ? '/?lang=en' : en + (autoLanguage ? '?lang=en' : ''), hreflang: 'en' },
+  { code: 'zh', label: '简体中文', href: page === 'not-found' ? '/zh/' : cn, hreflang: 'zh-Hans' },
+  { code: 'zh-hant', label: '繁體中文', href: page === 'not-found' ? '/zh-hant/' : hant, hreflang: 'zh-Hant' },
+];
+const alternateLocales = (['en', 'zh', 'zh-hant'] as const).filter((code) => code !== lang);
 ---
 <!doctype html>
-<html lang={zh ? 'zh-CN' : 'en'} data-theme="eclipse" data-page={page} data-auto-language={!zh && autoLanguage ? '' : undefined}>
+<html lang={meta.htmlLang} data-theme="eclipse" data-page={page} data-auto-language={lang === 'en' && autoLanguage ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,6 +46,7 @@ const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?la
       <link rel="canonical" href={absolute(path)} />
       <link rel="alternate" hreflang="en" href={absolute(en)} />
       <link rel="alternate" hreflang="zh-Hans" href={absolute(cn)} />
+      <link rel="alternate" hreflang="zh-Hant" href={absolute(hant)} />
       <link rel="alternate" hreflang="x-default" href={absolute(en)} />
     </>}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -47,8 +55,8 @@ const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?la
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={absolute(path)} />
-    <meta property="og:locale" content={zh ? 'zh_CN' : 'en_US'} />
-    <meta property="og:locale:alternate" content={zh ? 'en_US' : 'zh_CN'} />
+    <meta property="og:locale" content={meta.ogLocale} />
+    {alternateLocales.map((code) => <meta property="og:locale:alternate" content={LANG_META[code].ogLocale} />)}
     <meta property="og:image" content={absolute(preview)} />
     <meta property="og:image:alt" content={previewAlt} />
     <meta property="og:image:width" content={image ? '1280' : '1200'} />
@@ -68,42 +76,62 @@ const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?la
           preferredLanguage = navigator.language;
         }
         document.documentElement.dataset.theme = theme === 'blood' ? 'blood' : 'eclipse';
-        if (document.documentElement.hasAttribute('data-auto-language') && !params.has('lang') && (preferredLanguage || navigator.language).toLowerCase().startsWith('zh')) {
-          location.replace('/zh' + location.pathname + location.search + location.hash);
+        if (document.documentElement.hasAttribute('data-auto-language') && !params.has('lang')) {
+          const langTag = (preferredLanguage || navigator.language || '').toLowerCase();
+          if (langTag === 'zh-hant' || /^zh-(?:tw|hk|mo|hant)/.test(langTag)) {
+            location.replace('/zh-hant' + location.pathname + location.search + location.hash);
+          } else if (langTag.startsWith('zh')) {
+            location.replace('/zh' + location.pathname + location.search + location.hash);
+          }
         }
       })();
     </script>
   </head>
   <body>
-    <a href="#main" class="skip">{zh ? '跳到正文' : 'Skip to content'}</a>
+    <a href="#main" class="skip">{t('Skip to content', '跳到正文', '跳至主內容')}</a>
     {(extension || ['plugins', 'download', 'privacy', 'guide', 'community', 'features', 'compare'].includes(page)) && <canvas id="corona-bg" aria-hidden="true"></canvas>}
     <div class="site-shell">
       <header class="site-head">
         <div class="wrap head-row">
-          <a class="wordmark" href={home} aria-label={zh ? 'Solen 首页' : 'Solen home'}>
+          <a class="wordmark" href={home} aria-label={t('Solen home', 'Solen 首页', 'Solen 首頁')}>
             <img src="/favicon.svg" alt="" width="38" height="38" />Solen
           </a>
-          <nav class="wide-nav" aria-label={zh ? '主导航' : 'Main navigation'}>
+          <nav class="wide-nav" aria-label={t('Main navigation', '主导航', '主導覽')}>
             {nav.map(item => <a href={item.href} aria-current={page === item.key ? 'page' : undefined}>{item.label}</a>)}
           </nav>
           <div class="head-tools">
             <button class="theme-toggle" type="button" hidden
-              aria-label={zh ? '血月外观' : 'Blood Moon theme'} aria-pressed="false"
-              title={zh ? '切换日蚀与血月外观' : 'Switch Eclipse / Blood Moon'}>
+              aria-label={t('Blood Moon theme', '血月外观', '血月外觀')} aria-pressed="false"
+              title={t('Switch Eclipse / Blood Moon', '切换日蚀与血月外观', '切換日蝕與血月外觀')}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 1 0 16.4c3.4-3.7 3.4-12.7 0-16.4Z" fill="currentColor" stroke="none"/></svg>
             </button>
-            <a class="language" aria-label={zh ? 'EN · English' : '中文 · 简体中文'} lang={zh ? 'en' : 'zh-CN'} href={alternate} hreflang={zh ? 'en' : 'zh-Hans'} data-language={zh ? 'en' : 'zh'}>{zh ? 'EN' : '中文'}</a>
+            <details class="lang-menu">
+              <summary aria-label={t('Switch language', '切换语言', '切換語言')}>{meta.shortLabel} ▾</summary>
+              <nav class="lang-list" aria-label={t('Languages', '语言选择', '語言選擇')}>
+                {langLinks.map((item) => (
+                  <a
+                    href={item.href}
+                    lang={LANG_META[item.code].htmlLang}
+                    hreflang={item.hreflang}
+                    data-language={item.code}
+                    aria-current={item.code === lang ? 'true' : undefined}
+                  >
+                    <span>{item.label}</span>
+                  </a>
+                ))}
+              </nav>
+            </details>
             <a class="git-link" aria-label="GitHub" href={RELEASE.repoUrl}>
               <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.06c-3.09.67-3.75-1.31-3.75-1.31-.5-1.28-1.23-1.62-1.23-1.62-1.01-.69.08-.68.08-.68 1.11.08 1.7 1.15 1.7 1.15 1 .1 1.58 2.25 3.27.94.1-.72.39-1.21.7-1.49-2.47-.28-5.07-1.24-5.07-5.49 0-1.22.43-2.21 1.14-2.99-.12-.28-.5-1.42.11-2.95 0 0 .93-.3 3.05 1.14a10.64 10.64 0 0 1 5.55 0c2.12-1.44 3.05-1.14 3.05-1.14.61 1.53.23 2.67.11 2.95.71.78 1.14 1.77 1.14 2.99 0 4.26-2.61 5.21-5.09 5.48.4.35.75 1.02.75 2.06v3.02c0 .3.2.65.76.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
               <span>GitHub</span>
             </a>
-            <a class="btn-secondary nav-download" href={routePath(lang, 'download')} aria-current={page === 'download' ? 'page' : undefined}>{zh ? '下载' : 'Download'}</a>
+            <a class="btn-secondary nav-download" href={routePath(lang, 'download')} aria-current={page === 'download' ? 'page' : undefined}>{t('Download', '下载', '下載')}</a>
             <details class="small-nav">
-              <summary aria-label={zh ? '导航菜单' : 'Navigation menu'}><i></i><i></i></summary>
-              <nav aria-label={zh ? '移动导航' : 'Mobile navigation'}>
+              <summary aria-label={t('Navigation menu', '导航菜单', '導覽選單')}><i></i><i></i></summary>
+              <nav aria-label={t('Mobile navigation', '移动导航', '行動版導覽')}>
                 {nav.map(item => <a href={item.href} aria-current={page === item.key ? 'page' : undefined}>{item.label}</a>)}
                 <a href={RELEASE.repoUrl} class="mobile-github">GitHub ↗</a>
-                <a href={routePath(lang, 'privacy')}>{zh ? '隐私与联网' : 'Privacy'}</a>
+                <a href={routePath(lang, 'privacy')}>{t('Privacy', '隐私与联网', '隱私與連線')}</a>
               </nav>
             </details>
           </div>
@@ -113,14 +141,14 @@ const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?la
       <footer class="site-end">
         <div class="wrap end-row">
           <a class="wordmark" href={home}><img src="/favicon.svg" alt="" width="32" height="32" />Solen</a>
-          <span class="end-license"><a href={RELEASE.repoUrl + '/blob/main/LICENSE'}>{zh ? 'MIT 开源许可' : 'MIT licensed'}</a></span>
-          <nav aria-label={zh ? '项目链接' : 'Project links'}>
-            <a href={routePath(lang, 'about')}>{zh ? '关于' : 'About'}</a>
-            <a href={routePath(lang, 'community')}>{zh ? '社区与支持' : 'Community'}</a>
+          <span class="end-license"><a href={RELEASE.repoUrl + '/blob/main/LICENSE'}>{t('MIT licensed', 'MIT 开源许可', 'MIT 開源授權')}</a></span>
+          <nav aria-label={t('Project links', '项目链接', '專案連結')}>
+            <a href={routePath(lang, 'about')}>{t('About', '关于', '關於')}</a>
+            <a href={routePath(lang, 'community')}>{t('Community', '社区与支持', '社群與支援')}</a>
             <a href={RELEASE.repoUrl}>GitHub</a>
-            <a href={RELEASE.repoUrl + '/releases'}>{zh ? '版本记录' : 'Releases'}</a>
-            <button type="button" data-share="home" hidden>{zh ? '分享 Solen' : 'Share Solen'} ↗</button>
-            <a href={routePath(lang, 'privacy')}>{zh ? '隐私与联网' : 'Privacy'}</a>
+            <a href={RELEASE.repoUrl + '/releases'}>{t('Releases', '版本记录', '版本紀錄')}</a>
+            <button type="button" data-share="home" hidden>{t('Share Solen', '分享 Solen', '分享 Solen')} ↗</button>
+            <a href={routePath(lang, 'privacy')}>{t('Privacy', '隐私与联网', '隱私與連線')}</a>
           </nav>
         </div>
       </footer>
@@ -153,22 +181,31 @@ const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?la
         syncTheme();
         window.dispatchEvent(new CustomEvent('solen:theme', { detail: { theme } }));
       });
-      const language = document.querySelector<HTMLAnchorElement>('a[data-language]')!;
-      language.addEventListener('click', () => {
-        remember('solen-lang', language.dataset.language!);
-        language.hash = location.hash;
-      });
-
-      const menu = document.querySelector<HTMLDetailsElement>('.small-nav')!;
-      function closeMenu(event: Event) {
-        if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+      for (const language of document.querySelectorAll<HTMLAnchorElement>('a[data-language]')) {
+        language.addEventListener('click', () => {
+          remember('solen-lang', language.dataset.language!);
+          language.hash = location.hash;
+        });
       }
-      document.addEventListener('click', closeMenu);
-      document.addEventListener('focusin', closeMenu);
+
+      const langMenu = document.querySelector<HTMLDetailsElement>('.lang-menu');
+      const menu = document.querySelector<HTMLDetailsElement>('.small-nav')!;
+      function closeMenus(event: Event) {
+        const target = event.target as Node;
+        if (menu.open && !menu.contains(target)) menu.open = false;
+        if (langMenu?.open && !langMenu.contains(target)) langMenu.open = false;
+      }
+      document.addEventListener('click', closeMenus);
+      document.addEventListener('focusin', closeMenus);
       document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.open) {
+        if (event.key !== 'Escape') return;
+        if (menu.open) {
           menu.open = false;
           menu.querySelector('summary')!.focus();
+        }
+        if (langMenu?.open) {
+          langMenu.open = false;
+          langMenu.querySelector('summary')!.focus();
         }
       });
 
@@ -187,13 +224,13 @@ const alternate = page === 'not-found' ? '/zh/' : zh ? en + (autoLanguage ? '?la
             field.rows = 3;
             field.readOnly = true;
             field.dataset.manualCopy = '';
-            field.setAttribute('aria-label', root.lang.startsWith('zh') ? '手动复制' : 'Copy manually');
+            field.setAttribute('aria-label', root.lang === 'zh-Hant' ? '手動複製' : root.lang.startsWith('zh') ? '手动复制' : 'Copy manually');
             button.after(field);
           }
           field.value = button.dataset.copyText;
           field.focus();
           field.select();
-          button.textContent = root.lang.startsWith('zh') ? '请手动复制' : 'Copy manually';
+          button.textContent = root.lang === 'zh-Hant' ? '請手動複製' : root.lang.startsWith('zh') ? '请手动复制' : 'Copy manually';
         }
         setTimeout(() => { button.textContent = initial; }, 2000);
       });

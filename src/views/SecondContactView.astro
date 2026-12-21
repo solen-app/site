@@ -1,44 +1,45 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { routePath, type Lang } from '../data/site';
+import { routePath, tr, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
-const film = t('Second Contact', '食既');
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const film = t('Second Contact', '食既', '食既');
 const sample = '/sample/eclipse';
 const webpage = routePath(lang, 'watch/second-contact') + '/';
 const description = t(
   'An eight-second silent film of a solar eclipse over the mountains. Watch it here or paste this page into Solen to save a copy.',
   '月影掠过群山上空的太阳。在线观看这部八秒无声短片，或把本页地址粘贴到 Solen，将它保存下来。',
+  '月影掠過群山上空的太陽。線上觀賞這部八秒無聲短片，或將本頁網址貼到 Solen 下載保存。',
 );
 ---
 <BaseLayout lang={lang} page="watch/second-contact" title={film + ' — Solen'} description={description} image={sample + '/poster.jpg'}>
   <article class="wrap cinema">
     <header>
       <h1>{film}</h1>
-      <p>{t('A Solen original · 00:08 · Silent film', 'Solen 原创 · 00:08 · 无声短片')}</p>
+      <p>{t('A Solen original · 00:08 · Silent film', 'Solen 原创 · 00:08 · 无声短片', 'Solen 原創 · 00:08 · 無聲短片')}</p>
     </header>
     <video width="1280" height="720" controls playsinline preload="none" poster={sample + '/poster.jpg'}
-      aria-label={t('Second Contact, a solar eclipse above mountain ridges', '《食既》，群山上空的日全食')}>
+      aria-label={t('Second Contact, a solar eclipse above mountain ridges', '《食既》，群山上空的日全食', '《食既》，群山上空的日全食')}>
       <source src={sample + '/master.m3u8'} type="application/vnd.apple.mpegurl" />
       <source src={sample + '/eclipse.mp4'} type="video/mp4" />
-      <a href={sample + '/eclipse.mp4'}>{t('Watch the MP4', '播放 MP4')}</a>
+      <a href={sample + '/eclipse.mp4'}>{t('Watch the MP4', '播放 MP4', '播放 MP4')}</a>
     </video>
     <section class="save-film">
       <div>
-        <h2>{t('Save this film with Solen', '用 Solen 保存这部短片')}</h2>
-        <p>{t('Paste the page link into Solen. Pick HLS for a choice of 720p or 360p, or select the MP4 to download directly.', '把本页地址粘贴到 Solen。选择 HLS 可挑选 720p 或 360p 画质，也可以直接下载 MP4。')}</p>
+        <h2>{t('Save this film with Solen', '用 Solen 保存这部短片', '用 Solen 下載這部短片')}</h2>
+        <p>{t('Paste the page link into Solen. Pick HLS for a choice of 720p or 360p, or select the MP4 to download directly.', '把本页地址粘贴到 Solen。选择 HLS 可挑选 720p 或 360p 画质，也可以直接下载 MP4。', '將本頁網址貼到 Solen。選擇 HLS 可挑選 720p 或 360p 畫質，亦可直接下載 MP4。')}</p>
         <a class="address" id="film-address" href={webpage}>{new URL(webpage, Astro.site).href}</a>
-        <p><a class="text-link" href={routePath(lang, 'guide') + '#benchmarks'}>{t('Check the saved 720p file', '核对 720p 成片参数')} →</a></p>
+        <p><a class="text-link" href={routePath(lang, 'guide') + '#benchmarks'}>{t('Check the saved 720p file', '核对 720p 成片参数', '驗證 720p 成品參數')} →</a></p>
       </div>
       <div class="actions">
         <button class="btn-primary" type="button" id="copy-page" hidden data-copy-text={new URL(webpage, Astro.site).href}
-          data-copied-label={t('Link copied', '已复制链接')} aria-live="polite">{t('Copy page link', '复制本页链接')}</button>
-        <button class="btn-secondary" type="button" data-share="film" hidden>{t('Share film', '分享短片')} ↗</button>
+          data-copied-label={t('Link copied', '已复制链接', '已複製連結')} aria-live="polite">{t('Copy page link', '复制本页链接', '複製本頁連結')}</button>
+        <button class="btn-secondary" type="button" data-share="film" hidden>{t('Share film', '分享短片', '分享短片')} ↗</button>
         <div class="more-links">
-          <a href={routePath(lang, 'guide') + '#tour'}>{t('Walkthrough', '下载步骤')}</a>
-          <a href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')}</a>
+          <a href={routePath(lang, 'guide') + '#tour'}>{t('Walkthrough', '下载步骤', '下載步驟')}</a>
+          <a href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen', '下載 Solen')}</a>
         </div>
       </div>
     </section>

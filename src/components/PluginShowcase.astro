@@ -1,6 +1,6 @@
 ---
 import { OFFICIAL_PLUGINS } from '../data/plugins-catalog';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { RELEASE, routePath, tr, type Lang } from '../data/site';
 
 interface Props {
   lang: Lang;
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { lang, headingId = 'plugin-showcase-title', compact = false } = Astro.props;
-const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const basePluginsPath = routePath(lang, 'plugins');
 const repoUrl = RELEASE.pluginsRepoUrl;
 ---
@@ -17,29 +17,31 @@ const repoUrl = RELEASE.pluginsRepoUrl;
 <section class={`plugin-showcase ${compact ? 'is-compact' : ''}`} aria-labelledby={headingId}>
   <div class="ps-head">
     <div>
-      <p class="eyebrow">{t('Official plugin catalog', '官方合规插件橱窗')}</p>
+      <p class="eyebrow">{t('Official plugin catalog', '官方合规插件橱窗', '官方合規外掛櫥窗')}</p>
       <h2 id={headingId}>
         {t(
           'Native UI inside OS sandboxes. Install only what you need.',
           '原生声明式界面与 OS 沙盒隔离，按需扩展来源。',
+          '原生宣告式介面與 OS 沙箱隔離，按需擴充下載來源。',
         )}
       </h2>
     </div>
     <div class="ps-head-links">
       <a class="read" href={compact ? basePluginsPath : `${repoUrl}/tree/main/plugins`}>
         {compact
-          ? t('Open full plugin catalog', '查看完整插件说明')
-          : t('Browse solen-app/plugins on GitHub', '在 GitHub 查看官方插件仓')} →
+          ? t('Open full plugin catalog', '查看完整插件说明', '檢視完整外掛說明')
+          : t('Browse solen-app/plugins on GitHub', '在 GitHub 查看官方插件仓', '於 GitHub 檢視官方外掛儲存庫')} →
       </a>
     </div>
   </div>
 
   <div class="ps-mirror-note callout">
-    <strong>{t('Global CDN & Mainland China edge mirror built in', '内置全球分发与国内边缘镜像加速')}</strong>
+    <strong>{t('Global CDN & Mainland China edge mirror built in', '内置全球分发与国内边缘镜像加速', '內建全球分發與邊緣鏡像加速')}</strong>
     <span>
       {t(
         'Solen automatically falls back to https://solenapp.org/mirror/plugins/index-v2.json when GitHub Releases times out, keeping identical byte-length, SHA-256, and minisign verification.',
         '桌面端直连 GitHub Releases 超时或连接重置时，自动切换至 https://solenapp.org/mirror/plugins/index-v2.json 只读边缘镜像；客户端维持 100% 相同的字节长度、SHA-256 与 minisign 签名核验。',
+        '桌面端直連 GitHub Releases 逾時或連線重設時，會自動切換至 https://solenapp.org/mirror/plugins/index-v2.json 唯讀邊緣鏡像；用戶端維持 100% 相同的位元組長度、SHA-256 與 minisign 簽章驗證。',
       )}
     </span>
   </div>
@@ -56,8 +58,8 @@ const repoUrl = RELEASE.pluginsRepoUrl;
             </div>
             <span class={`ps-badge mono ${plugin.sandboxed ? 'is-sandbox' : 'is-unsandboxed'}`}>
               {plugin.sandboxed
-                ? t('OS Sandboxed', 'OS 沙盒')
-                : t('Unsandboxed', '未启用沙盒')}
+                ? t('OS Sandboxed', 'OS 沙盒', 'OS 沙箱')
+                : t('Unsandboxed', '未启用沙盒', '未啟用沙箱')}
             </span>
           </div>
 

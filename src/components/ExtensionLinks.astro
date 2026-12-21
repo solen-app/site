@@ -1,10 +1,10 @@
 ---
-import { BROWSERS, routePath, type ExtensionBrowser, type Lang } from '../data/site';
+import { BROWSERS, routePath, tr, type ExtensionBrowser, type Lang } from '../data/site';
 
 interface Props { lang: Lang; current?: ExtensionBrowser['id'] }
 const { lang, current } = Astro.props;
 ---
-<nav class="browsers" aria-label={lang === 'zh' ? '浏览器扩展安装指南' : 'Browser extension setup'}>
+<nav class="browsers" aria-label={tr(lang, 'Browser extension setup', '浏览器扩展安装指南', '瀏覽器擴充功能安裝指南')}>
   {BROWSERS.map(({ id, name }) =>
     <a href={routePath(lang, `extensions/${id}`) + (lang === 'en' ? '/?lang=en' : '/')} aria-current={id === current ? 'page' : undefined}>
       {name}

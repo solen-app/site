@@ -1,7 +1,51 @@
 import published from './release.json';
 
-export type Lang = 'en' | 'zh';
+export type Lang = 'en' | 'zh' | 'zh-hant';
 export type PageKey = 'home' | 'features' | 'compare' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
+
+export const LANG_META: Record<Lang, {
+  htmlLang: string;
+  hreflang: string;
+  ogLocale: string;
+  shortLabel: string;
+  nativeLabel: string;
+  prefix: string;
+}> = {
+  en: {
+    htmlLang: 'en',
+    hreflang: 'en',
+    ogLocale: 'en_US',
+    shortLabel: 'EN',
+    nativeLabel: 'English',
+    prefix: '',
+  },
+  zh: {
+    htmlLang: 'zh-CN',
+    hreflang: 'zh-Hans',
+    ogLocale: 'zh_CN',
+    shortLabel: '简',
+    nativeLabel: '简体中文',
+    prefix: '/zh',
+  },
+  'zh-hant': {
+    htmlLang: 'zh-Hant',
+    hreflang: 'zh-Hant',
+    ogLocale: 'zh_TW',
+    shortLabel: '繁',
+    nativeLabel: '繁體中文',
+    prefix: '/zh-hant',
+  },
+};
+
+export function tr<T>(lang: Lang, en: T, zh: T, zhHant: T): T {
+  if (lang === 'zh') return zh;
+  if (lang === 'zh-hant') return zhHant;
+  return en;
+}
+
+export function mediaLang(lang: Lang): 'en' | 'zh' {
+  return lang === 'en' ? 'en' : 'zh';
+}
 
 const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
@@ -60,8 +104,9 @@ export const RELEASE = {
 
 export function routePath(lang: Lang, page: PageKey): string {
   const base = page === 'home' ? '' : `/${page}`;
-  if (lang === 'zh') {
-    return `/zh${base}`;
+  const prefix = LANG_META[lang].prefix;
+  if (prefix) {
+    return `${prefix}${base}`;
   }
   return base || '/';
 }
@@ -82,5 +127,13 @@ export const NAV_ITEMS: Record<Lang, Array<{ key: PageKey; label: string; href: 
     { key: 'plugins', label: '插件', href: '/zh/plugins' },
     { key: 'community', label: '社区与支持', href: '/zh/community' },
     { key: 'about', label: '关于', href: '/zh/about' },
+  ],
+  'zh-hant': [
+    { key: 'features', label: '功能', href: '/zh-hant/features' },
+    { key: 'compare', label: '比較', href: '/zh-hant/compare' },
+    { key: 'guide', label: '使用指南', href: '/zh-hant/guide' },
+    { key: 'plugins', label: '外掛', href: '/zh-hant/plugins' },
+    { key: 'community', label: '社群與支援', href: '/zh-hant/community' },
+    { key: 'about', label: '關於', href: '/zh-hant/about' },
   ],
 };

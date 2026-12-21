@@ -23,6 +23,7 @@ export default defineConfig({
         locales: {
           en: 'en-US',
           zh: 'zh-CN',
+          'zh-hant': 'zh-Hant',
         },
       },
     }),

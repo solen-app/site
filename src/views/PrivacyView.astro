@@ -1,68 +1,68 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { RELEASE, routePath, tr, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const sections = [
-  ['summary', t('Accounts and telemetry', '账号与遥测')],
-  ['network', t('Network connections', '应用联网')],
-  ['local', t('Local data & diagnostics', '本地数据与诊断脱敏')],
-  ['extension', t('Browser extension', '浏览器扩展')],
-  ['plugins', t('Plugin isolation & auth', '插件隔离与授权')],
-  ['website', t('Website', '官网')],
-  ['contact', t('Project source', '查看源码')],
+  ['summary', t('Accounts and telemetry', '账号与遥测', '帳號與遙測')],
+  ['network', t('Network connections', '应用联网', '應用程式連線')],
+  ['local', t('Local data & diagnostics', '本地数据与诊断脱敏', '本機資料與診斷去識別')],
+  ['extension', t('Browser extension', '浏览器扩展', '瀏覽器擴充功能')],
+  ['plugins', t('Plugin isolation & auth', '插件隔离与授权', '外掛隔離與授權')],
+  ['website', t('Website', '官网', '官方網站')],
+  ['contact', t('Project source', '查看源码', '檢視原始碼')],
 ];
 const connections = [
-  [t('Files and video', '文件与视频'), t('Downloading contacts the source website and its media servers. The built-in browser also loads content and sign-in pages from the site you open.', '下载会连接来源网站及其媒体服务器。使用内置网页时，也会加载你打开的网站内容和登录页面。')],
-  [t('BitTorrent tracker lists', 'BT 公共 Tracker 列表'), t('When Solen starts its first BitTorrent session, it refreshes the cached public tracker lists in the background. For each list, it tries cdn.jsdelivr.net first, then ngosang.github.io and raw.githubusercontent.com if needed.', '首次建立 BT 会话时，Solen 会在后台刷新本机缓存的公共 Tracker 列表。每份列表先从 cdn.jsdelivr.net 获取，失败时依次尝试 ngosang.github.io 和 raw.githubusercontent.com。')],
-  [t('Finding peers', 'BT 节点发现'), t('Other peers can see your network address. Public torrents can use DHT and public trackers. A magnet link with no trackers can use the public lists while Solen retrieves metadata. Once Solen identifies a private torrent, it disables DHT, PEX and LSD and uses only the trackers listed in that torrent.', '参与传输的节点可以看到你的网络地址。公开种子可使用 DHT 和公共 Tracker。磁力链接未指定 Tracker 时，获取种子信息的过程也可能用到公共列表。识别出私有种子后，Solen 会对该种子禁用 DHT、PEX 和 LSD，只使用种子自带的 Tracker。')],
-  [t('App and plugin updates', '应用与插件更新'), t('Release checks and installer downloads contact GitHub. Installing plugins can also contact a configured repository (reading index-v2.json with index.json fallback) and the distribution servers listed in its verified wheel lockfiles.', '检查应用更新和获取安装包会访问 GitHub。安装或更新插件时会访问设置中的插件仓库（优先读取 index-v2.json，遇 404 回退 index.json）以及经 SHA-256 校验的依赖包分发服务器。')],
-  ['PikPak', t('If you connect your own account and offload a magnet, its address is sent to PikPak. Solen uses your authorization to retrieve the resulting files.', '连接自己的账号并使用云离线时，磁力链接会发送给 PikPak。Solen 使用你的授权取回生成的文件。')],
+  [t('Files and video', '文件与视频', '檔案與影片'), t('Downloading contacts the source website and its media servers. The built-in browser also loads content and sign-in pages from the site you open.', '下载会连接来源网站及其媒体服务器。使用内置网页时，也会加载你打开的网站内容和登录页面。', '下載會連接來源網站及其媒體伺服器。使用內建網頁時，亦會載入你開啟的網站內容與登入頁面。')],
+  [t('BitTorrent tracker lists', 'BT 公共 Tracker 列表', 'BT 公開 Tracker 清單'), t('When Solen starts its first BitTorrent session, it refreshes the cached public tracker lists in the background. For each list, it tries cdn.jsdelivr.net first, then ngosang.github.io and raw.githubusercontent.com if needed.', '首次建立 BT 会话时，Solen 会在后台刷新本机缓存的公共 Tracker 列表。每份列表先从 cdn.jsdelivr.net 获取，失败时依次尝试 ngosang.github.io 和 raw.githubusercontent.com。', '首次建立 BT 工作階段時，Solen 會在背景更新本機快取的公開 Tracker 清單。每份清單先嘗試 cdn.jsdelivr.net，失敗時依序改試 ngosang.github.io 與 raw.githubusercontent.com。')],
+  [t('Finding peers', 'BT 节点发现', 'BT 節點探索'), t('Other peers can see your network address. Public torrents can use DHT and public trackers. A magnet link with no trackers can use the public lists while Solen retrieves metadata. Once Solen identifies a private torrent, it disables DHT, PEX and LSD and uses only the trackers listed in that torrent.', '参与传输的节点可以看到你的网络地址。公开种子可使用 DHT 和公共 Tracker。磁力链接未指定 Tracker 时，获取种子信息的过程也可能用到公共列表。识别出私有种子后，Solen 会对该种子禁用 DHT、PEX 和 LSD，只使用种子自带的 Tracker。', '參與傳輸的節點可看到你的網路位址。公開種子可使用 DHT 與公開 Tracker。磁力連結未指定 Tracker 時，擷取中繼資料過程亦可能使用公開清單。辨識為私有種子後，Solen 會對該種子停用 DHT、PEX 與 LSD，僅使用種子內建 Tracker。')],
+  [t('App and plugin updates', '应用与插件更新', '應用程式與外掛更新'), t('Release checks and installer downloads contact GitHub. Installing plugins can also contact a configured repository (reading index-v2.json with index.json fallback) and the distribution servers listed in its verified wheel lockfiles.', '检查应用更新和获取安装包会访问 GitHub。安装或更新插件时会访问设置中的插件仓库（优先读取 index-v2.json，遇 404 回退 index.json）以及经 SHA-256 校验的依赖包分发服务器。', '檢查更新與下載安裝檔會連線至 GitHub。安裝或更新外掛時會存取設定的外掛儲存庫（優先讀取 index-v2.json，遇 404 回退 index.json）及經 SHA-256 驗證的相依套件分發伺服器。')],
+  ['PikPak', t('If you connect your own account and offload a magnet, its address is sent to PikPak. Solen uses your authorization to retrieve the resulting files.', '连接自己的账号并使用云离线时，磁力链接会发送给 PikPak。Solen 使用你的授权取回生成的文件。', '連結個人帳號並使用雲端離線時，磁力連結會傳送至 PikPak，Solen 透過你的授權取回產出的檔案。')],
 ];
 ---
-<BaseLayout lang={lang} page="privacy" title={t('Privacy and network connections — Solen', '隐私与联网 — Solen')} description={t('Where Solen stores tasks, when it makes network connections, and what plugins can access.', '了解 Solen 的任务记录存在哪里、哪些操作会联网，以及插件能访问什么。')}>
+<BaseLayout lang={lang} page="privacy" title={t('Privacy and network connections — Solen', '隐私与联网 — Solen', '隱私與連線 — Solen')} description={t('Where Solen stores tasks, when it makes network connections, and what plugins can access.', '了解 Solen 的任务记录存在哪里、哪些操作会联网，以及插件能访问什么。', '了解 Solen 的任務紀錄儲存位置、哪些操作會建立網路連線，以及外掛可存取的權限範圍。')}>
   <section class="wrap privacy-head">
-    <h1 class="page-h1">{t('Privacy and network connections', '隐私与联网')}</h1>
-    <p class="lead">{t('Solen keeps your task history on your computer. The destinations it contacts depend on the links you open, the plugins you install and the features you use.', 'Solen 将任务记录保存在你的电脑上。应用会连接哪些服务，取决于你打开的链接、安装的插件和使用的功能。')}</p>
+    <h1 class="page-h1">{t('Privacy and network connections', '隐私与联网', '隱私與連線')}</h1>
+    <p class="lead">{t('Solen keeps your task history on your computer. The destinations it contacts depend on the links you open, the plugins you install and the features you use.', 'Solen 将任务记录保存在你的电脑上。应用会连接哪些服务，取决于你打开的链接、安装的插件和使用的功能。', 'Solen 將任務紀錄保留在你的電腦上。應用程式會連接哪些服務，取決於你開啟的連結、安裝的外掛與使用的功能。')}</p>
   </section>
   <div class="band-dense"><div class="wrap doc-grid">
-    <nav class="doc-toc" aria-label={t('On this page', '页面目录')}>{sections.map(([id, label]) => <a href={'#' + id}>{label}</a>)}</nav>
+    <nav class="doc-toc" aria-label={t('On this page', '页面目录', '本頁目錄')}>{sections.map(([id, label]) => <a href={'#' + id}>{label}</a>)}</nav>
     <div class="doc-body">
       <section class="doc-section" id="summary"><h2>{sections[0][1]}</h2>
-        <p>{t('You can use Solen without an account. The desktop app does not send usage analytics or automatic crash reports. If a website or cloud service requires a login, you sign in to that service.', '使用 Solen 无需注册账号。桌面应用不发送使用统计，也不自动上报崩溃日志。网站或云服务要求登录时，你登录的是对应的服务。')}</p>
+        <p>{t('You can use Solen without an account. The desktop app does not send usage analytics or automatic crash reports. If a website or cloud service requires a login, you sign in to that service.', '使用 Solen 无需注册账号。桌面应用不发送使用统计，也不自动上报崩溃日志。网站或云服务要求登录时，你登录的是对应的服务。', '使用 Solen 無需註冊帳號。桌面應用程式不傳送使用統計，也不自動回報當機日誌。網站或雲端服務要求登入時，你登入的是該對應服務。')}</p>
       </section>
       <section class="doc-section" id="network"><h2>{sections[1][1]}</h2>
         <dl>{connections.map(([label, body]) => <><dt>{label}</dt><dd>{body}</dd></>)}</dl>
       </section>
       <section class="doc-section" id="local"><h2>{sections[2][1]}</h2>
-        <p>{t('Open the data folder from Settings → Updates and about. It holds task records, preferences and local crash reports. Downloaded files go to the destination selected for each task.', '从「设置 → 更新与关于」可以打开数据目录，查看任务数据、偏好设置和本地崩溃日志。下载完成的文件保存在各任务选定的目录里。')}</p>
+        <p>{t('Open the data folder from Settings → Updates and about. It holds task records, preferences and local crash reports. Downloaded files go to the destination selected for each task.', '从「设置 → 更新与关于」可以打开数据目录，查看任务数据、偏好设置和本地崩溃日志。下载完成的文件保存在各任务选定的目录里。', '可由「設定 → 更新與關於」開啟資料目錄，檢視任務資料、偏好設定與本機當機日誌。下載完成的檔案會儲存於各任務指定的資料夾。')}</p>
         <dl><dt>macOS</dt><dd><code>{RELEASE.platforms.mac.dataDir}</code></dd>
-          <dt>Windows</dt><dd>{t('When a data folder exists beside the executable, that folder is used. Otherwise, Solen uses ', '程序旁有 data 目录时使用该目录，否则使用 ')}<code>%LOCALAPPDATA%\solen</code>{t('.', '。')}</dd>
-          <dt>Linux</dt><dd><code>{RELEASE.platforms.linux.dataDir}</code>{t(' by default.', '（默认位置）。')}</dd>
+          <dt>Windows</dt><dd>{t('When a data folder exists beside the executable, that folder is used. Otherwise, Solen uses ', '程序旁有 data 目录时使用该目录，否则使用 ', '執行檔旁存在 data 資料夾時優先使用該目錄，否則使用 ')}<code>%LOCALAPPDATA%\solen</code>{t('.', '。', '。')}</dd>
+          <dt>Linux</dt><dd><code>{RELEASE.platforms.linux.dataDir}</code>{t(' by default.', '（默认位置）。', '（預設位置）。')}</dd>
         </dl>
-        <p>{t('Solen creates a diagnostic bundle on your computer only when you request one. It includes system information, settings, logs and failure details. The export filters sensitive fields and excludes plugin session and cache folders. Check the files for personal information and private links before sharing them.', '只有在你主动导出时，Solen 才会在本机生成诊断包，其中包含系统信息、设置、日志和失败摘要。导出时会过滤敏感字段，排除插件会话和缓存目录。分享前仍请检查个人信息和私密链接。')}</p>
-        <p>{t('External control is off by default. When enabled, it listens on the local loopback address and requires the token in control.json. Keep that file private.', '本机控制接口默认关闭。启用后只监听回环地址，连接需要使用 control.json 中的令牌。请勿分享这个文件。')}</p>
+        <p>{t('Solen creates a diagnostic bundle on your computer only when you request one. It includes system information, settings, logs and failure details. The export filters sensitive fields and excludes plugin session and cache folders. Check the files for personal information and private links before sharing them.', '只有在你主动导出时，Solen 才会在本机生成诊断包，其中包含系统信息、设置、日志和失败摘要。导出时会过滤敏感字段，排除插件会话和缓存目录。分享前仍请检查个人信息和私密链接。', '唯有在你主動匯出時，Solen 才會於本機產生診斷包，包含系統資訊、設定、日誌與失敗摘要。匯出時會過濾敏感欄位並排除外掛工作階段與快取目錄；分享前仍請自行檢查個人資訊與私密連結。')}</p>
+        <p>{t('External control is off by default. When enabled, it listens on the local loopback address and requires the token in control.json. Keep that file private.', '本机控制接口默认关闭。启用后只监听回环地址，连接需要使用 control.json 中的令牌。请勿分享这个文件。', '本機控制介面預設關閉。啟用後僅監聽本機迴路位址，連線須使用 control.json 內的權杖，請勿外流此檔案。')}</p>
       </section>
       <section class="doc-section" id="extension"><h2>{sections[3][1]}</h2>
-        <p>{t('The Chrome, Edge and Firefox extension sends download links to Solen on your computer via Native Messaging. It can include the source page, a suggested filename and three request headers (Referer, User-Agent and Cookie). Cookies are matched to the download URL.', 'Chrome、Edge 和 Firefox 扩展通过 Native Messaging 把下载链接发给本机 Solen。随链接传递的内容可能包括来源网页、建议文件名、Referer、User-Agent 和与下载地址匹配的 Cookie。')}</p>
-        <p>{t('In a regular browser window, the extension may also fetch an HLS or DASH playlist to check video quality and content protection.', '在普通浏览窗口中，扩展还可能请求 HLS 或 DASH 播放列表，以识别视频画质和内容保护方式。')}</p>
-        <p>{t('Private browsing applies to your browser. A task sent to the desktop app can leave a local history entry and a downloaded file. Treat signed links, request headers and diagnostic exports as private.', '无痕浏览的范围限于浏览器。发给桌面端的任务可能留下本地记录和已下载的文件。请妥善保管带签名的网址、请求头和导出的诊断信息。')}</p>
+        <p>{t('The Chrome, Edge and Firefox extension sends download links to Solen on your computer via Native Messaging. It can include the source page, a suggested filename and three request headers (Referer, User-Agent and Cookie). Cookies are matched to the download URL.', 'Chrome、Edge 和 Firefox 扩展通过 Native Messaging 把下载链接发给本机 Solen。随链接传递的内容可能包括来源网页、建议文件名、Referer、User-Agent 和与下载地址匹配的 Cookie。', 'Chrome、Edge 與 Firefox 擴充功能透過 Native Messaging 將下載連結傳送給本機 Solen，隨附內容可能包含來源網頁、建議檔名、Referer、User-Agent 及與下載網址相符的 Cookie。')}</p>
+        <p>{t('In a regular browser window, the extension may also fetch an HLS or DASH playlist to check video quality and content protection.', '在普通浏览窗口中，扩展还可能请求 HLS 或 DASH 播放列表，以识别视频画质和内容保护方式。', '在一般瀏覽視窗中，擴充功能亦可能擷取 HLS 或 DASH 播放清單，以辨識影片畫質與內容保護狀態。')}</p>
+        <p>{t('Private browsing applies to your browser. A task sent to Solen can leave a local history entry and a downloaded file. Treat signed links, request headers and diagnostic exports as private.', '无痕浏览的范围限于浏览器。发给桌面端的任务可能留下本地记录和已下载的文件。请妥善保管带签名的网址、请求头和导出的诊断信息。', '無痕瀏覽僅限於瀏覽器內。傳送至桌面端的任務可能留下本機紀錄與已下載檔案，請妥善保管含簽章網址、請求標頭與匯出的診斷資訊。')}</p>
       </section>
       <section class="doc-section" id="plugins"><h2>{sections[4][1]}</h2>
-        <p>{t('Before installing a plugin, check its repository, commit, permissions and the isolation level shown in Solen. The protections available depend on the plugin and your operating system.', '安装前请核对插件的来源仓库、提交、权限和 Solen 显示的隔离级别。可用的隔离措施取决于插件和操作系统。')}</p>
-        <p>{t('Declaring browser-cookies disables the plugin filesystem sandbox and requires explicit user confirmation. On macOS, if reading browser login data is denied by TCC, Solen provides a guided Full Disk Access panel and explicitly reminds you that Full Disk Access applies to the entire Solen app and can be revoked anytime.', '声明 browser-cookies 权限会关闭该插件进程的文件系统沙盒，须经用户明确确认。在 macOS 上若因系统权限被拒，Solen 仅在用户主动打开系统设置时展示原生引导悬浮窗，并明确说明完全磁盘访问权限作用于整个应用且随时可关闭。')}</p>
-        <p>{t('Solen renders the login and browse views provided by Protocol v2 plugins. The plugin receives the information you submit and may store a local session. Sign in only to plugins you trust. Use the plugin’s account controls to sign out.', 'Solen 会显示协议第 2 版插件提供的登录与浏览界面。提交的信息会发送给对应插件，登录会话可能保存在本机。请只在可信插件中登录，通过插件的账号管理退出。')}</p>
-        <a class="text-link" href={routePath(lang, 'plugins') + '/yt-dlp'}>{t('Permissions used by yt-dlp', '查看 yt-dlp 需要的权限')}</a>
+        <p>{t('Before installing a plugin, check its repository, commit, permissions and the isolation level shown in Solen. The protections available depend on the plugin and your operating system.', '安装前请核对插件的来源仓库、提交、权限和 Solen 显示的隔离级别。可用的隔离措施取决于插件和操作系统。', '安裝前請核對外掛的來源儲存庫、提交紀錄、權限與 Solen 顯示的隔離層級。實際保護範圍取決於外掛與作業系統。')}</p>
+        <p>{t('Declaring browser-cookies disables the plugin filesystem sandbox and requires explicit user confirmation. On macOS, if reading browser login data is denied by TCC, Solen provides a guided Full Disk Access panel and explicitly reminds you that Full Disk Access applies to the entire Solen app and can be revoked anytime.', '声明 browser-cookies 权限会关闭该插件进程的文件系统沙盒，须经用户明确确认。在 macOS 上若因系统权限被拒，Solen 仅在用户主动打开系统设置时展示原生引导悬浮窗，并明确说明完全磁盘访问权限作用于整个应用且随时可关闭。', '宣告 browser-cookies 權限會關閉該外掛處理程序的檔案系統沙箱，須經使用者明確確認。在 macOS 上若遭系統權限拒絕，Solen 僅於使用者主動開啟系統設定時顯示原生引導懸浮視窗，並明確提示完全磁碟取用權限作用於整個應用程式且隨時可撤銷。')}</p>
+        <p>{t('Solen renders the login and browse views provided by Protocol v2 plugins. The plugin receives the information you submit and may store a local session. Sign in only to plugins you trust. Use the plugin’s account controls to sign out.', 'Solen 会显示协议第 2 版插件提供的登录与浏览界面。提交的信息会发送给对应插件，登录会话可能保存在本机。请只在可信插件中登录，通过插件的账号管理退出。', 'Solen 會呈現協定第 2 版外掛提供的登入與瀏覽介面。提交的資訊會傳送給對應外掛，登入工作階段可能保留於本機。請僅於可信外掛中登入，並透過外掛的帳號管理登出。')}</p>
+        <a class="text-link" href={routePath(lang, 'plugins') + '/yt-dlp'}>{t('Permissions used by yt-dlp', '查看 yt-dlp 需要的权限', '檢視 yt-dlp 所需權限')}</a>
       </section>
       <section class="doc-section" id="website"><h2>{sections[5][1]}</h2>
-        <p>{t('Cloudflare Pages hosts this site. Your browser stores your language and appearance preferences. The site has no ads.', '本站由 Cloudflare Pages 托管，不展示广告。你选择的语言和外观保存在浏览器中。')}</p>
-        <p>{t('Cloudflare automatically adds its Web Analytics script to measure page views, referral traffic and page load times. The script does not use cookies to track visitors.', 'Cloudflare 自动在网页中加入 Web Analytics 脚本，统计浏览量、访问来源和页面加载时间。该脚本不使用 Cookie 跟踪访客。')} <a class="text-link" href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">{t('How Cloudflare collects data', '查看 Cloudflare 的数据收集说明')}</a></p>
-        <p>{t('The site streams installers from GitHub Releases. We keep daily request counts by version, installer and response type for 13 months. These counts contain no IP addresses or device identifiers. They cannot tell us who installed or uses Solen.', '官网从 GitHub Releases 获取安装包并提供下载。我们按版本、安装包和响应类型汇总每天的请求次数，保留 13 个月。统计数据不包含 IP 地址或设备标识，无法据此判断谁安装或使用了 Solen。')}</p>
+        <p>{t('Cloudflare Pages hosts this site. Your browser stores your language and appearance preferences. The site has no ads.', '本站由 Cloudflare Pages 托管，不展示广告。你选择的语言和外观保存在浏览器中。', '本站由 Cloudflare Pages 託管，不刊登廣告。你選擇的語言與外觀偏好僅儲存於你的瀏覽器。')}</p>
+        <p>{t('Cloudflare automatically adds its Web Analytics script to measure page views, referral traffic and page load times. The script does not use cookies to track visitors.', 'Cloudflare 自动在网页中加入 Web Analytics 脚本，统计浏览量、访问来源和页面加载时间。该脚本不使用 Cookie 跟踪访客。', 'Cloudflare 會自動加入 Web Analytics 腳本以量測瀏覽量、參照來源與載入時間，該腳本不使用 Cookie 追蹤訪客。')} <a class="text-link" href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">{t('How Cloudflare collects data', '查看 Cloudflare 的数据收集说明', '檢視 Cloudflare 資料收集說明')}</a></p>
+        <p>{t('The site streams installers from GitHub Releases. We keep daily request counts by version, installer and response type for 13 months. These counts contain no IP addresses or device identifiers. They cannot tell us who installed or uses Solen.', '官网从 GitHub Releases 获取安装包并提供下载。我们按版本、安装包和响应类型汇总每天的请求次数，保留 13 个月。统计数据不包含 IP 地址或设备标识，无法据此判断谁安装或使用了 Solen。', '本站從 GitHub Releases 串流提供安裝檔下載。我們僅依版本、安裝檔與回應類型彙總每日請求次數並保留 13 個月，不包含 IP 位址或裝置識別碼，無法辨識個別使用者。')}</p>
       </section>
       <section class="doc-section" id="contact"><h2>{sections[6][1]}</h2>
-        <p><a class="text-link" href={RELEASE.repoUrl}>{t('Desktop source on GitHub', '桌面应用源码')}</a> · <a class="text-link" href={RELEASE.pluginsRepoUrl}>{t('Official plugin repository', '官方插件仓库')}</a> · <a class="text-link" href={RELEASE.repoUrl + '/issues'}>{t('Project issues', '项目反馈')}</a></p>
+        <p><a class="text-link" href={RELEASE.repoUrl}>{t('Desktop source on GitHub', '桌面应用源码', '桌面端原始碼')}</a> · <a class="text-link" href={RELEASE.pluginsRepoUrl}>{t('Official plugin repository', '官方插件仓库', '官方外掛儲存庫')}</a> · <a class="text-link" href={RELEASE.repoUrl + '/issues'}>{t('Project issues', '项目反馈', '專案問題回報')}</a></p>
       </section>
     </div>
   </div></div>

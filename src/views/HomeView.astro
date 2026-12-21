@@ -3,51 +3,57 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadHeroWidget from '../components/DownloadHeroWidget.astro';
 import WorkflowDemoStage from '../components/WorkflowDemoStage.astro';
 import PluginShowcase from '../components/PluginShowcase.astro';
-import { routePath, type Lang } from '../data/site';
+import { mediaLang, routePath, tr, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const imgLang = mediaLang(lang);
 const guide = routePath(lang, 'guide');
 const sample = '/sample/eclipse';
 const watch = routePath(lang, 'watch/second-contact') + '/';
-const title = t('Solen — Open-source desktop downloader for video, files and torrents', 'Solen — 开源桌面下载器，支持网页视频、直播、文件与 BT');
+const title = t(
+  'Solen — Open-source desktop downloader for video, files and torrents',
+  'Solen — 开源桌面下载器，支持网页视频、直播、文件与 BT',
+  'Solen — 開源桌面下載器，支援網頁影片、直播、檔案與 BT',
+);
 const description = t(
   'Save web videos, extract original audio tracks and record live streams. Manage files and torrents in the same queue on macOS, Windows and Linux.',
   '下载网页视频、提取原音轨、录制直播，文件与 BT 下载共用一个队列。支持 macOS、Windows 和 Linux。',
+  '下載網頁影片、擷取原音軌與錄製直播串流，檔案與 BT 下載共用同一佇列。支援 macOS、Windows 與 Linux。',
 );
 const frames = [
-  { file: 'streams', label: t('Source', '选来源'), alt: t('Solen finds an HLS playlist and an MP4 on the film page.', 'Solen 在《食既》放映页发现 HLS 和 MP4 两个视频来源。'),
-    caption: t('Choose the HLS playlist for two quality options, or select the MP4 to keep the original file.', '选择 HLS 可以挑选画质，选择 MP4 则保存原文件。') },
-  { file: 'choose', label: t('Quality', '选画质'), alt: t('Solen with 720p quality and MP4 output selected.', 'Solen 画质选择界面，当前选择 720p 与 MP4 输出。'),
-    caption: t('Choose 720p or 360p. Check the destination, then start the download.', '选择 720p 或 360p，确认保存位置后点「开始下载」。') },
-  { file: 'finished', label: t('Playback', '看成片'), alt: t('The saved file plays for eight seconds at 1280 × 720.', '下载完成，成片时长 8 秒，分辨率 1280 × 720。'),
-    caption: t('Play the finished MP4 or show it in its folder. The film is silent.', '点「播放」观看这段无声短片，也可以打开文件所在目录。') },
+  { file: 'streams', label: t('Source', '选来源', '選來源'), alt: t('Solen finds an HLS playlist and an MP4 on the film page.', 'Solen 在《食既》放映页发现 HLS 和 MP4 两个视频来源。', 'Solen 在《食既》放映頁偵測到 HLS 與 MP4 兩個影片來源。'),
+    caption: t('Choose the HLS playlist for two quality options, or select the MP4 to keep the original file.', '选择 HLS 可以挑选画质，选择 MP4 则保存原文件。', '選擇 HLS 可挑選畫質，選擇 MP4 則保留原始檔案。') },
+  { file: 'choose', label: t('Quality', '选画质', '選畫質'), alt: t('Solen with 720p quality and MP4 output selected.', 'Solen 画质选择界面，当前选择 720p 与 MP4 输出。', 'Solen 畫質選擇介面，目前已選取 720p 與 MP4 輸出。'),
+    caption: t('Choose 720p or 360p. Check the destination, then start the download.', '选择 720p 或 360p，确认保存位置后点「开始下载」。', '選擇 720p 或 360p，確認儲存位置後點擊「開始下載」。') },
+  { file: 'finished', label: t('Playback', '看成片', '看成片'), alt: t('The saved file plays for eight seconds at 1280 × 720.', '下载完成，成片时长 8 秒，分辨率 1280 × 720。', '下載完成，成品片長 8 秒，解析度 1280 × 720。'),
+    caption: t('Play the finished MP4 or show it in its folder. The film is silent.', '点「播放」观看这段无声短片，也可以打开文件所在目录。', '點擊「播放」觀看這段無聲短片，亦可開啟檔案所在資料夾。') },
 ];
 const uses = [
-  ['capabilities-070', guide + '#batch', t('A list of lectures', '一组课程或资料'), t('Check for duplicates, set a quality limit for the batch and adjust individual items.', '核对重复项，为整批设置画质上限，再单独调整某一个视频。')],
-  ['audio', guide + '#audio', t('An original soundtrack', '视频里的声音'), t('Keep just the audio without re-encoding. The format depends on the source.', '单独提取原音轨，无需重新编码。文件格式由片源决定。')],
-  ['torrents', guide + '#bt', t('Files from a torrent', '种子里的几个文件'), t('Pick individual files, skip extras and check peer connections if a transfer stalls.', '只勾选需要的文件。下载停滞时可在任务中检查节点连接。')],
-  ['plugins', routePath(lang, 'plugins'), t('Media from more sites', '更多网站的内容'), t('Check which plugins support your site and review permissions before installing.', '查找适用的插件，安装前先核对来源和权限。')],
+  ['capabilities-070', guide + '#batch', t('A list of lectures', '一组课程或资料', '一組課程或資料'), t('Check for duplicates, set a quality limit for the batch and adjust individual items.', '核对重复项，为整批设置画质上限，再单独调整某一个视频。', '檢查重複項目，為整批設定畫質上限，再個別調整單一影片。')],
+  ['audio', guide + '#audio', t('An original soundtrack', '视频里的声音', '影片中的原聲'), t('Keep just the audio without re-encoding. The format depends on the source.', '单独提取原音轨，无需重新编码。文件格式由片源决定。', '單獨擷取原音軌，無需重新編碼。檔案格式取決於片源。')],
+  ['torrents', guide + '#bt', t('Files from a torrent', '种子里的几个文件', '種子中的指定檔案'), t('Pick individual files, skip extras and check peer connections if a transfer stalls.', '只勾选需要的文件。下载停滞时可在任务中检查节点连接。', '只勾選需要的檔案。下載停滯時可在任務中檢查節點連線。')],
+  ['plugins', routePath(lang, 'plugins'), t('Media from more sites', '更多网站的内容', '更多網站的內容'), t('Check which plugins support your site and review permissions before installing.', '查找适用的插件，安装前先核对来源和权限。', '尋找適用的外掛，安裝前先核對來源與權限。')],
 ];
 ---
 <BaseLayout lang={lang} page="home" title={title} description={description}>
   <section class="hero" id="hero-stage" aria-labelledby="cover-title">
     <video class="sky" id="cover-film" width="1280" height="720" muted playsinline preload="metadata"
       src={sample + '/eclipse.mp4'} poster={sample + '/poster.jpg'}
-      aria-label={t('Second Contact, a silent solar eclipse above the mountains', '《食既》，群山上空的日全食，无声短片')}></video>
+      aria-label={t('Second Contact, a silent solar eclipse above the mountains', '《食既》，群山上空的日全食，无声短片', '《食既》，群山上空的日全食，無聲短片')}></video>
     <img class="sky" id="last-frame" width="1280" height="720" alt="" src={sample + '/sunrise.webp'} />
     <div class="wrap stage">
       <div class="intro">
-        <p class="eyebrow">{t('Open-source desktop downloader', '开源桌面下载器')}</p>
-        <h1 id="cover-title"><span>{t('Keep this moment.', '留住此刻。')}</span><span aria-hidden="true">{t('Make it last.', '此刻，即永恒')}</span></h1>
-        <p class="promise">{t('Save web videos and original audio. Record live streams as they happen. Manage files and torrents in the same queue.', '保存网页视频和原音轨，录下正在发生的直播。文件和 BT 下载也在同一个队列里。')}</p>
+        <p class="eyebrow">{t('Open-source desktop downloader', '开源桌面下载器', '開源桌面下載器')}</p>
+        <h1 id="cover-title"><span>{t('Keep this moment.', '留住此刻。', '留住此刻。')}</span><span aria-hidden="true">{t('Make it last.', '此刻，即永恒', '此刻，即永恆')}</span></h1>
+        <p class="promise">{t('Save web videos and original audio. Record live streams as they happen. Manage files and torrents in the same queue.', '保存网页视频和原音轨，录下正在发生的直播。文件和 BT 下载也在同一个队列里。', '下載網頁影片與原音軌，即時錄下正在進行的直播。檔案與 BT 下載也在同一個佇列裡。')}</p>
         <DownloadHeroWidget lang={lang} />
       </div>
       <div class="preview">
         <button id="play-film" type="button" hidden aria-controls="cover-film"
-          data-play={t('Play preview', '播放预览')} data-pause={t('Pause preview', '暂停预览')}
-          data-resume={t('Resume preview', '继续播放')} data-replay={t('Replay preview', '重新播放')} data-retry={t('Retry preview', '重新加载')}>
+          data-play={t('Play preview', '播放预览', '播放預覽')} data-pause={t('Pause preview', '暂停预览', '暫停預覽')}
+          data-resume={t('Resume preview', '继续播放', '繼續播放')} data-replay={t('Replay preview', '重新播放', '重新播放')} data-retry={t('Retry preview', '重新加载', '重新載入')}>
           <span class="ring">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path class="play" d="M6 3.5 Q6 1.7 7.6 2.6L21 11Q22.5 12 21 13L7.6 21.4Q6 22.3 6 20.5Z"/>
@@ -55,9 +61,9 @@ const uses = [
               <path class="replay" d="M4 5v6h6M4 11a8 8 0 1 1 1 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
             </svg>
           </span>
-          <span>{t('Second Contact', '《食既》')}<small><span id="preview-label"></span> · 00:04</small></span>
+          <span>{t('Second Contact', '《食既》', '《食既》')}<small><span id="preview-label"></span> · 00:04</small></span>
         </button>
-        <span role="status" data-error={t('Preview unavailable. Try again or open the full film below.', '无法播放预览，请重试或在下方观看原片。')}></span>
+        <span role="status" data-error={t('Preview unavailable. Try again or open the full film below.', '无法播放预览，请重试或在下方观看原片。', '無法播放預覽，請重試或在下方觀看原片。')}></span>
       </div>
     </div>
   </section>
@@ -66,20 +72,20 @@ const uses = [
 
   <section class="wrap split" id="first-download" aria-labelledby="demo-title">
     <div id="workflow">
-      <p class="eyebrow">{t('From a webpage to your computer', '从网页到本地')}</p>
-      <h2 id="demo-title">{t('Save this eclipse.', '把这场日食存下来。')}</h2>
-      <p>{t('Copy the film page link into Solen. Pick HLS to choose the quality, or select the original MP4. No account or plugins needed.', '把《食既》的放映页地址粘贴到 Solen。想挑画质就选 HLS，想保存原文件就选 MP4。无需账号或插件。')}</p>
+      <p class="eyebrow">{t('From a webpage to your computer', '从网页到本地', '從網頁到本機')}</p>
+      <h2 id="demo-title">{t('Save this eclipse.', '把这场日食存下来。', '把這場日食存下來。')}</h2>
+      <p>{t('Copy the film page link into Solen. Pick HLS to choose the quality, or select the original MP4. No account or plugins needed.', '把《食既》的放映页地址粘贴到 Solen。想挑画质就选 HLS，想保存原文件就选 MP4。无需账号或插件。', '把《食既》的放映頁網址貼到 Solen。想挑畫質就選 HLS，想保留原始檔就選 MP4。無需帳號或外掛。')}</p>
       <div class="actions">
         <button id="copy-film" class="btn-secondary" type="button" hidden data-copy-text={new URL(watch, Astro.site).href}
-          data-copied-label={t('Link copied', '已复制链接')} aria-live="polite">{t('Copy film page link', '复制放映页地址')}</button>
-        <a id="film-link" href={watch}>{t('Watch the film', '观看原片')} · 00:08 →</a>
+          data-copied-label={t('Link copied', '已复制链接', '已複製連結')} aria-live="polite">{t('Copy film page link', '复制放映页地址', '複製放映頁網址')}</button>
+        <a id="film-link" href={watch}>{t('Watch the film', '观看原片', '觀看原片')} · 00:08 →</a>
       </div>
     </div>
-    <figure id="interface" aria-label={t('Solen for macOS in three steps', 'macOS 版 Solen 下载过程')}>
+    <figure id="interface" aria-label={t('Solen for macOS in three steps', 'macOS 版 Solen 下载过程', 'macOS 版 Solen 下載步驟')}>
       {frames.map(frame => (
-        <a class="screen" hidden={frame.file !== 'choose'} href={sample + '/' + frame.file + '-' + lang + '.webp'}
-          aria-label={t('View full size. ', '查看大图。') + frame.alt}>
-          <img src={sample + '/' + frame.file + '-' + lang + '.webp'} alt={frame.alt}
+        <a class="screen" hidden={frame.file !== 'choose'} href={sample + '/' + frame.file + '-' + imgLang + '.webp'}
+          aria-label={t('View full size. ', '查看大图。', '檢視大圖。') + frame.alt}>
+          <img src={sample + '/' + frame.file + '-' + imgLang + '.webp'} alt={frame.alt}
             width="1600" height="994" loading={frame.file === 'choose' ? 'eager' : 'lazy'} />
         </a>
       ))}
@@ -97,16 +103,16 @@ const uses = [
   <section class="recording" id="live">
     <div class="wrap split">
       <figure>
-        <a class="screen" href={sample + '/live.webp'} aria-label={t('View full-size recording screenshot', '查看直播录制大图')}>
-          <img src={sample + '/live.webp'} width="1600" height="989" loading="lazy" alt={t('Solen recording an HLS stream, with six segments saved and no interruptions.', 'Solen 录制 HLS 直播，已保存六个分片，断流零次。')} />
+        <a class="screen" href={sample + '/live.webp'} aria-label={t('View full-size recording screenshot', '查看直播录制大图', '檢視直播錄製大圖')}>
+          <img src={sample + '/live.webp'} width="1600" height="989" loading="lazy" alt={t('Solen recording an HLS stream, with six segments saved and no interruptions.', 'Solen 录制 HLS 直播，已保存六个分片，断流零次。', 'Solen 錄製 HLS 直播，已儲存六個分段，斷流零次。')} />
         </a>
-        <figcaption>{t('Recording in progress · HLS · 12 seconds saved · 6 segments', '录制进行中 · HLS · 已录 12 秒 · 6 个分片')}</figcaption>
+        <figcaption>{t('Recording in progress · HLS · 12 seconds saved · 6 segments', '录制进行中 · HLS · 已录 12 秒 · 6 个分片', '錄製進行中 · HLS · 已錄 12 秒 · 6 個分段')}</figcaption>
       </figure>
       <div>
-        <p class="eyebrow">{t('Live recording', '直播录制')}</p>
-        <h2>{t('Lost your connection?', '直播断了，')}<br/>{t('Keep what you caught.', '已录的片段还能留。')}</h2>
-        <p>{t('Check the timeline for gaps. Even offline, Solen can export the parts already recorded. Footage you missed may no longer be available.', '时间线会标出缺失的片段。即使还没连回网络，也能把已经录到的部分写成文件。错过的片段可能无法补录。')}</p>
-        <a class="read" href={guide + '#live'}>{t('What to do after a drop', '查看中断后的处理方法')} →</a>
+        <p class="eyebrow">{t('Live recording', '直播录制', '直播錄製')}</p>
+        <h2>{t('Lost your connection?', '直播断了，', '直播斷線了，')}<br/>{t('Keep what you caught.', '已录的片段还能留。', '已錄到的片段依然留得住。')}</h2>
+        <p>{t('Check the timeline for gaps. Even offline, Solen can export the parts already recorded. Footage you missed may no longer be available.', '时间线会标出缺失的片段。即使还没连回网络，也能把已经录到的部分写成文件。错过的片段可能无法补录。', '時間軸會標出缺失的片段。即使尚未重新連線，也能把已經錄下的部分匯出成檔案。錯過的片段可能無法補錄。')}</p>
+        <a class="read" href={guide + '#live'}>{t('What to do after a drop', '查看中断后的处理方法', '檢視中斷後的處理方式')} →</a>
       </div>
     </div>
   </section>
@@ -115,8 +121,8 @@ const uses = [
   </div>
   <section class="wrap more" id="capabilities">
     <div>
-      <h2>{t('What else would you like to keep?', '还想保存什么？')}</h2>
-      <a class="read" href={routePath(lang, 'features')}>{t('All features', '浏览全部功能')} →</a>
+      <h2>{t('What else would you like to keep?', '还想保存什么？', '還想保存什麼？')}</h2>
+      <a class="read" href={routePath(lang, 'features')}>{t('All features', '浏览全部功能', '瀏覽全部功能')} →</a>
     </div>
     {uses.map(([id, url, heading, body]) => <a class="use" id={id} href={url}>
       <h3>{heading}</h3><p>{body}</p><span aria-hidden="true">→</span>
@@ -124,19 +130,20 @@ const uses = [
   </section>
   <section class="project" id="roadmap">
     <div class="wrap">
-      <h2>{t('Your history stays on your computer.', '任务记录保存在本机。')}</h2>
-      <p>{t('Solen is free and MIT licensed. No Solen account, usage tracking or automatic crash reports.', 'Solen 免费开源，采用 MIT 许可。无需注册，桌面端不发送使用统计，也不自动上报崩溃日志。')}</p>
+      <h2>{t('Your history stays on your computer.', '任务记录保存在本机。', '任務紀錄保留在你的電腦。')}</h2>
+      <p>{t('Solen is free and MIT licensed. No Solen account, usage tracking or automatic crash reports.', 'Solen 免费开源，采用 MIT 许可。无需注册，桌面端不发送使用统计，也不自动上报崩溃日志。', 'Solen 免費開源，採用 MIT 授權。無需註冊帳號，桌面端不傳送使用統計，也不自動回報當機日誌。')}</p>
       <div class="actions">
-        <a class="btn-primary" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen')}</a>
-        <a href={routePath(lang, 'about')}>{t('About Solen', '关于项目')} →</a>
-        <button data-share="home" hidden type="button">{t('Share Solen', '分享 Solen')} ↗</button>
+        <a class="btn-primary" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen', '下載 Solen')}</a>
+        <a href={routePath(lang, 'compare')}>{t('Compare downloaders', '竞品对照', '競品比較')} →</a>
+        <a href={routePath(lang, 'about')}>{t('About Solen', '关于项目', '關於專案')} →</a>
+        <button data-share="home" hidden type="button">{t('Share Solen', '分享 Solen', '分享 Solen')} ↗</button>
       </div>
     </div>
   </section>
-  <dialog id="zoom" aria-label={t('Full-size screenshot of Solen', 'Solen 实机截图')}>
+  <dialog id="zoom" aria-label={t('Full-size screenshot of Solen', 'Solen 实机截图', 'Solen 實機截圖')}>
     <form method="dialog">
-      <a class="text-link" href="">{t('Open original image', '打开原图')} ↗</a>
-      <button class="btn-secondary">{t('Close', '关闭')} ×</button>
+      <a class="text-link" href="">{t('Open original image', '打开原图', '開啟原圖')} ↗</a>
+      <button class="btn-secondary">{t('Close', '关闭', '關閉')} ×</button>
     </form>
     <img width="1600" height="994" alt="" />
   </dialog>
