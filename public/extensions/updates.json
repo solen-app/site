@@ -1,7 +1,18 @@
 {
   "addons": {
     "browser-extension@solenapp.org": {
-      "updates": []
+      "updates": [
+        {
+          "version": "0.8.0",
+          "update_link": "https://solenapp.org/extensions/solen-extension-firefox-0.8.0.xpi",
+          "update_hash": "sha256:cf02376394866ebfbb96db300b772973a6b32ae291ecf6f64ea44d1406833fc0",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "115.0"
+            }
+          }
+        }
+      ]
     }
   }
 }
