@@ -1,39 +1,41 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PluginShowcase from '../components/PluginShowcase.astro';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { RELEASE, routePath, tr, type Lang } from '../data/site';
 import '../styles/plugins.css';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const base = routePath(lang, 'plugins');
 const directory = RELEASE.pluginsRepoUrl + '/tree/main/plugins';
 const description = t(
   'Browse official sandboxed plugins for yt-dlp, GitHub Releases, Hugging Face, Telegram, WebDAV / OpenList, and Gallery & Feeds with built-in edge mirror fallback.',
   '浏览 Solen 官方合规插件目录：yt-dlp、GitHub、Hugging Face、Telegram、WebDAV / OpenList 与 Gallery & Feeds，支持 OS 沙盒隔离与边缘镜像加速。',
+  '瀏覽 Solen 官方合規外掛目錄：yt-dlp、GitHub、Hugging Face、Telegram、WebDAV / OpenList 與 Gallery & Feeds，支援 OS 沙箱隔離與邊緣鏡像加速。',
 );
 ---
-<BaseLayout lang={lang} page="plugins" title={t('Plugins for Solen', '插件目录 · Solen')} description={description}>
+<BaseLayout lang={lang} page="plugins" title={t('Plugins for Solen', '插件目录 · Solen', '外掛目錄 · Solen')} description={description}>
   <div class="plug-page wrap">
     <header class="plug-hero plug-hero-split">
       <div>
-        <h1>{t('Add a site to Solen.', '让 Solen 支持更多网站。')}</h1>
+        <h1>{t('Add a site to Solen.', '让 Solen 支持更多网站。', '讓 Solen 支援更多網站。')}</h1>
         <p class="plug-lead">{t(
           'Solen already handles direct files, HLS and DASH. A plugin can find formats on a video page or list attachments from an account you connect.',
           '文件直链、HLS 和 DASH 可直接下载。需要解析更多视频网页，或浏览账号下的附件时，再安装对应插件。',
+          '直連檔案、HLS 與 DASH 可直接下載。需要解析更多影音網頁，或瀏覽已登入帳號下的附件時，再按需安裝對應外掛。',
         )}</p>
       </div>
       <div>
         <ol class="plug-steps">
-          <li>{t('Open Plugins at the top right of Solen.', '在 Solen 主窗口右上角打开「插件」。')}</li>
-          <li>{t('Search by plugin name or paste the page URL to find a match.', '搜索插件名称，或粘贴网页地址查找匹配的插件。')}</li>
-          <li>{t('Review the repository, permissions and isolation level, then choose Install.', '核对来源仓库、权限和隔离状态后，选择「安装」。')}</li>
+          <li>{t('Open Plugins at the top right of Solen.', '在 Solen 主窗口右上角打开「插件」。', '於 Solen 主視窗右上角開啟「外掛」。')}</li>
+          <li>{t('Search by plugin name or paste the page URL to find a match.', '搜索插件名称，或粘贴网页地址查找匹配的插件。', '搜尋外掛名稱，或貼上網頁網址尋找相符外掛。')}</li>
+          <li>{t('Review the repository, permissions and isolation level, then choose Install.', '核对来源仓库、权限和隔离状态后，选择「安装」。', '核對來源儲存庫、權限與隔離層級後，點選「安裝」。')}</li>
         </ol>
         <div class="plug-actions">
-          <a class="plug-button" href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')} ↓</a>
-          <a class="plug-link" id="develop" href={base + '/develop'}>{t('Build a plugin', '开发插件')} →</a>
-          <a class="plug-link" href={routePath(lang, 'guide') + '#extension'}>{t('Connect a browser extension', '连接浏览器扩展')} →</a>
+          <a class="plug-button" href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen', '下載 Solen')} ↓</a>
+          <a class="plug-link" id="develop" href={base + '/develop'}>{t('Build a plugin', '开发插件', '開發外掛')} →</a>
+          <a class="plug-link" href={routePath(lang, 'guide') + '#extension'}>{t('Connect a browser extension', '连接浏览器扩展', '連接瀏覽器擴充功能')} →</a>
         </div>
       </div>
     </header>
@@ -42,54 +44,58 @@ const description = t(
       <PluginShowcase lang={lang} headingId="directory" />
     </section>
     <section class="plug-section plug-info" id="telegram">
-      <h2>{t('Telegram attachments', '下载 Telegram 附件')}</h2>
+      <h2>{t('Telegram attachments', '下载 Telegram 附件', '下載 Telegram 附件')}</h2>
       <div>
         <p>{t(
           'Install the unofficial Telegram plugin. Sign in by QR code or phone number. If you use two-step verification, enter your password in the sign-in form. Never share sign-in codes or QR codes in an issue.',
           '安装非官方 Telegram 插件，扫码或用手机号登录。启用两步验证的账号还需要在登录表单中输入密码。请勿在反馈中公开登录二维码或验证码。',
+          '安裝非官方 Telegram 外掛，以 QR Code 或手機號碼登入。已啟用兩步驟驗證的帳號須於登入表單輸入密碼。切勿在問題回報中公開登入 QR Code 或驗證碼。',
         )}</p>
         <p>{t(
           'For folder navigation and multiple selection, use Solen 0.7.2 and update the plugin. Open a channel or Saved Messages, filter by media type or keyword, then select attachments and check the destination in batch preview.',
           '使用 Solen 0.7.2 并更新插件后，可以按文件夹浏览会话并多选附件。打开频道或「已保存的消息」，按媒体类型或关键词筛选，勾选附件后在批量预览中核对保存目录。',
+          '使用 Solen 0.7.2 並更新外掛後，可依資料夾瀏覽對話並多選附件。開啟頻道或「已儲存的訊息」，按媒體類型或關鍵字篩選，勾選附件後於批次預覽中核對儲存資料夾。',
         )}</p>
-        <p>{t('You can also paste a message link while signed in to an account with access. For a comment, copy the message link from the discussion group. Links with a comment parameter are unsupported.', '也可以登录有权查看消息的账号，直接粘贴消息链接。要保存评论里的附件，请到讨论组复制那条消息的链接。插件不支持带 comment 参数的链接。')}</p>
-        <a class="plug-link" href={directory + '/telegram'}>{t('Telegram plugin guide and source', 'Telegram 插件说明与源码')} ↗</a>
+        <p>{t('You can also paste a message link while signed in to an account with access. For a comment, copy the message link from the discussion group. Links with a comment parameter are unsupported.', '也可以登录有权查看消息的账号，直接粘贴消息链接。要保存评论里的附件，请到讨论组复制那条消息的链接。插件不支持带 comment 参数的链接。', '亦可於已登入且具存取權限的帳號中直接貼上訊息連結。若要下載留言中的附件，請至討論群組複製該則訊息連結；外掛不支援含 comment 參數的連結。')}</p>
+        <a class="plug-link" href={directory + '/telegram'}>{t('Telegram plugin guide and source', 'Telegram 插件说明与源码', 'Telegram 外掛說明與原始碼')} ↗</a>
       </div>
     </section>
     <section class="plug-section plug-info" id="architecture">
-      <h2>{t('Before you install', '安装前先看权限')}</h2>
+      <h2>{t('Before you install', '安装前先看权限', '安裝前先檢視權限')}</h2>
       <div>
         <p>{t(
           'Check the isolation level shown in the installation dialog. A plugin that declares browser-cookies runs without the filesystem sandbox even if you leave browser profile reading off in its settings.',
           '安装确认页会列出当前系统的隔离状态。插件只要声明了 browser-cookies 权限，即使没有在设置中开启读取浏览器登录信息，该插件进程也不受文件系统沙盒限制。',
+          '安裝確認頁會列出目前作業系統的隔離層級。外掛只要宣告 browser-cookies 權限，即使你在設定中關閉瀏覽器設定檔讀取，該外掛處理程序亦不受檔案系統沙箱限制。',
         )}</p>
         <p>{t(
           'Solen displays sign-in forms and lists for plugins that use Protocol v2. The plugin receives the details you submit and may keep a session on this computer. Check the plugin and account before signing in.',
           '部分协议第 2 版插件会在 Solen 内显示登录表单和资源列表。你提交的信息会发给对应插件，登录会话可能保存在本机。请先核对插件与账号再登录。',
+          '部分協定第 2 版外掛會在 Solen 內顯示登入表單與資源清單。你提交的資訊會傳送給對應外掛，登入工作階段可能保留於本機。登入前請先核對外掛與帳號。',
         )}</p>
-        <a class="plug-link" href={routePath(lang, 'privacy') + '#plugins'}>{t('Permissions and local data', '权限与本地数据')} →</a>
+        <a class="plug-link" href={routePath(lang, 'privacy') + '#plugins'}>{t('Permissions and local data', '权限与本地数据', '權限與本機資料')} →</a>
       </div>
     </section>
     <section class="plug-section plug-info" id="repos">
-      <h2>{t('Who maintains what?', '插件从哪里来')}</h2>
+      <h2>{t('Who maintains what?', '插件从哪里来', '外掛來源與維護責任')}</h2>
       <div>
         <dl class="plug-boundary">
           <div>
-            <dt>{t('Desktop app', '桌面应用')}<span class="plug-repo-id mono">solen-app/solen</span></dt>
-            <dd>{t('The main project maintains the download engine, user interface, plugin protocol and isolation mechanisms.', '主仓库维护下载引擎、应用界面、插件协议与隔离机制。')}</dd>
+            <dt>{t('Desktop app', '桌面应用', '桌面應用程式')}<span class="plug-repo-id mono">solen-app/solen</span></dt>
+            <dd>{t('The main project maintains the download engine, user interface, plugin protocol and isolation mechanisms.', '主仓库维护下载引擎、应用界面、插件协议与隔离机制。', '主儲存庫維護下載引擎、應用程式介面、外掛協定與隔離機制。')}</dd>
           </div>
           <div>
-            <dt>{t('Default catalog', '默认目录')}<span class="plug-repo-id mono">solen-app/plugins</span></dt>
-            <dd>{t('The Solen project maintains a separate catalog for site plugins, read-only protocol adapters and examples. Inclusion does not imply endorsement by the service provider.', 'Solen 单独维护站点解析、只读协议和示例插件的目录。收录插件不代表对应网站或服务提供商为其背书。')}</dd>
+            <dt>{t('Default catalog', '默认目录', '預設目錄')}<span class="plug-repo-id mono">solen-app/plugins</span></dt>
+            <dd>{t('The Solen project maintains a separate catalog for site plugins, read-only protocol adapters and examples. Inclusion does not imply endorsement by the service provider.', 'Solen 单独维护站点解析、只读协议和示例插件的目录。收录插件不代表对应网站或服务提供商为其背书。', 'Solen 獨立維護網站解析、唯讀協定與範例程式碼目錄。收錄外掛不代表對應網站或服務供應商為其背書。')}</dd>
           </div>
           <div>
-            <dt>{t('Other repositories', '第三方仓库')}</dt>
-            <dd>{t('Add a public GitHub repository by entering owner/repository in Plugins → Plugin repositories. Check the author, code and requested permissions independently.', '在「插件 → 插件仓库」中输入「所有者/仓库名」，可添加其他公开 GitHub 仓库。请自行核实维护者、源码与权限。')}</dd>
+            <dt>{t('Other repositories', '第三方仓库', '第三方儲存庫')}</dt>
+            <dd>{t('Add a public GitHub repository by entering owner/repository in Plugins → Plugin repositories. Check the author, code and requested permissions independently.', '在「插件 → 插件仓库」中输入「所有者/仓库名」，可添加其他公开 GitHub 仓库。请自行核实维护者、源码与权限。', '在「外掛 → 外掛儲存庫」輸入「擁有者／儲存庫名稱」，即可加入其他公開 GitHub 儲存庫。請自行核實維護者、原始碼與權限。')}</dd>
           </div>
         </dl>
         <div class="plug-actions">
-          <a id="publish" class="plug-link" href={base + '/develop#publish'}>{t('Publish a plugin', '发布插件')} →</a>
-          <a id="protocol" class="plug-link" href={base + '/develop#protocol'}>{t('Protocol v1 and v2', '协议 v1 / v2 参考')} →</a>
+          <a id="publish" class="plug-link" href={base + '/develop#publish'}>{t('Publish a plugin', '发布插件', '發布外掛')} →</a>
+          <a id="protocol" class="plug-link" href={base + '/develop#protocol'}>{t('Protocol v1 and v2', '协议 v1 / v2 参考', '協定 v1 / v2 參考')} →</a>
         </div>
       </div>
     </section>

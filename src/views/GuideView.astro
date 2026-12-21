@@ -1,348 +1,393 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ExtensionLinks from '../components/ExtensionLinks.astro';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { mediaLang, RELEASE, routePath, tr, type Lang } from '../data/site';
 
 interface Props {
   lang: Lang;
 }
 
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
-const title = t('Download your first video — Solen Guide', '下载你的第一段视频 — Solen 使用指南');
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const imgLang = mediaLang(lang);
+const title = t('Download your first video — Solen Guide', '下载你的第一段视频 — Solen 使用指南', '下載你的第一段影片 — Solen 使用指南');
 const description = t(
   'Save an eight-second film as a 720p MP4. Learn how to queue links, record live streams, use plugins and recover interrupted downloads.',
   '用《食既》把网页视频保存为 720p 的 MP4。了解如何批量下载、录制直播、使用插件，以及如何继续中断的下载。',
+  '以《食既》將網頁影片下載為 720p MP4。了解如何批次下載、錄製直播、使用外掛，以及如何復原中斷的下載。',
 );
 const sample = '/sample/eclipse';
 const playlist = sample + '/master.m3u8';
 const webpage = routePath(lang, 'watch/second-contact') + '/';
 const address = new URL(webpage, Astro.site).href;
-const film = t('Second Contact', '食既');
+const film = t('Second Contact', '食既', '食既');
 const guideNav = [
-  ['tour', t('Your first download', '第一次下载')],
-  ['batch', t('Queues & batch preview', '队列、限速与批量')],
-  ['extension', t('Browser extension', '浏览器扩展')],
-  ['paste', t('Links, DASH & audio', '直链、DASH 与音轨')],
-  ['webview', t('Web video & plugins', '网页视频与插件')],
-  ['protocols', t('Record a live stream', '录制直播')],
-  ['bt', t('BitTorrent & diagnostics', 'BT 与连接诊断')],
-  ['troubleshoot', t('Recover & diagnostics', '换源恢复与诊断包')],
-  ['benchmarks', t('Check your result', '核对下载结果')],
-  ['settings', t('Settings & automation', '偏好、快捷键与控制')],
+  ['tour', t('Your first download', '第一次下载', '第一次下載')],
+  ['batch', t('Queues & batch preview', '队列、限速与批量', '佇列、限速與批次')],
+  ['extension', t('Browser extension', '浏览器扩展', '瀏覽器擴充功能')],
+  ['paste', t('Links, DASH & audio', '直链、DASH 与音轨', '直連、DASH 與音軌')],
+  ['webview', t('Web video & plugins', '网页视频与插件', '網頁影片與外掛')],
+  ['protocols', t('Record a live stream', '录制直播', '錄製直播')],
+  ['bt', t('BitTorrent & diagnostics', 'BT 与连接诊断', 'BT 與連線診斷')],
+  ['troubleshoot', t('Recover & diagnostics', '换源恢复与诊断包', '換源復原與診斷包')],
+  ['benchmarks', t('Check your result', '核对下载结果', '驗證下載結果')],
+  ['settings', t('Settings & automation', '偏好、快捷键与控制', '偏好設定、快捷鍵與控制')],
 ];
 ---
 <BaseLayout lang={lang} page="guide" title={title} description={description}>
   <section class="wrap intro" id="first-download" aria-labelledby="guide-title">
     <div class="intro-copy">
-      <p class="kicker">{t('Quick start', '快速上手')}</p>
-      <h1 id="guide-title">{lang === 'zh' ? <><span>下载你的</span><span>第一段视频</span></> : 'Download your first video.'}</h1>
+      <p class="kicker">{t('Quick start', '快速上手', '快速上手')}</p>
+      <h1 id="guide-title">{lang === 'en' ? 'Download your first video.' : lang === 'zh' ? <><span>下载你的</span><span>第一段视频</span></> : <><span>下載你的</span><span>第一段影片</span></>}</h1>
       <p class="intro-lead">{t(
         'Paste the film’s page into Solen. Its built-in browser finds the video. You choose the quality and keep a copy.',
         '把《食既》的放映页地址粘贴到 Solen。选择画质，保存一段八秒的 MP4。',
+        '將《食既》的放映頁網址貼到 Solen，選擇畫質並儲存一段八秒的 MP4。',
       )}</p>
       <div class="guide-actions">
         <button class="copy-sample" id="sample-copy" type="button" hidden
           data-copy-text={address}
-          data-copy-label={t('Copy film page link', '复制放映页地址')}
-          data-copied-label={t('Link copied', '已复制链接')}
-          aria-live="polite">{t('Copy film page link', '复制放映页地址')}</button>
-        <a class="inline-link" href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen')} <span aria-hidden="true">↗</span></a>
+          data-copy-label={t('Copy film page link', '复制放映页地址', '複製放映頁網址')}
+          data-copied-label={t('Link copied', '已复制链接', '已複製連結')}
+          aria-live="polite">{t('Copy film page link', '复制放映页地址', '複製放映頁網址')}</button>
+        <a class="inline-link" href={routePath(lang, 'download')}>{t('Get Solen', '下载 Solen', '下載 Solen')} <span aria-hidden="true">↗</span></a>
       </div>
       <label class="sample-input" for="sample-url">
-        <span>{t('Film page', '短片放映页')}</span>
+        <span>{t('Film page', '短片放映页', '短片放映頁')}</span>
         <input id="sample-url" type="url" value={address} readonly spellcheck="false" data-page-path={webpage} />
       </label>
     </div>
     <figure class="film">
       <video controls playsinline preload="none" width="1280" height="720"
-        aria-label={t('Second Contact, a silent animated solar eclipse over mountain ridges', '《食既》，群山上空的日全食，无声动画')}
+        aria-label={t('Second Contact, a silent animated solar eclipse over mountain ridges', '《食既》，群山上空的日全食，无声动画', '《食既》，群山上空的日全食，無聲動畫')}
         poster={sample + '/poster.jpg'}>
         <source src={sample + '/eclipse.mp4'} type="video/mp4" />
-        <a href={sample + '/eclipse.mp4'}>{t('Open the film', '打开短片')}</a>
+        <a href={sample + '/eclipse.mp4'}>{t('Open the film', '打开短片', '開啟短片')}</a>
       </video>
-      <figcaption><strong><a href={webpage}>{film} <span aria-hidden="true">↗</span></a></strong><span>{t('Solen original · Silent · 00:08', 'Solen 原创短片 · 无声 · 00:08')}</span></figcaption>
+      <figcaption><strong><a href={webpage}>{film} <span aria-hidden="true">↗</span></a></strong><span>{t('Solen original · Silent · 00:08', 'Solen 原创短片 · 无声 · 00:08', 'Solen 原創短片 · 無聲 · 00:08')}</span></figcaption>
     </figure>
   </section>
 
   <div class="guide-rule">
     <div class="wrap reading-layout">
-      <nav class="contents" aria-label={t('Guide contents', '指南目录')}>
-        <p>{t('In this guide', '指南目录')}</p>
+      <nav class="contents" aria-label={t('Guide contents', '指南目录', '指南目錄')}>
+        <p>{t('In this guide', '指南目录', '指南目錄')}</p>
         {guideNav.map(([id, name]) => <a href={'#' + id}>{name}</a>)}
       </nav>
       <div class="reading">
         <section id="tour">
-          <h2>{t('From link to local file', '从链接到本地文件')}</h2>
+          <h2>{t('From link to local file', '从链接到本地文件', '從連結到本機檔案')}</h2>
           <ol class="walkthrough">
             <li>
-              <h3>{t('Paste the film page', '粘贴放映页地址')}</h3>
+              <h3>{t('Paste the film page', '粘贴放映页地址', '貼上放映頁網址')}</h3>
               <p>{t(
                 'Paste the link into Solen with ⌘V on macOS or Ctrl+V on Windows and Linux. If the address is still in the input field, press Enter once. Solen can find this video without a plugin.',
                 '在 Solen 主窗口按 ⌘V 粘贴链接（Windows 和 Linux 为 Ctrl+V）。如果地址仍在输入栏里，按一次回车。内置浏览器会查找视频，下载这部短片无需插件。',
+                '於 Solen 主視窗按 ⌘V 貼上連結（Windows 與 Linux 為 Ctrl+V）。若網址仍在輸入欄內，按一次 Enter。內建瀏覽器會自動偵測影片，下載此短片無需外掛。',
               )}</p>
             </li>
             <li>
-              <h3>{t('Pick the HLS stream', '选择 HLS 视频流')}</h3>
+              <h3>{t('Pick the HLS stream', '选择 HLS 视频流', '選取 HLS 影片串流')}</h3>
               <p>{t(
                 'Open the task in Needs attention. This player offers a direct MP4 and an HLS playlist. Select the HLS playlist (master.m3u8) and click Use video. Check the quality selected for this task.',
                 '在「等你处理」里打开任务。放映页的播放器同时提供 MP4 和 HLS。选中 HLS 播放列表（master.m3u8），点「选择此视频」，核对当前画质。',
+                '在「待你處理」中開啟任務。放映頁播放器同時提供 MP4 與 HLS；選取 HLS 播放清單（master.m3u8），點選「使用此串流」並確認目前畫質。',
               )}</p>
-              <a class="inline-link" href={sample + '/streams-' + lang + '.webp'}>{t('See the stream picker', '查看实机选流界面')} <span aria-hidden="true">↗</span></a>
+              <a class="inline-link" href={sample + '/streams-' + imgLang + '.webp'}>{t('See the stream picker', '查看实机选流界面', '檢視實機選流介面')} <span aria-hidden="true">↗</span></a>
             </li>
             <li id="choosing">
-              <h3>{t('Choose 720p or 360p', '选择 720p 或 360p')}</h3>
+              <h3>{t('Choose 720p or 360p', '选择 720p 或 360p', '選擇 720p 或 360p')}</h3>
               <p>{t(
                 'Pick a quality and leave MP4 selected. Check the destination folder, edit the filename if the field is available, then click Start download.',
                 '选好画质，保留 MP4 输出。核对保存目录，如有文件名输入框，可在这里改名。确认后点「开始下载」。',
+                '選好畫質並保留 MP4 輸出。核對儲存資料夾，若有檔名欄位亦可在此修改，確認後點擊「開始下載」。',
               )}</p>
-              <p>{t('If the page does not load, paste the playlist link directly.', '若放映页无法加载，可直接粘贴播放列表地址。')} <a class="inline-link" href={playlist}>{t('HLS link', 'HLS 地址')} ↗</a></p>
+              <p>{t('If the page does not load, paste the playlist link directly.', '若放映页无法加载，可直接粘贴播放列表地址。', '若放映頁無法載入，可直接貼上播放清單網址。')} <a class="inline-link" href={playlist}>{t('HLS link', 'HLS 地址', 'HLS 網址')} ↗</a></p>
               <figure class="screen">
-                <a href={sample + '/choose-' + lang + '.webp'} aria-label={t('Enlarge the quality selection screenshot', '查看画质选择界面大图')}>
-                  <img src={sample + '/choose-' + lang + '.webp'} width="1600" height="994" loading="lazy"
-                    alt={t('The film task offers 720p and 360p. MP4 and the destination folder appear beneath the rings.', '《食既》任务可选 720p 和 360p，圆环下方显示 MP4 输出与保存目录。')}/>
+                <a href={sample + '/choose-' + imgLang + '.webp'} aria-label={t('Enlarge the quality selection screenshot', '查看画质选择界面大图', '檢視畫質選擇介面大圖')}>
+                  <img src={sample + '/choose-' + imgLang + '.webp'} width="1600" height="994" loading="lazy"
+                    alt={t('The film task offers 720p and 360p. MP4 and the destination folder appear beneath the rings.', '《食既》任务可选 720p 和 360p，圆环下方显示 MP4 输出与保存目录。', '《食既》任務可選 720p 與 360p，圓環下方顯示 MP4 輸出與儲存資料夾。')}/>
                 </a>
-                <figcaption>{t('Solen 0.7.1 on macOS. MP4 and 720p are selected.', 'macOS 版 Solen 0.7.1，当前已选 720p 画质和 MP4 格式。')}</figcaption>
+                <figcaption>{t('Solen 0.7.1 on macOS. MP4 and 720p are selected.', 'macOS 版 Solen 0.7.1，当前已选 720p 画质和 MP4 格式。', 'macOS 版 Solen 0.7.1，目前已選取 720p 畫質與 MP4 格式。')}</figcaption>
               </figure>
             </li>
             <li>
-              <h3>{t('Play the saved file', '播放保存好的文件')}</h3>
+              <h3>{t('Play the saved file', '播放保存好的文件', '播放已下載的檔案')}</h3>
               <p>{t(
                 'Open the finished task and click Play, or reveal the MP4 in its folder. At 720p the saved film is 1280 × 720 and runs for eight seconds.',
                 '在「已完成」里点「播放」，或在访达或文件管理器中查看保存好的 MP4。选择 720p 时，得到的是一段 1280 × 720、时长 8 秒的短片。',
+                '在「已完成」中點擊「播放」，或在 Finder／檔案總管中顯示 MP4。選擇 720p 時會得到 1280 × 720、片長 8 秒的短片。',
               )}</p>
             </li>
           </ol>
         </section>
         <section id="batch">
-          <h2>{t('Download a list of links', '一次下载多个链接')}</h2>
+          <h2>{t('Download a list of links', '一次下载多个链接', '一次下載多個連結')}</h2>
           <p>{t(
             'Paste one link per line or drop several torrent files into Solen. With two or more recognized items, you can review the list before starting. Choose a folder and a quality limit for the batch, then adjust individual items.',
             '每行一个链接，整组粘贴到 Solen，也可以拖入多个种子文件。识别出两项及以上时，会进入批量预览。先统一选择保存目录和画质上限，再按需调整单个条目。',
+            '每行一個連結整組貼到 Solen，亦可拖曳多個種子檔。辨識出兩項以上時會進入批次預覽，先統一指定儲存資料夾與畫質上限，再依需求微調個別項目。',
           )}</p>
           <dl class="definitions">
-            <dt>{t('Check for duplicates', '检查重复项')}</dt>
+            <dt>{t('Check for duplicates', '检查重复项', '檢查重複項目')}</dt>
             <dd>{t(
               'Check items marked as duplicates in the batch or already in the task list. For possible duplicates, compare the name, size and selected tracks before deciding which to keep.',
               '查看本批重复和列表中已有的任务。遇到疑似重复项，核对名称、大小和所选音视频轨道，再决定保留哪些。',
+              '檢視本批重複或佇列中既有的任務。遇疑似重複項目時，可比對名稱、檔案大小與所選影音軌後再決定保留哪些。',
             )}</dd>
-            <dt>{t('Choose how many downloads can run at once', '设置同时下载的上限')}</dt>
+            <dt>{t('Choose how many downloads can run at once', '设置同时下载的上限', '設定同時下載上限')}</dt>
             <dd>{t(
               'By default, up to 3 downloads can run at once. If 1 is running, 2 more can start. Change the limit (1–10) in Settings → Queue & speed. Drag queued tasks to reorder them.',
               '默认最多同时下载 3 项。当前有 1 项正在下载时，还可再开始 2 项。在「设置 → 队列与速度」中可将上限设为 1–10 项。拖动排队中的任务即可调整顺序。',
+              '預設最多同時執行 3 項下載。可在「設定 → 佇列與速度」調整上限（1–10 項），並拖曳排隊中的任務調整順序。',
             )}</dd>
-            <dt>{t('Limit download speed', '限制下载速度')}</dt>
+            <dt>{t('Limit download speed', '限制下载速度', '限制下載速度')}</dt>
             <dd>{t(
               'Set a global speed limit in Settings → Queue & speed, or limit a single task. Live recordings don’t take up a download slot and are exempt from the global speed limit.',
               '在「设置 → 队列与速度」中设置全局限速，也可以单独为某个任务限速。直播录制不占下载名额，也不受全局限速约束。',
+              '於「設定 → 佇列與速度」設定全域限速，或為單一任務個別限速。直播錄製不佔用下載名額，也不受全域限速限制。',
             )}</dd>
-            <dt>{t('Choose folders and check files', '设置目录与核验文件')}</dt>
+            <dt>{t('Choose folders and check files', '设置目录与核验文件', '設定資料夾與驗證檔案')}</dt>
             <dd>{t(
               'Settings → Download lets you organize files by type and choose how to handle name conflicts. For single files, Solen calculates SHA-256 by default. Paste a digest from the publisher into the completed task to compare it.',
               '在「设置 → 下载」中选择是否按文件类型分目录，并设置同名文件的处理方式。单文件下载完成后默认计算 SHA-256。把发布方提供的校验值粘贴到已完成的任务里，即可比对。',
+              '在「設定 → 下載」設定是否依檔案類型分類及同名衝突處理方式。單檔下載完成後預設計算 SHA-256，貼上發布者提供的雜湊值即可比對。',
             )}</dd>
           </dl>
         </section>
 
         <section id="extension">
-          <h2>{t('Send links from your browser', '从浏览器发送链接')}</h2>
+          <h2>{t('Send links from your browser', '从浏览器发送链接', '從瀏覽器傳送連結')}</h2>
           <p>{t(
             'Choose your desktop browser for the extension ZIP and setup steps. Firefox loads it temporarily, so you’ll need to load it again after each restart.',
             '选择电脑上使用的浏览器，下载扩展 ZIP 并按说明加载。Firefox 仅支持临时加载，每次重启浏览器后都需要重新加载。',
+            '選擇桌面瀏覽器以下載擴充功能 ZIP 並檢視載入步驟。Firefox 目前僅支援暫時載入，重新啟動後須再次載入。',
           )}</p>
           <ExtensionLinks lang={lang} />
           <dl class="definitions">
-            <dt>{t('Check the connection', '检查连接')}</dt>
+            <dt>{t('Check the connection', '检查连接', '檢查連線')}</dt>
             <dd>{t(
               'Open Settings → Browser extension in Solen. On Windows portable, select Register again for your browser if it is not registered. Refresh a webpage and open the Solen extension. Check for Connected and the extension version in Settings.',
               '在 Solen 打开「设置 → 浏览器扩展」。Windows 便携版如显示「未注册」，请点击对应浏览器旁的「重新注册」。刷新网页并打开 Solen 扩展面板，回到设置检查是否显示「已连接」和扩展版本号。',
+              '於 Solen 開啟「設定 → 瀏覽器擴充功能」。Windows 可攜版若顯示「未註冊」，請點擊對應瀏覽器旁的「重新註冊」。重新整理網頁並開啟擴充面板，回到設定確認顯示「已連線」與版本號。',
             )}</dd>
-            <dt>{t('Pick links or media', '选择链接或媒体')}</dt>
+            <dt>{t('Pick links or media', '选择链接或媒体', '選取連結或媒體')}</dt>
             <dd>{t(
               'Select part of a page and use the Solen command in the context menu to collect links. With no selection, the command checks the page. Open the extension to select downloadable media. Detected DRM content is unavailable for download.',
               '选中网页的一部分，在右键菜单选择「用 Solen 下载全部链接」。未选中内容时会检查整页。打开扩展面板可多选能下载的媒体，检测到 DRM 保护的内容无法勾选。',
+              '選取網頁部分內容後，由右鍵選單點選「以 Solen 下載所有連結」；未選取時則掃描整頁。開啟擴充面板可多選可下載媒體，受 DRM 保護的內容無法勾選。',
             )}</dd>
-            <dt>{t('Choose one video or save several', '选一条视频或分别下载')}</dt>
+            <dt>{t('Choose one video or save several', '选一条视频或分别下载', '選取單一影片或批次下載')}</dt>
             <dd>{t(
               'With both the app and extension at 0.7.5 or later, check the videos and click Choose in Solen to compare them in one task. Use Download selected to save separate files.',
               '将桌面端和扩展都更新到 0.7.5 或更高版本。勾选视频后，点「在 Solen 选片」可在同一任务中比较。需要分别保存时，使用多选下载。',
+              '將桌面端與擴充功能皆更新至 0.7.5 或以上。勾選影片後點擊「在 Solen 選片」可於同一任務內比對；需分別儲存時請使用多選下載。',
             )}</dd>
-            <dt>{t('Check where the download went', '确认下载去向')}</dt>
+            <dt>{t('Check where the download went', '确认下载去向', '確認下載去向')}</dt>
             <dd>{t(
               'Look for the handoff result on the original page or open the extension to see the latest result. If it is unclear, check both download lists before clicking again.',
               '在来源页查看接管结果，或打开扩展查看最近一次结果。如果无法确认，请先检查 Solen 和浏览器的下载列表，避免重复下载。',
+              '可於來源頁檢視接管結果，或開啟擴充面板查看最近一次紀錄；若無法確認，請先檢查 Solen 與瀏覽器下載清單，避免重複下載。',
             )}</dd>
-            <dt>{t('Keep a download in your browser', '临时交给浏览器下载')}</dt>
+            <dt>{t('Keep a download in your browser', '临时交给浏览器下载', '暫時交由瀏覽器下載')}</dt>
             <dd>{t(
               'Hold Alt (Option on Mac) while clicking a download. Automatic handoff requires extension 0.7.1 or later. Form submissions using POST stay in the browser.',
               '按住 Alt（Mac 上为 Option）点击下载链接。自动接管需要扩展 0.7.1 或更高版本，使用 POST 提交的表单下载会留在浏览器中。',
+              '按住 Alt（macOS 為 Option）點擊下載連結即可暫時放行。自動接管需擴充 0.7.1 以上；POST 表單下載會保留於瀏覽器內。',
             )}</dd>
-            <dt>{t('Private windows', '无痕或私密窗口')}</dt>
+            <dt>{t('Private windows', '无痕或私密窗口', '無痕或私密視窗')}</dt>
             <dd>{t(
               'A task sent to Solen can leave a local record and a downloaded file, even if you close the private window. Only send links and credentials you trust Solen to use.',
               '即使关闭无痕窗口，发给 Solen 的任务仍可能留下本地记录和已下载的文件。请先确认是否要把链接和登录信息交给桌面端。',
+              '即使關閉無痕視窗，傳送至 Solen 的任務仍可能留下本機紀錄與下載檔案。請確認信任後再傳送連結與登入資訊。',
             )}</dd>
           </dl>
-          <a class="inline-link" href={routePath(lang, 'privacy') + '#extension'}>{t('Data shared with Solen', '了解扩展传递的数据')} →</a>
+          <a class="inline-link" href={routePath(lang, 'privacy') + '#extension'}>{t('Data shared with Solen', '了解扩展传递的数据', '了解擴充功能傳遞的資料')} →</a>
         </section>
 
         <section id="paste">
-          <h2>{t('What you can paste', '粘贴栏支持哪些地址')}</h2>
+          <h2>{t('What you can paste', '粘贴栏支持哪些地址', '貼上欄支援哪些網址')}</h2>
           <p>{t(
             'Paste a direct file URL, a webpage, an HLS playlist (.m3u8), a direct DASH manifest (.mpd) or a magnet link. Clipboard monitoring is optional in Settings → Download.',
             '可粘贴文件直链、网页地址、HLS 播放列表（.m3u8）、DASH 直链（.mpd）或磁力链接。「设置 → 下载」中可按需开启剪贴板监听。',
+            '支援直連檔案網址、網頁網址、HLS 播放清單（.m3u8）、DASH 清單（.mpd）或磁力連結。「設定 → 下載」可按需開啟剪貼簿監聽。',
           )}</p>
           <dl class="definitions">
-            <dt id="confirm">{t('Check the folder and filename before downloading', '下载前先确认保存目录和文件名')}</dt>
+            <dt id="confirm">{t('Check the folder and filename before downloading', '下载前先确认保存目录和文件名', '下載前先確認儲存資料夾與檔名')}</dt>
             <dd><strong>Solen 0.7.2</strong>{t(
               ' defaults to Ask first on a fresh install. Paste a file link or type it and press Enter. Review the folder and filename, then click Start download.',
               ' 全新安装时默认「先确认」。粘贴文件直链，或输入链接后按回车。核对保存目录和文件名，再点「开始下载」。',
+              ' 全新安裝預設為「先確認」。貼上檔案連結並按 Enter，核對資料夾與檔名後再點擊「開始下載」。',
             )}</dd>
             <dd>{t(
               'Upgrading keeps your previous setting. If downloads start immediately, open Download settings in the top bar and set New tasks to Ask first.',
               '升级会保留原有设置。如果粘贴后直接开始下载，点顶栏的「下载设置」，将「新建任务」改为「先确认」。',
+              '升級會保留既有設定。若貼上後直接開始下載，請於頂部工具列的「下載設定」將「新任務」改為「先確認」。',
             )}</dd>
             <dd><strong>Solen 0.7.1</strong>{t(
               ' defaults to Start immediately for tasks that need no further input. Before pasting a link, go to Settings → Download → Start download and choose Ask first to review the destination.',
               ' 默认「直接开始」。无需选择画质或文件时，粘贴链接后可能立即下载。如需先核对保存目录，请在粘贴前打开「设置 → 下载 → 开始下载」，选择「先确认」。',
+              ' 預設為「立即開始」。若需先確認儲存位置，請於貼上前在「設定 → 下載 → 開始下載」改為「先確認」。',
             )}</dd>
-            <dt>{t('Video quality', '视频画质')}</dt>
+            <dt>{t('Video quality', '视频画质', '影片畫質')}</dt>
             <dd>{t(
               'HLS and DASH support both on-demand video and live streams. Set a preferred quality limit in Settings → Download. If every option exceeds the limit, Solen picks the lowest available quality.',
               'HLS 与 DASH 支持点播和直播。可在「设置 → 下载」中设定画质上限。如果所有画质都超过上限，Solen 会选择其中最低的一档。',
+              'HLS 與 DASH 支援隨選影片與直播。可於「設定 → 下載」設定畫質上限；若所有選項皆高於上限，Solen 會選取最低可用畫質。',
             )}</dd>
-            <dt id="audio">{t('Original audio', '单独保存原音轨')}</dt>
+            <dt id="audio">{t('Original audio', '单独保存原音轨', '單獨儲存原音軌')}</dt>
             <dd>{t(
               'If the source has audio, choose Audio only to keep the original track without re-encoding it. The format depends on the source. The eclipse sample is silent.',
               '有音轨的片源可选「只要音频」，直接提取原音轨，不重新编码。保存格式取决于片源。《食既》是无声短片，没有可提取的音轨。',
+              '含音軌的片源可選「僅音訊」，直接擷取原始音軌且不重新編碼，格式取決於片源。《食既》為無聲短片，沒有音軌可擷取。',
             )}</dd>
-            <dt>{t('Browser requests and older link formats', '浏览器请求与传统下载链接')}</dt>
+            <dt>{t('Browser requests and older link formats', '浏览器请求与传统下载链接', '瀏覽器請求與傳統下載連結')}</dt>
             <dd>{t(
               'For GET requests that require a login, paste the full Copy as cURL command from your browser’s network panel. It may include Cookie and Authorization headers. Keep it private. Solen also reads thunder://, qqdl:// and flashget:// links.',
               '需要登录的 GET 请求可在浏览器网络面板中「复制为 cURL」，将完整命令粘贴到 Solen。命令可能包含 Cookie 和 Authorization 请求头，请勿分享。也支持 thunder://、qqdl:// 与 flashget:// 链接。',
+              '需要登入的 GET 請求可於瀏覽器網路面板選擇「複製為 cURL」並貼至 Solen。指令可能含 Cookie 與 Authorization 標頭，請妥善保管。亦支援 thunder://、qqdl:// 與 flashget:// 連結。',
             )}</dd>
           </dl>
         </section>
 
         <section id="webview">
-          <h2>{t('Find video on a webpage', '在网页中查找视频')}</h2>
+          <h2 id="video">{t('Find video on a webpage', '在网页中查找视频', '在網頁中尋找影片')}</h2>
           <p>{t(
             'If an installed plugin recognizes the address, it looks for formats. Otherwise Solen opens the page in its built-in browser. Open the task under Needs attention to play the video, sign in or choose a stream.',
             '已安装的插件支持该地址时，会列出可用格式。其他页面由内置浏览器尝试查找视频。任务停在「等你处理」时，点开按提示播放、登录或选择视频流。',
+            '已安裝的外掛支援該網址時會直接列出格式；其餘頁面由內建瀏覽器偵測影片。任務停在「待你處理」時，點開依提示播放、登入或選擇串流。',
           )}</p>
           <p>{t(
             'Compare the duration and resolution of each video. Some MP4 and M4A files let you preview the beginning. If the list only shows a trailer, open the page in Solen and start the full video.',
             '先比较时长和分辨率。部分 MP4、M4A 支持预览开头。如果只找到预告，可打开内置网页，播放正片后再选。',
+            '先比對片長與解析度；部分 MP4、M4A 支援預覽開頭。若清單僅出現預告片，可於內建網頁播放正片後再選取。',
           )}</p>
           <p>{t(
             'For separate tracks, Player match means the in-app browser found a unique audio track for the same player with matching timing. Similar duration alone leaves the choice to you. Select a track and click Combine tracks to save a video with sound.',
             '画面和声音分开时，「播放器匹配」表示内置网页找到了同一播放器中时间范围相符、配对唯一的音轨。「时长接近」需要你自己确认。选好音轨后点「合并音画」，即可保存有声视频。',
+            '影音分離時，「播放器相符」代表內建網頁於同一播放器找到時間相符的唯一音軌；「片長相近」則由你自行確認。選好音軌後點擊「合併影音」即可輸出有聲影片。',
           )}</p>
           <p>{t(
             'If you picked the wrong video, open the finished or failed task and look for Choose again & save a copy (R). Solen keeps the original file. After a restart or when a link expires, reopen the source page. For private browsing, start again in the private window.',
             '选错时，在已完成或失败的任务中点「重新选片并另存」（R），原文件会保留。重启或链接过期后需要重新打开来源页。私密任务请从私密窗口重新发起。',
+            '選錯片源時，可於已完成或失敗的任務中點選「重新選片並另存」（R），原檔會保留。重新啟動或連結過期後請重新開啟來源頁。',
           )}</p>
           <p>{t(
             'Some websites require a subscription or restrict downloads. Save only material you have permission to keep. Solen does not download DRM-protected video.',
             '部分网站要求订阅或限制下载。请仅保存你有权下载的内容。Solen 不支持下载受 DRM 保护的视频。',
+            '部分網站需要訂閱或限制下載。請僅保存你有權下載的內容；Solen 不支援下載受 DRM 保護的影片。',
           )}</p>
-          <a class="inline-link" href={routePath(lang, 'plugins')}>{t('Find a plugin for your site', '查找支持该网站的插件')} →</a>
+          <a class="inline-link" href={routePath(lang, 'plugins')}>{t('Find a plugin for your site', '查找支持该网站的插件', '尋找支援該網站的外掛')} →</a>
         </section>
 
         <section id="protocols">
-          <h2 id="live">{t('Record a live stream', '录制直播')}</h2>
+          <h2 id="live">{t('Record a live stream', '录制直播', '錄製直播')}</h2>
           <p>{t(
             'Paste an HLS or DASH live playlist and start recording. Check the timeline for the part you want, then stop and save. Recording starts with available segments. Footage that has already left the live window may be gone.',
             '粘贴 HLS 或 DASH 直播地址并开始录制。在时间线上核对已录时段，录够后点「停止并写出」。只能录到仍可获取的分片，开播后已经过期的片段可能无法补录。',
+            '貼上 HLS 或 DASH 直播網址即可開始錄製。於時間軸核對已錄時段後點擊「停止並匯出」。僅能錄製仍可取得的分段，已離開直播視窗的片段可能無法補錄。',
           )}</p>
           <p>{t(
             'If the connection drops, save the segments already on disk, even while offline. Gaps on the timeline show where footage is missing.',
             '连接中断时，即使离线也能将已收到的片段写成文件。时间线上的缺口表示没有录到的部分。',
+            '連線中斷時，即使處於離線狀態也能將已收到的分段匯出為檔案；時間軸缺口會標示遺漏區間。',
           )}</p>
         </section>
 
         <section id="bt">
-          <h2>{t('Choose torrent files and check peers', '选择种子文件与检查节点')}</h2>
+          <h2>{t('Choose torrent files and check peers', '选择种子文件与检查节点', '選取種子檔案與檢查節點')}</h2>
           <p>{t(
             'Drop in a .torrent file or paste its URL, a magnet link or an InfoHash. For multi-file torrents, select only videos or exclude small extras before starting.',
             '拖入 .torrent 文件，或粘贴种子地址、磁力链接或 InfoHash。多文件种子可以只选视频，或在开始前排除小文件。',
+            '拖曳 .torrent 檔，或貼上種子網址、磁力連結或 InfoHash。多檔種子可於開始前只勾選影片或排除附帶小檔。',
           )}</p>
           <p>{t(
             'If no peers connect, check Diagnostics in the task or Settings → BT. Review tracker messages, the listening port and proxy support for UDP. Try refreshing peers. A reachable port cannot guarantee an available seeder.',
             '一直没有节点时，在任务里或「设置 → BT」打开网络诊断。检查 Tracker 提示、监听端口和代理是否支持 UDP，再尝试刷新节点。即使端口可用，也可能暂时无人做种。',
+            '遲遲連不上節點時，請於任務中或「設定 → BT」開啟網路診斷，檢查 Tracker 訊息、監聽連接埠與代理是否支援 UDP 並嘗試重新整理節點。',
           )}</p>
-          <a class="inline-link" href={routePath(lang, 'privacy') + '#network'}>{t('What other peers can see', '其他节点能看到什么')} →</a>
+          <a class="inline-link" href={routePath(lang, 'privacy') + '#network'}>{t('What other peers can see', '其他节点能看到什么', '其他節點能看到什麼')} →</a>
         </section>
 
         <section id="troubleshoot">
-          <h2>{t('When a download stops', '下载中断后怎么办')}</h2>
+          <h2>{t('When a download stops', '下载中断后怎么办', '下載中斷時如何處理')}</h2>
           <dl class="definitions">
-            <dt>{t('HTTP 403 when using a proxy', '使用代理时遇到 HTTP 403')}</dt>
+            <dt>{t('HTTP 403 when using a proxy', '使用代理时遇到 HTTP 403', '使用代理時遇到 HTTP 403')}</dt>
             <dd>{t(
               'In the failed task, choose Retry directly if you want to connect without a proxy. The site can see your public IP. Other tasks keep their proxy settings. New installations default to a direct connection. Upgrades keep your previous setting.',
               '在失败任务的「任务代理」中点「直连重试」，网站会看到你的公网 IP。其他任务的代理设置保持不变。新安装默认直连，升级保留原设置。',
+              '於失敗任務的「任務代理」點選「直連重試」（網站將看到你的公網 IP），其餘任務代理設定不變。全新安裝預設直連，升級保留原設定。',
             )}</dd>
-            <dt>{t('The link expired', '下载地址过期')}</dt>
+            <dt>{t('The link expired', '下载地址过期', '下載網址過期')}</dt>
             <dd>{t(
               'Get a fresh link from the original source. Resume the task only if you know it points to the same file. Solen 0.7.1 can miss differences between files with the same size and opening bytes. If in doubt, download from scratch under a different filename and compare the result with the publisher’s checksum.',
               '从来源网页获取新链接，确认仍是同一文件后再换源续传。大小和开头相同的文件，后续内容仍可能不同，Solen 0.7.1 无法识别所有这类差异。不确定时，请换个文件名从头下载，再与发布方提供的校验值比对。',
+              '從來源網頁取得新連結，確認仍指向同一檔案後再換源續傳。若不確定是否為同一檔案，請改用新檔名重新下載並與發布者校驗值比對。',
             )}</dd>
-            <dt>{t('The connection dropped', '网络中断')}</dt>
+            <dt>{t('The connection dropped', '网络中断', '網路中斷')}</dt>
             <dd>{t(
               'Resume the original task once you reconnect. Solen can reuse available segments of an on-demand stream. Resuming a direct file also depends on server support for partial downloads.',
               '网络恢复后继续原任务。点播视频可复用已有分片，直链文件能否续传还取决于服务器是否支持分段请求。',
+              '網路恢復後繼續原任務。隨選串流可沿用已下載分段；直連檔案能否續傳則取決於伺服器是否支援 Range 分段請求。',
             )}</dd>
-            <dt>{t('A website changed', '网站改版后解析失败')}</dt>
+            <dt>{t('A website changed', '网站改版后解析失败', '網站改版後解析失敗')}</dt>
             <dd>{t(
               'Check for updates in Plugins. If a new version caused the problem, switch back to the previous version when available.',
               '在插件管理器检查更新。如果是升级后才出现问题，有旧版本时可选择「换回上一版」。',
+              '至外掛管理員檢查更新；若是升級後導致解析失敗，且保留有舊版時，可點選「切換回上一版」。',
             )}</dd>
-            <dt>{t('Report an issue', '提交问题反馈')}</dt>
+            <dt>{t('Report an issue', '提交问题反馈', '回報問題')}</dt>
             <dd>{t(
               'Include the Solen version, operating system and steps to reproduce. Settings → Updates and about can export a diagnostic bundle. Review the files before sharing. Remove personal details, private links and credentials.',
               '请附上 Solen 版本、操作系统与复现步骤。需要日志时，从「设置 → 更新与关于」导出诊断包。分享前请检查文件，删除个人信息、私密链接与登录凭据。',
+              '請附上 Solen 版本、作業系統與重現步驟。需要日誌時，由「設定 → 更新與關於」匯出診斷包；分享前請檢查檔案並移除個人資料、私密連結與憑證。',
             )}</dd>
           </dl>
-          <a class="inline-link" href={routePath(lang, 'community') + '#report'}>{t('Get a report template and find the right issue tracker', '查看反馈模板，选择桌面端或插件反馈入口')} →</a>
+          <a class="inline-link" href={routePath(lang, 'community') + '#report'}>{t('Get a report template and find the right issue tracker', '查看反馈模板，选择桌面端或插件反馈入口', '取得回報範本並選擇桌面端或外掛回報入口')} →</a>
         </section>
 
         <section id="benchmarks">
-          <h2>{t('Check the result yourself', '自己核对下载结果')}</h2>
+          <h2>{t('Check the result yourself', '自己核对下载结果', '自行驗證下載結果')}</h2>
           <p>{t(
             'Use the same sample and the same quality when comparing downloads. On macOS 27.0 with Solen 0.7.1, saving this HLS sample at 720p as an MP4 produced an eight-second video at 1280 × 720 with 192 frames. The direct MP4 is a separate file.',
             '比较前请使用相同的样片和画质。在 macOS 27.0 上用 Solen 0.7.1 下载《食既》的 HLS，选 720p 并保存为 MP4，实测得到 8 秒、1280 × 720、共 192 帧的视频。放映页上的 MP4 直链对应另一份文件。',
+            '比較前請使用相同樣片與畫質。在 macOS 27.0 以 Solen 0.7.1 下載《食既》HLS，選擇 720p 並存為 MP4，實測產出 8 秒、1280 × 720、共 192 幀的影片（放映頁的直連 MP4 為另一份檔案）。',
           )}</p>
-          <p>{t('SHA-256 of the saved MP4', '实测 MP4 文件的 SHA-256')}<br/><code>f5678ab4144bfdda2489481025757b1eb1fda333d31438b4c352a6b7b82ec2d4</code></p>
+          <p>{t('SHA-256 of the saved MP4', '实测 MP4 文件的 SHA-256', '實測 MP4 檔案的 SHA-256')}<br/><code>f5678ab4144bfdda2489481025757b1eb1fda333d31438b4c352a6b7b82ec2d4</code></p>
           <p>{t(
             'For a speed comparison, keep the device, network and concurrency settings the same. Alternate runs and report the median time, number of runs and failures. This small sample checks playback and quality selection. Larger files are better for measuring throughput.',
             '比较速度时，保持设备、网络和并发设置一致，交替重复下载，记录耗时中位数、次数及失败情况。这个短样片适合验证选档与播放。测试吞吐量请使用更大的文件。',
+            '比較下載速度時，請保持裝置、網路與並行設定一致，交替執行多次並記錄中位數耗時、輪次與失敗數。此短樣片適合驗證選檔與播放，吞吐量請以大型檔案實測。',
           )}</p>
         </section>
         <section id="settings">
-          <h2>{t('Settings, shortcuts and automation', '偏好设置、快捷键与自动化')}</h2>
+          <h2>{t('Settings, shortcuts and automation', '偏好设置、快捷键与自动化', '偏好設定、快捷鍵與自動化')}</h2>
           <p>{t(
             'Settings are organized into Download, Queue & speed, BT, Browser extension, Cloud, Appearance (Eclipse / Blood Moon), External control, and Updates and about. Interface language defaults to your system locale (Simplified Chinese, Traditional Chinese or English) and switches live.',
             '设置页分为「下载、队列与速度、BT、浏览器扩展、网盘、外观（日蚀 / 血月）、外部控制、更新与关于」八组。界面语言默认跟随系统（简繁英三语），手动切换后窗口、托盘与菜单即时更新。',
+            '設定頁分為「下載、佇列與速度、BT、瀏覽器擴充功能、雲端、外觀（日蝕／血月）、外部控制、更新與關於」八組。介面語言預設跟隨系統（簡繁英三語），手動切換後視窗、系統匣與選單即時更新。',
           )}</p>
           <p>{t(
             'On Windows, closing the main window keeps downloads running when the Solen tray icon is available. Click the icon to restore the window. Right-click it to quit Solen.',
             '在 Windows 上，通知区域有 Solen 图标时，关闭主窗口会在后台继续下载。单击图标恢复窗口，右键选择「退出 Solen」可彻底退出。',
+            '在 Windows 上，系統匣出現 Solen 圖示時，關閉主視窗仍會於背景繼續下載。左鍵點擊圖示還原視窗，右鍵選擇「結束 Solen」即可完全退出。',
           )}</p>
-          <h3>{t('Keyboard shortcuts', '键盘快捷键')}</h3>
+          <h3>{t('Keyboard shortcuts', '键盘快捷键', '鍵盤快捷鍵')}</h3>
           <div class="shortcuts">
-            <span><kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> {t('Search tasks', '搜索任务')}</span>
-            <span><kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> {t('Select listed tasks', '全选当前列表')}</span>
-            <span><kbd>↑</kbd> <kbd>↓</kbd> {t('Navigate / change quality', '移动选择 / 切换画质')}</span>
-            <span><kbd>Space</kbd> {t('Toggle item / pause or resume', '勾选条目 / 暂停或继续')}</span>
-            <span><kbd>Enter</kbd> {t('Submit link or activate the current action', '提交链接或执行当前主操作')}</span>
-            <span><kbd>Esc</kbd> {t('Close popover, panel, search or selection', '逐层关闭弹层、面板、搜索与多选')}</span>
+            <span><kbd>⌘F</kbd> / <kbd>Ctrl+F</kbd> {t('Search tasks', '搜索任务', '搜尋任務')}</span>
+            <span><kbd>⌘A</kbd> / <kbd>Ctrl+A</kbd> {t('Select listed tasks', '全选当前列表', '全選目前清單')}</span>
+            <span><kbd>↑</kbd> <kbd>↓</kbd> {t('Navigate / change quality', '移动选择 / 切换画质', '移動選取／切換畫質')}</span>
+            <span><kbd>Space</kbd> {t('Toggle item / pause or resume', '勾选条目 / 暂停或继续', '勾選項目／暫停或繼續')}</span>
+            <span><kbd>Enter</kbd> {t('Submit link or activate the current action', '提交链接或执行当前主操作', '提交連結或執行目前主操作')}</span>
+            <span><kbd>Esc</kbd> {t('Close popover, panel, search or selection', '逐层关闭弹层、面板、搜索与多选', '逐層關閉彈窗、面板、搜尋與多選')}</span>
           </div>
-          <h3 id="control">{t('Control Solen from a script', '通过脚本控制 Solen')}</h3>
+          <h3 id="control">{t('Control Solen from a script', '通过脚本控制 Solen', '透過腳本控制 Solen')}</h3>
           <p>{t(
             'Enable External control in Settings or launch Solen with --control-port 0. The local WebSocket JSON-RPC interface lets scripts submit links, inspect queues, adjust speed limits, manage plugins and watch tasks finish. Connection details are written to control.json in the app’s data folder.',
             '在「设置 → 外部控制」中开启服务，或用 --control-port 0 启动应用。脚本可通过本机 WebSocket JSON-RPC 提交链接、管理队列与限速、查询插件并监听任务完成。端口与鉴权令牌保存在应用数据目录的 control.json 中。',
+            '於「設定 → 外部控制」啟用服務，或以 --control-port 0 啟動。腳本可透過本機 WebSocket JSON-RPC 提交連結、管理佇列與限速、查詢外掛並監聽任務完成；連接埠與驗證權杖寫入資料目錄的 control.json。',
           )}</p>
-          <a class="inline-link" href={RELEASE.repoUrl + '/blob/' + RELEASE.tag + '/crates/control/README.md'}>{t('Read the control protocol', '查看控制协议文档')} <span aria-hidden="true">↗</span></a>
+          <a class="inline-link" href={RELEASE.repoUrl + '/blob/' + RELEASE.tag + '/crates/control/README.md'}>{t('Read the control protocol', '查看控制协议文档', '檢視控制協定文件')} <span aria-hidden="true">↗</span></a>
         </section>
       </div>
     </div>
@@ -364,7 +409,7 @@ const guideNav = [
   .intro-copy, .film, .reading { min-width: 0; }
   .kicker, .contents > p { margin: 0 0 15px; color: var(--accent); font: 600 12px/1.4 var(--font-mono); letter-spacing: .08em; }
   h1 { max-width: 12ch; margin: 0; font-size: clamp(40px, 5.5vw, 76px); font-weight: 600; line-height: 1.04; letter-spacing: -.06em; text-wrap: balance; }
-  :global(html:lang(zh-CN)) h1 { max-width: 9em; letter-spacing: -.045em; line-height: 1.14; }
+  :global(html:lang(zh)) h1 { max-width: 9em; letter-spacing: -.045em; line-height: 1.14; }
   h1 span { display: inline-block; }
   .intro-lead { max-width: 42ch; margin: 23px 0 24px; font-size: clamp(16px, 1.6vw, 19px); color: var(--ink-2); line-height: 1.65; }
   .guide-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 22px; }

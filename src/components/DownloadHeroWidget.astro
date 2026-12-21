@@ -1,13 +1,13 @@
 ---
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { RELEASE, routePath, tr, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const zh = lang === 'zh';
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const platforms = [
-  { id: 'mac', label: zh ? '下载 macOS 版' : 'Download for macOS', detail: 'Apple Silicon · macOS 11+ · DMG', link: RELEASE.platforms.mac.url },
-  { id: 'win', label: zh ? '下载 Windows 版' : 'Download for Windows', detail: 'x64 · EXE', link: RELEASE.platforms.win.url },
-  { id: 'linux', label: zh ? '下载 Linux 版' : 'Download for Linux', detail: 'amd64 · DEB', link: RELEASE.platforms.linux.url },
+  { id: 'mac', label: t('Download for macOS', '下载 macOS 版', '下載 macOS 版'), detail: 'Apple Silicon · macOS 11+ · DMG', link: RELEASE.platforms.mac.url },
+  { id: 'win', label: t('Download for Windows', '下载 Windows 版', '下載 Windows 版'), detail: 'x64 · EXE', link: RELEASE.platforms.win.url },
+  { id: 'linux', label: t('Download for Linux', '下载 Linux 版', '下載 Linux 版'), detail: 'amd64 · DEB', link: RELEASE.platforms.linux.url },
 ];
 const choose = routePath(lang, 'download');
 ---
@@ -15,14 +15,14 @@ const choose = routePath(lang, 'download');
   <div class="download-buttons">
     <a class="btn-primary download-button" href={choose} data-main-download>
       <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-      <span>{zh ? '选择桌面版' : 'Get Solen for desktop'}</span>
+      <span>{t('Get Solen for desktop', '选择桌面版', '選擇桌面版')}</span>
     </a>
-    <a href={choose} class="all-downloads" data-all-downloads hidden>{zh ? '其他平台' : 'Other platforms'}</a>
+    <a href={choose} class="all-downloads" data-all-downloads hidden>{t('Other platforms', '其他平台', '其他平台')}</a>
   </div>
-  <div class="package-note"><a href={RELEASE.releasesUrl} aria-label={(zh ? '查看版本说明 ' : 'Release notes ') + RELEASE.tag}>{RELEASE.tag}</a><span data-selected-package>macOS · Windows · Linux</span></div>
+  <div class="package-note"><a href={RELEASE.releasesUrl} aria-label={t('Release notes ', '查看版本说明 ', '檢視版本說明 ') + RELEASE.tag}>{RELEASE.tag}</a><span data-selected-package>macOS · Windows · Linux</span></div>
   <p data-windows-install hidden>
-    {zh ? '首次安装请选择专用空文件夹。' : 'For a new installation, use a dedicated empty folder.'}
-    <a href={choose + '#windows'}>{zh ? '安装说明' : 'Installation notes'}</a>
+    {t('For a new installation, use a dedicated empty folder.', '首次安装请选择专用空文件夹。', '首次安裝請選擇專用的空資料夾。')}
+    <a href={choose + '#windows'}>{t('Installation notes', '安装说明', '安裝說明')}</a>
   </p>
   {platforms.map(platform => <template data-platform={platform.id} data-label={platform.label} data-detail={platform.detail} data-link={platform.link}></template>)}
 </div>

@@ -84,7 +84,8 @@ html {
 }
 
 /* CJK-specific typographic calibration */
-html:lang(zh-CN) {
+html:lang(zh-CN),
+html:lang(zh-Hant) {
   line-height: 1.76;
   line-break: strict;
 }
@@ -176,6 +177,14 @@ kbd {
 .head-tools { gap: 12px; margin-left: auto; }
 .theme-toggle, .language, .git-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
 .theme-toggle, .language { min-width: 44px; }
+.lang-menu { position: relative; }
+.lang-menu summary { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding-inline: 8px; cursor: pointer; list-style: none; font-size: 14px; color: var(--ink-2); border-radius: var(--r-ctrl); }
+.lang-menu summary::-webkit-details-marker { display: none; }
+.lang-menu summary:hover, .lang-menu[open] summary { color: var(--ink); }
+.lang-menu .lang-list { position: absolute; top: calc(100% + 6px); right: 0; min-width: 132px; padding: 6px; border: 1px solid var(--outline); border-radius: var(--r-ctrl); background: var(--panel-bg); display: grid; gap: 2px; z-index: 60; }
+.lang-menu .lang-list a { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 10px; border-radius: 6px; font-size: 13.5px; color: var(--ink-2); white-space: nowrap; }
+.lang-menu .lang-list a:hover { color: var(--ink); background: var(--wash); }
+.lang-menu .lang-list a[aria-current="true"] { color: var(--accent); background: var(--accent-wash-lo); }
 .theme-toggle { color: var(--ink-2); }
 .theme-toggle[aria-pressed="true"] { color: var(--accent); }
 .theme-toggle[hidden] { display: none; }
@@ -249,7 +258,8 @@ textarea[data-manual-copy] { display: block; width: min(100%, 32rem); max-width:
   text-wrap: balance;
 }
 
-html:lang(zh-CN) .page-h1 {
+html:lang(zh-CN) .page-h1,
+html:lang(zh-Hant) .page-h1 {
   font-size: clamp(28px, 3.4vw, 44px);
   letter-spacing: 0;
   line-height: 1.26;
@@ -264,7 +274,8 @@ html:lang(zh-CN) .page-h1 {
   color: var(--ink-2);
 }
 
-html:lang(zh-CN) .lead {
+html:lang(zh-CN) .lead,
+html:lang(zh-Hant) .lead {
   max-width: 35em;
   font-size: 16.5px;
   line-height: 1.8;

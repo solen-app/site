@@ -1,21 +1,23 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ExtensionLinks from '../components/ExtensionLinks.astro';
-import { EXTENSION, RELEASE, routePath, type Lang } from '../data/site';
+import { EXTENSION, RELEASE, routePath, tr, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const zh = lang === 'zh';
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const { mac, win, portable, linux } = RELEASE.platforms;
-const title = zh ? '下载 Solen' : 'Download Solen';
-const description = zh
-  ? `下载 Solen ${RELEASE.tag} 的 macOS、Windows 与 Linux 正式版安装包、Windows 便携版及发布校验文件。`
-  : `Download Solen ${RELEASE.tag} for macOS, Windows or Linux, including the portable Windows build and release checksums.`;
+const title = t('Download Solen', '下载 Solen', '下載 Solen');
+const description = t(
+  `Download Solen ${RELEASE.tag} for macOS, Windows or Linux, including the portable Windows build and release checksums.`,
+  `下载 Solen ${RELEASE.tag} 的 macOS、Windows 与 Linux 正式版安装包、Windows 便携版及发布校验文件。`,
+  `下載 Solen ${RELEASE.tag} 的 macOS、Windows 與 Linux 正式版安裝檔、Windows 可攜版及發行校驗雜湊。`,
+);
 const packages = [
-  { id: 'macos', name: 'macOS', file: mac, extension: 'DMG', requirements: zh ? 'Apple 芯片 · macOS 11 或更高版本' : 'Apple Silicon · macOS 11 or later' },
-  { id: 'windows', name: 'Windows', file: win, extension: 'EXE', requirements: zh ? 'Windows 10 / 11 · x64 · 首次安装请使用专用空文件夹' : 'Windows 10 / 11 · x64 · Use a dedicated empty folder for a new install' },
-  { id: 'windows-portable', name: zh ? 'Windows 便携版' : 'Windows portable', file: portable, extension: 'ZIP', requirements: zh ? 'Windows 10 / 11 · x64 · 解压到专用空文件夹，升级时保留 data' : 'Windows 10 / 11 · x64 · Extract into its own empty folder. Keep data on upgrade.' },
-  { id: 'linux', name: 'Linux', file: linux, extension: 'DEB', requirements: zh ? '在 Ubuntu 24.04 构建 · amd64 · GTK 3 与 WebKitGTK 4.1' : 'Built on Ubuntu 24.04 · amd64 · GTK 3 and WebKitGTK 4.1' },
+  { id: 'macos', name: 'macOS', file: mac, extension: 'DMG', requirements: t('Apple Silicon · macOS 11 or later', 'Apple 芯片 · macOS 11 或更高版本', 'Apple 晶片 · macOS 11 或更新版本') },
+  { id: 'windows', name: 'Windows', file: win, extension: 'EXE', requirements: t('Windows 10 / 11 · x64 · Use a dedicated empty folder for a new install', 'Windows 10 / 11 · x64 · 首次安装请使用专用空文件夹', 'Windows 10 / 11 · x64 · 首次安裝請使用專用的空資料夾') },
+  { id: 'windows-portable', name: t('Windows portable', 'Windows 便携版', 'Windows 可攜版'), file: portable, extension: 'ZIP', requirements: t('Windows 10 / 11 · x64 · Extract into its own empty folder. Keep data on upgrade.', 'Windows 10 / 11 · x64 · 解压到专用空文件夹，升级时保留 data', 'Windows 10 / 11 · x64 · 解壓縮至專用空資料夾，升級時保留 data') },
+  { id: 'linux', name: 'Linux', file: linux, extension: 'DEB', requirements: t('Built on Ubuntu 24.04 · amd64 · GTK 3 and WebKitGTK 4.1', '在 Ubuntu 24.04 构建 · amd64 · GTK 3 与 WebKitGTK 4.1', '於 Ubuntu 24.04 建置 · amd64 · GTK 3 與 WebKitGTK 4.1') },
 ];
 ---
 <BaseLayout lang={lang} page="download" title={title} description={description}>
@@ -25,94 +27,98 @@ const packages = [
       <div class="release-line">
         <span class="mono">{RELEASE.tag}</span>
         <time datetime={RELEASE.date}>{RELEASE.date}</time>
-        <a href={RELEASE.releasesUrl}>{zh ? 'GitHub 发布记录' : 'Release notes on GitHub'}</a>
+        <a href={RELEASE.releasesUrl}>{t('Release notes on GitHub', 'GitHub 发布记录', 'GitHub 發行紀錄')}</a>
       </div>
       <p class="install-help">
-        <a href="#extensions">{zh ? '浏览器扩展' : 'Browser extension'}</a>
-        <a href="#install">{zh ? '安装与更新' : 'Install and update'}</a>
-        <a href="#signing">{zh ? '校验与备用下载' : 'Verification and GitHub downloads'}</a>
-        <a href={routePath(lang, 'guide')}>{zh ? '第一次下载' : 'Your first download'}</a>
-        <button type="button" data-share="download" hidden>{zh ? '分享下载页' : 'Share download page'} ↗</button>
+        <a href="#extensions">{t('Browser extension', '浏览器扩展', '瀏覽器擴充功能')}</a>
+        <a href="#install">{t('Install and update', '安装与更新', '安裝與更新')}</a>
+        <a href="#signing">{t('Verification and GitHub downloads', '校验与备用下载', '驗證與備用下載')}</a>
+        <a href={routePath(lang, 'guide')}>{t('Your first download', '第一次下载', '第一次下載')}</a>
+        <button type="button" data-share="download" hidden>{t('Share download page', '分享下载页', '分享下載頁')} ↗</button>
       </p>
-      <p>{zh
-        ? '首次启动 0.7.5 会升级任务库。如需回退到旧版，请在升级前退出 Solen 并备份应用数据目录。'
-        : 'Solen 0.7.5 upgrades the task database on first launch. To keep the option of rolling back, quit Solen and back up its data folder before updating.'}</p>
+      <p>{t(
+        'Solen 0.7.5 upgrades the task database on first launch. To keep the option of rolling back, quit Solen and back up its data folder before updating.',
+        '首次启动 0.7.5 会升级任务库。如需回退到旧版，请在升级前退出 Solen 并备份应用数据目录。',
+        '首次啟動 0.7.5 會升級任務資料庫。若需保留降版回溯能力，請於升級前結束 Solen 並備份應用程式資料夾。',
+      )}</p>
     </header>
-    <section aria-label={zh ? '选择安装包' : 'Choose a package'}>
+    <section aria-label={t('Choose a package', '选择安装包', '選擇安裝檔')}>
       {packages.map(({ id, name, file, extension, requirements }) => (
         <div id={id} class="package-row">
           <div>
             <h2>{name}</h2>
             <p>{requirements}</p>
-            {id === 'windows' && <p class="upgrade">{zh
-              ? '若 0.7.2 或 0.7.3 更新后未重启或版本未变，请退出 Solen 和使用扩展的浏览器，下载 EXE 安装到原目录。'
-              : 'If 0.7.2 or 0.7.3 fails to restart or update, quit Solen and browsers using its extension. Download the EXE and install it in the same folder.'}</p>}
+            {id === 'windows' && <p class="upgrade">{t(
+              'If 0.7.2 or 0.7.3 fails to restart or update, quit Solen and browsers using its extension. Download the EXE and install it in the same folder.',
+              '若 0.7.2 或 0.7.3 更新后未重启或版本未变，请退出 Solen 和使用扩展的浏览器，下载 EXE 安装到原目录。',
+              '若 0.7.2 或 0.7.3 更新後未重新啟動或版本未變，請結束 Solen 與使用擴充功能的瀏覽器，下載 EXE 安裝至原目錄。',
+            )}</p>}
           </div>
           <div class="package-actions">
             <span class="package-size mono">{(file.bytes / 1_000_000).toFixed(1)} MB</span>
-            <a class="btn-primary" href={file.url} aria-label={zh ? `下载 ${extension} · ${name}` : `Download ${extension} for ${name}`}>
-              {zh ? '下载' : 'Download'} <span class="mono">{extension}</span>
+            <a class="btn-primary" href={file.url} aria-label={t(`Download ${extension} for ${name}`, `下载 ${extension} · ${name}`, `下載 ${extension} · ${name}`)}>
+              {t('Download', '下载', '下載')} <span class="mono">{extension}</span>
             </a>
           </div>
         </div>
       ))}
     </section>
     <section class="instructions" id="extensions">
-      <h2>{zh ? '浏览器扩展' : 'Browser extension'} <span class="mono">{EXTENSION.version}</span></h2>
-      <p>{zh ? '请单独更新扩展并刷新网页，即可在原页查看接管结果，或在扩展中点击「在 Solen 选片」。Firefox 重启后需重新加载。' : 'Update the extension separately and refresh open tabs to see download confirmations on the page and use “Choose in Solen”. Reload the extension after each Firefox restart.'}</p>
+      <h2>{t('Browser extension', '浏览器扩展', '瀏覽器擴充功能')} <span class="mono">{EXTENSION.version}</span></h2>
+      <p>{t('Update the extension separately and refresh open tabs to see download confirmations on the page and use “Choose in Solen”. Reload the extension after each Firefox restart.', '请单独更新扩展并刷新网页，即可在原页查看接管结果，或在扩展中点击「在 Solen 选片」。Firefox 重启后需重新加载。', '請單獨更新擴充功能並重新整理網頁，即可於原頁檢視接管結果，或在擴充功能中點擊「在 Solen 選片」。Firefox 重新啟動後需重新載入。')}</p>
       <ExtensionLinks lang={lang} />
     </section>
     <section class="instructions" id="install">
-      <h2>{zh ? '安装与更新' : 'Install and update'}</h2>
+      <h2>{t('Install and update', '安装与更新', '安裝與更新')}</h2>
       <details>
         <summary>macOS</summary>
-        <p>{zh ? '打开磁盘映像，把 Solen 拖入「应用程序」。应用已通过 Apple Developer ID 签名与公证。使用 Homebrew 也可安装。' : 'Open the disk image and drag Solen to Applications. The app is signed with an Apple Developer ID and notarized. Homebrew is also available.'}</p>
+        <p>{t('Open the disk image and drag Solen to Applications. The app is signed with an Apple Developer ID and notarized. Homebrew is also available.', '打开磁盘映像，把 Solen 拖入「应用程序」。应用已通过 Apple Developer ID 签名与公证。使用 Homebrew 也可安装。', '開啟磁碟映像檔，將 Solen 拖曳至「應用程式」。應用程式已透過 Apple Developer ID 簽章與公證，亦可使用 Homebrew 安裝。')}</p>
         <pre><code>{mac.cmd}</code></pre>
       </details>
       <details>
         <summary>Windows</summary>
-        <p>{zh ? '首次安装请保留默认专用目录，或新建一个空文件夹。不要与其他程序或个人文件共用目录。便携版升级前，退出 Solen 并备份 data 文件夹，再替换程序文件，保留原有 data。通过 Scoop 安装的版本由 Scoop 更新。' : 'For a new install, keep the default Solen folder or create an empty folder just for Solen. Keep personal files and other apps separate. Before updating a portable copy, quit Solen and back up the data folder. Replace the program files and keep data. Use Scoop to update Scoop installations.'}</p>
+        <p>{t('For a new install, keep the default Solen folder or create an empty folder just for Solen. Keep personal files and other apps separate. Before updating a portable copy, quit Solen and back up the data folder. Replace the program files and keep data. Use Scoop to update Scoop installations.', '首次安装请保留默认专用目录，或新建一个空文件夹。不要与其他程序或个人文件共用目录。便携版升级前，退出 Solen 并备份 data 文件夹，再替换程序文件，保留原有 data。通过 Scoop 安装的版本由 Scoop 更新。', '首次安裝請保留預設專用資料夾，或新建一個空資料夾，請勿與其他程式或個人檔案共用。可攜版升級前，請先結束 Solen 並備份 data 資料夾，再替換程式檔案並保留原 data。透過 Scoop 安裝的版本請由 Scoop 更新。')}</p>
         <pre><code>{win.cmd}</code></pre>
-        <p>{zh ? 'Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。' : 'The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.'}</p>
+        <p>{t('The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.', 'Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。', 'Windows 安裝程式尚未簽署 Authenticode。若遇 SmartScreen 提示，請先核對下方的 SHA-256 與發行簽章。')}</p>
       </details>
       <details>
         <summary>Linux</summary>
-        <p>{zh ? '在下载目录中运行以下命令，APT 会安装所需依赖。' : 'Run this command from your download directory so APT can install the dependencies.'}</p>
+        <p>{t('Run this command from your download directory so APT can install the dependencies.', '在下载目录中运行以下命令，APT 会安装所需依赖。', '於下載目錄執行以下指令，APT 會自動安裝所需相依套件。')}</p>
         <pre><code>{linux.cmd}</code></pre>
       </details>
       <details>
-        <summary>{zh ? '从 hs-dlx 0.5.x 升级' : 'Upgrading from hs-dlx 0.5.x'}</summary>
-        <p>{zh ? '手动安装一次 Solen。首次启动会迁移原有任务和设置。如果插件需要在 Mac 上读取浏览器登录信息，升级后需再次授予相应权限。' : 'Install Solen manually once. On first launch it migrates your tasks and settings. If your plugins read browser sign-ins on macOS, grant the corresponding permission again after upgrading.'}</p>
+        <summary>{t('Upgrading from hs-dlx 0.5.x', '从 hs-dlx 0.5.x 升级', '從 hs-dlx 0.5.x 升級')}</summary>
+        <p>{t('Install Solen manually once. On first launch it migrates your tasks and settings. If your plugins read browser sign-ins on macOS, grant the corresponding permission again after upgrading.', '手动安装一次 Solen。首次启动会迁移原有任务和设置。如果插件需要在 Mac 上读取浏览器登录信息，升级后需再次授予相应权限。', '手動安裝一次 Solen，首次啟動會自動移轉原有任務與設定。若外掛需在 macOS 讀取瀏覽器登入資訊，升級後請重新授予對應權限。')}</p>
       </details>
     </section>
     <section class="instructions verification" id="signing">
-      <h2>{zh ? '核验安装包' : 'Verify your download'}</h2>
-      <p>{zh ? '将下载文件的 SHA-256 与下方同名安装包的校验值比对。如不一致，请勿运行。也可以用发布公钥和对应的 .minisig 文件核验签名。' : 'Compare the SHA-256 of your download with the matching package below. If they differ, do not run the file. You can also verify the signature using the release public key and the matching .minisig file.'}</p>
+      <h2>{t('Verify your download', '核验安装包', '驗證安裝檔')}</h2>
+      <p>{t('Compare the SHA-256 of your download with the matching package below. If they differ, do not run the file. You can also verify the signature using the release public key and the matching .minisig file.', '将下载文件的 SHA-256 与下方同名安装包的校验值比对。如不一致，请勿运行。也可以用发布公钥和对应的 .minisig 文件核验签名。', '請將下載檔案的 SHA-256 與下方同名安裝檔的校驗值比對；若不一致請勿執行。亦可使用發行公鑰與對應的 .minisig 檔驗證簽章。')}</p>
       <dl class="policy-list">
         <div>
           <dt>macOS</dt>
-          <dd>{zh ? '正式版安装包经 Apple Developer ID Application 证书签名并通过 Apple 公证（Notarization），可在 Gatekeeper 默认设置下直接打开。' : 'Signed with an Apple Developer ID Application certificate and notarized by Apple for Gatekeeper.'}</dd>
+          <dd>{t('Signed with an Apple Developer ID Application certificate and notarized by Apple for Gatekeeper.', '正式版安装包经 Apple Developer ID Application 证书签名并通过 Apple 公证（Notarization），可在 Gatekeeper 默认设置下直接打开。', '正式版安裝檔經 Apple Developer ID Application 憑證簽署並通過 Apple 公證（Notarization），可在 Gatekeeper 預設設定下直接開啟。')}</dd>
         </div>
         <div>
           <dt>Windows & Linux</dt>
-          <dd>{zh ? '各平台的桌面端发布包均附带 SHA256SUMS 与 minisign 签名供离线核验。Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。' : 'All desktop packages include SHA256SUMS and detached minisign signatures for offline verification. The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.'}</dd>
+          <dd>{t('All desktop packages include SHA256SUMS and detached minisign signatures for offline verification. The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.', '各平台的桌面端发布包均附带 SHA256SUMS 与 minisign 签名供离线核验。Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。', '各平台桌面發行包皆附帶 SHA256SUMS 與獨立 minisign 簽章供離線驗證。Windows 安裝程式尚未簽署 Authenticode，若遇 SmartScreen 提示，請先核對下方的 SHA-256 與發行簽章。')}</dd>
         </div>
         <div>
-          <dt>{zh ? '数据与联网透明' : 'Privacy & network transparency'}</dt>
-          <dd>{zh ? '应用不发送使用遥测，也不自动上报崩溃。详细的联网目标、数据目录与诊断包脱敏范围见' : 'The desktop app sends no usage telemetry or automatic crash reports. Full network destinations, local directories and diagnostic redaction rules are documented on the '} <a class="nowrap" href={zh ? '/zh/privacy' : '/privacy'}>{zh ? '隐私与联网说明' : 'Privacy and network page'}</a>{zh ? '。' : '.'}</dd>
+          <dt>{t('Privacy & network transparency', '数据与联网透明', '資料與連線透明')}</dt>
+          <dd>{t('The desktop app sends no usage telemetry or automatic crash reports. Full network destinations, local directories and diagnostic redaction rules are documented on the ', '应用不发送使用遥测，也不自动上报崩溃。详细的联网目标、数据目录与诊断包脱敏范围见', '桌面應用不傳送使用遙測，也不自動回報當機。完整的連線目標、本機資料目錄與診斷包去識別規則詳見')} <a class="nowrap" href={routePath(lang, 'privacy')}>{t('Privacy and network page', '隐私与联网说明', '隱私與連線說明')}</a>{t('.', '。', '。')}</dd>
         </div>
       </dl>
-      <nav aria-label={zh ? '发布文件' : 'Release files'} class="verification-links">
+      <nav aria-label={t('Release files', '发布文件', '發行檔案')} class="verification-links">
         <a href={RELEASE.checksumsUrl}>SHA256SUMS</a>
-        <a href={RELEASE.publicKeyUrl}>{zh ? 'minisign 公钥' : 'minisign public key'}</a>
-        <a href={`${RELEASE.repoUrl}/tree/${RELEASE.tag}`}>{zh ? '此版本源码' : 'Source at this release'}</a>
+        <a href={RELEASE.publicKeyUrl}>{t('minisign public key', 'minisign 公钥', 'minisign 公鑰')}</a>
+        <a href={`${RELEASE.repoUrl}/tree/${RELEASE.tag}`}>{t('Source at this release', '此版本源码', '此版本原始碼')}</a>
       </nav>
       <details open>
-        <summary>{zh ? '逐包核验与备用下载' : 'Package signatures and source downloads'}</summary>
+        <summary>{t('Package signatures and source downloads', '逐包核验与备用下载', '逐檔驗證與備用下載')}</summary>
         {packages.map(({name, file}) => <div class="verify-package">
           <strong>{name}</strong> · <span class="mono">{file.source.split('/').pop()}</span>
           <code>{file.sha256}</code>
-          <div><a href={file.signature}>{zh ? '签名' : 'Signature'}</a><a href={file.source}>{zh ? '从 GitHub 下载原文件' : 'Download original from GitHub'}</a></div>
+          <div><a href={file.signature}>{t('Signature', '签名', '簽章')}</a><a href={file.source}>{t('Download original from GitHub', '从 GitHub 下载原文件', '從 GitHub 下載原檔')}</a></div>
         </div>)}
       </details>
     </section>

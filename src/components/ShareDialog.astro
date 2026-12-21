@@ -1,27 +1,28 @@
 ---
-import { routePath, type Lang } from '../data/site';
+import { mediaLang, routePath, tr, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const imgLang = mediaLang(lang);
 const destinations = [
   {
     id: 'home', page: 'home',
-    title: t('Solen · Open-source desktop downloader', 'Solen · 开源桌面下载器'),
-    text: t('Save web videos, extract original audio and record live streams on macOS, Windows and Linux.', '保存网页视频、提取原音轨、录制直播。支持 macOS、Windows 和 Linux。'),
-    image: '/screenshots/solen-071-' + lang + '.jpg',
+    title: t('Solen · Open-source desktop downloader', 'Solen · 开源桌面下载器', 'Solen · 開源桌面下載器'),
+    text: t('Save web videos, extract original audio and record live streams on macOS, Windows and Linux.', '保存网页视频、提取原音轨、录制直播。支持 macOS、Windows 和 Linux。', '下載網頁影片、擷取原音軌與錄製直播串流，支援 macOS、Windows 與 Linux。'),
+    image: '/screenshots/solen-071-' + imgLang + '.jpg',
   },
   {
     id: 'film', page: 'watch/second-contact',
-    title: t('Second Contact · A Solen original', '食既 · Solen 原创短片'),
-    text: t('Watch a solar eclipse in eight seconds, then save it in 720p with Solen.', '看一场八秒的日食，用 Solen 把它保存成 720p 视频。'),
+    title: t('Second Contact · A Solen original', '食既 · Solen 原创短片', '食既 · Solen 原創短片'),
+    text: t('Watch a solar eclipse in eight seconds, then save it in 720p with Solen.', '看一场八秒的日食，用 Solen 把它保存成 720p 视频。', '觀賞八秒日全食短片，再用 Solen 儲存為 720p 影片。'),
     image: '/sample/eclipse/poster.jpg',
   },
   {
     id: 'download', page: 'download',
-    title: t('Download Solen', '下载 Solen'),
-    text: t('Installers and checksums for macOS, Windows and Linux.', 'macOS、Windows 和 Linux 桌面版安装包与校验值。'),
-    image: '/screenshots/solen-071-' + lang + '.jpg',
+    title: t('Download Solen', '下载 Solen', '下載 Solen'),
+    text: t('Installers and checksums for macOS, Windows and Linux.', 'macOS、Windows 和 Linux 桌面版安装包与校验值。', 'macOS、Windows 與 Linux 桌面版安裝程式及校驗雜湊值。'),
+    image: '/screenshots/solen-071-' + imgLang + '.jpg',
   },
 ] as const;
 ---
@@ -31,20 +32,20 @@ const destinations = [
   return (
     <dialog id={'share-' + item.id} aria-labelledby={'share-title-' + item.id}>
       <form method="dialog">
-        <h2 id={'share-title-' + item.id}>{t('Share', '分享')}</h2>
-        <button type="submit">{t('Close', '关闭')} ×</button>
+        <h2 id={'share-title-' + item.id}>{t('Share', '分享', '分享')}</h2>
+        <button type="submit">{t('Close', '关闭', '關閉')} ×</button>
       </form>
       <div class="card">
         <img src={item.image} loading="lazy" alt="" />
         <div><strong>{item.title}</strong><p>{item.text}</p></div>
       </div>
-      <input type="url" readonly aria-label={t('Public link', '公开链接')} value={url} />
+      <input type="url" readonly aria-label={t('Public link', '公开链接', '公開連結')} value={url} />
       <div class="options">
-        <button class="btn-primary" data-copy-text={url} data-copied-label={t('Copied', '已复制')} aria-live="polite">{t('Copy link', '复制链接')}</button>
-        <button class="btn-secondary" data-copy-text={item.title + '\n' + item.text + '\n' + url} data-copied-label={t('Copied', '已复制')} aria-live="polite">{t('Copy with description', '复制介绍和链接')}</button>
-        <button class="system" hidden>{t('Share via…', '系统分享…')}</button>
+        <button class="btn-primary" data-copy-text={url} data-copied-label={t('Copied', '已复制', '已複製')} aria-live="polite">{t('Copy link', '复制链接', '複製連結')}</button>
+        <button class="btn-secondary" data-copy-text={item.title + '\n' + item.text + '\n' + url} data-copied-label={t('Copied', '已复制', '已複製')} aria-live="polite">{t('Copy with description', '复制介绍和链接', '複製介紹與連結')}</button>
+        <button class="system" hidden>{t('Share via…', '系统分享…', '透過系統分享…')}</button>
       </div>
-      <p role="status" data-error={t('Could not open the share sheet. Copy the link instead.', '无法打开系统分享面板，请复制链接。')}></p>
+      <p role="status" data-error={t('Could not open the share sheet. Copy the link instead.', '无法打开系统分享面板，请复制链接。', '無法開啟系統分享面板，請改為複製連結。')}></p>
     </dialog>
   );
 })}

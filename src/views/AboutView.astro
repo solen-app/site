@@ -1,64 +1,66 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { RELEASE, routePath, type Lang } from '../data/site';
+import { mediaLang, RELEASE, routePath, tr, type Lang } from '../data/site';
 import '../styles/project.css';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const imgLang = mediaLang(lang);
 const guide = routePath(lang, 'guide');
 const film = routePath(lang, 'watch/second-contact') + '/';
 const description = t(
   'The story behind Solen, a free open-source desktop downloader. See the code, check network activity and find screenshots or the film Second Contact.',
   '了解 Solen 这款免费开源桌面下载器的设计、源码和联网范围，查看产品截图与原创短片《食既》。',
+  '了解 Solen 這款免費開源桌面下載器的設計、原始碼與連線範圍，檢視產品截圖與原創短片《食既》。',
 );
 ---
-<BaseLayout lang={lang} page="about" title={t('About Solen', '关于 Solen')} description={description}>
+<BaseLayout lang={lang} page="about" title={t('About Solen', '关于 Solen', '關於 Solen')} description={description}>
   <div class="wrap project-page">
     <header class="columns">
       <div>
-        <p class="kicker">{t('About Solen', '关于 Solen')}</p>
-        <h1>{t('A moment worth keeping.', '此刻，值得留住。')}</h1>
-        <p class="lead">{t('A solar eclipse can be over in minutes. A live performance might never get a replay. Solen helps you save a copy on your computer while it’s still available.', '一次日全食，最精彩的部分只有几分钟。一场线上演出，散场后未必有回放。有了 Solen，你可以趁现在，把想留住的画面保存到自己的电脑上。')}</p>
+        <p class="kicker">{t('About Solen', '关于 Solen', '關於 Solen')}</p>
+        <h1>{t('A moment worth keeping.', '此刻，值得留住。', '此刻，值得留住。')}</h1>
+        <p class="lead">{t('A solar eclipse can be over in minutes. A live performance might never get a replay. Solen helps you save a copy on your computer while it’s still available.', '一次日全食，最精彩的部分只有几分钟。一场线上演出，散场后未必有回放。有了 Solen，你可以趁现在，把想留住的画面保存到自己的电脑上。', '一場日全食最精彩的時刻只有幾分鐘，一場線上演出落幕後未必有重播。透過 Solen，你可以趁現在將想留住的畫面儲存到自己的電腦裡。')}</p>
         <div class="links">
-          <a class="btn-secondary" href={film}>{t('Watch Second Contact', '观看《食既》')} · 00:08</a>
-          <a class="text-link" href={guide + '#tour'}>{t('Save the film', '下载这段短片')} →</a>
+          <a class="btn-secondary" href={film}>{t('Watch Second Contact', '观看《食既》', '觀看《食既》')} · 00:08</a>
+          <a class="text-link" href={guide + '#tour'}>{t('Save the film', '下载这段短片', '下載這段短片')} →</a>
         </div>
       </div>
       <figure>
-        <a href={film}><img src="/sample/eclipse/sunrise.webp" width="1280" height="720" alt={t('Watch a solar eclipse over the mountains in Second Contact', '观看群山上空的日全食短片《食既》')} /></a>
-        <figcaption>{t('Second Contact · A silent film made for Solen', '《食既》· Solen 原创无声短片')}</figcaption>
+        <a href={film}><img src="/sample/eclipse/sunrise.webp" width="1280" height="720" alt={t('Watch a solar eclipse over the mountains in Second Contact', '观看群山上空的日全食短片《食既》', '觀看群山上空的日全食短片《食既》')} /></a>
+        <figcaption>{t('Second Contact · A silent film made for Solen', '《食既》· Solen 原创无声短片', '《食既》· Solen 原創無聲短片')}</figcaption>
       </figure>
     </header>
     <section class="columns">
       <div>
-        <h2>{t('On your computer, under your control.', '文件与记录都在本机。')}</h2>
-        <p>{t('Solen runs on macOS, Windows and Linux. No Solen account is required. The desktop app sends no usage telemetry or automatic crash reports. Downloads, updates and plugins can make network requests.', 'Solen 支持 macOS、Windows 和 Linux。无需注册 Solen 账号。桌面应用不发送使用统计，也不自动上报崩溃日志。下载、更新和使用插件时会联网。')}</p>
+        <h2>{t('On your computer, under your control.', '文件与记录都在本机。', '檔案與紀錄皆留於本機。')}</h2>
+        <p>{t('Solen runs on macOS, Windows and Linux. No Solen account is required. The desktop app sends no usage telemetry or automatic crash reports. Downloads, updates and plugins can make network requests.', 'Solen 支持 macOS、Windows 和 Linux。无需注册 Solen 账号。桌面应用不发送使用统计，也不自动上报崩溃日志。下载、更新和使用插件时会联网。', 'Solen 支援 macOS、Windows 與 Linux。無需註冊 Solen 帳號，桌面應用程式不傳送使用統計，也不自動回報當機日誌。僅於下載、檢查更新與使用外掛時連線。')}</p>
         <div class="links">
-          <a class="text-link" href={routePath(lang, 'privacy')}>{t('What connects to the network?', '哪些操作会联网？')} →</a>
+          <a class="text-link" href={routePath(lang, 'privacy')}>{t('What connects to the network?', '哪些操作会联网？', '哪些操作會連線？')} →</a>
         </div>
       </div>
       <div>
-        <a class="row" href={RELEASE.repoUrl}>{t('Desktop source', '桌面端源码')} <span>Rust · GPUI ↗</span></a>
-        <a class="row" href={RELEASE.repoUrl + '/blob/main/LICENSE'}>{t('Open-source license', '开源许可')} <span>MIT ↗</span></a>
-        <a class="row" href={routePath(lang, 'download') + '#signing'}>{t('Verify a release', '校验安装包')} <span>{RELEASE.tag} →</span></a>
-        <a class="row" href={routePath(lang, 'community')}>{t('Get help or contribute', '寻求帮助或参与贡献')} <span aria-hidden="true">→</span></a>
+        <a class="row" href={RELEASE.repoUrl}>{t('Desktop source', '桌面端源码', '桌面端原始碼')} <span>Rust · GPUI ↗</span></a>
+        <a class="row" href={RELEASE.repoUrl + '/blob/main/LICENSE'}>{t('Open-source license', '开源许可', '開源授權')} <span>MIT ↗</span></a>
+        <a class="row" href={routePath(lang, 'download') + '#signing'}>{t('Verify a release', '校验安装包', '驗證安裝檔')} <span>{RELEASE.tag} →</span></a>
+        <a class="row" href={routePath(lang, 'community')}>{t('Get help or contribute', '寻求帮助或参与贡献', '尋求協助或參與貢獻')} <span aria-hidden="true">→</span></a>
       </div>
     </section>
     <section class="columns" id="press">
       <div>
-        <h2>{t('Share the project', '介绍 Solen')}</h2>
-        <p>{t('Solen is a free, open-source desktop downloader for web videos, live streams, files and torrents. Try the same eight-second film at two resolutions, then compare the saved file with the original.', 'Solen 是一款免费开源的桌面下载器，支持网页视频、直播录制、文件和 BT 下载。可以用同一部八秒短片体验两档画质，再把下载结果和原片进行对照。')}</p>
+        <h2>{t('Share the project', '介绍 Solen', '介紹 Solen')}</h2>
+        <p>{t('Solen is a free, open-source desktop downloader for web videos, live streams, files and torrents. Try the same eight-second film at two resolutions, then compare the saved file with the original.', 'Solen 是一款免费开源的桌面下载器，支持网页视频、直播录制、文件和 BT 下载。可以用同一部八秒短片体验两档画质，再把下载结果和原片进行对照。', 'Solen 是一款免費開源的桌面下載器，支援網頁影片、直播錄製、檔案與 BT 下載。可用同一部八秒短片體驗兩檔畫質，並將下載成果與原片比對。')}</p>
         <div class="links">
-          <button class="btn-secondary" data-share="home" hidden type="button">{t('Share Solen', '分享 Solen')} ↗</button>
-          <button class="text-link" data-share="film" hidden type="button">{t('Share the film', '分享《食既》')} ↗</button>
+          <button class="btn-secondary" data-share="home" hidden type="button">{t('Share Solen', '分享 Solen', '分享 Solen')} ↗</button>
+          <button class="text-link" data-share="film" hidden type="button">{t('Share the film', '分享《食既》', '分享《食既》')} ↗</button>
         </div>
       </div>
       <div>
-        <a class="row" href="/favicon.svg" download="solen.svg">{t('Project icon', '项目图标')} <span>SVG ↓</span></a>
-        <a class="row" href={'/screenshots/solen-071-' + lang + '.jpg'} download>{t('Social preview', '分享配图')} <span>1200 × 630 · JPG ↓</span></a>
-        <a class="row" href={'/sample/eclipse/choose-' + lang + '.webp'} download>{t('Quality selection', '画质选择实机图')} <span>1600 × 994 · WebP ↓</span></a>
-        <a class="row" href="/sample/eclipse/eclipse.mp4" download="second-contact.mp4">{t('Second Contact', '《食既》原片')} <span>1280 × 720 · MP4 ↓</span></a>
+        <a class="row" href="/favicon.svg" download="solen.svg">{t('Project icon', '项目图标', '專案圖示')} <span>SVG ↓</span></a>
+        <a class="row" href={'/screenshots/solen-071-' + imgLang + '.jpg'} download>{t('Social preview', '分享配图', '分享配圖')} <span>1200 × 630 · JPG ↓</span></a>
+        <a class="row" href={'/sample/eclipse/choose-' + imgLang + '.webp'} download>{t('Quality selection', '画质选择实机图', '畫質選擇實機圖')} <span>1600 × 994 · WebP ↓</span></a>
+        <a class="row" href="/sample/eclipse/eclipse.mp4" download="second-contact.mp4">{t('Second Contact', '《食既》原片', '《食既》原片')} <span>1280 × 720 · MP4 ↓</span></a>
       </div>
     </section>
   </div>
