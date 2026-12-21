@@ -1,6 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import DownloadHeroWidget from '../components/DownloadHeroWidget.astro';
+import WorkflowDemoStage from '../components/WorkflowDemoStage.astro';
+import PluginShowcase from '../components/PluginShowcase.astro';
 import { routePath, type Lang } from '../data/site';
 
 interface Props { lang: Lang }
@@ -60,6 +62,8 @@ const uses = [
     </div>
   </section>
 
+  <WorkflowDemoStage lang={lang} />
+
   <section class="wrap split" id="first-download" aria-labelledby="demo-title">
     <div id="workflow">
       <p class="eyebrow">{t('From a webpage to your computer', '从网页到本地')}</p>
@@ -106,6 +110,9 @@ const uses = [
       </div>
     </div>
   </section>
+  <div class="wrap" id="official-plugins">
+    <PluginShowcase lang={lang} headingId="home-plugins-title" compact />
+  </div>
   <section class="wrap more" id="capabilities">
     <div>
       <h2>{t('What else would you like to keep?', '还想保存什么？')}</h2>

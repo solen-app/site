@@ -1,0 +1,1035 @@
+---
+import { routePath, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
+const guide = routePath(lang, 'guide');
+const plugins = routePath(lang, 'plugins');
+
+interface DemoStep {
+  range: string;
+  label: string;
+  summary: string;
+  metric: string;
+  status: 'accent' | 'warn';
+}
+
+interface DemoScene {
+  id: string;
+  index: string;
+  tab: string;
+  duration: string;
+  heading: string;
+  lead: string;
+  ctaLabel: string;
+  ctaHref: string;
+  steps: DemoStep[];
+}
+
+const scenes: DemoScene[] = [
+  {
+    id: 'hls-mux',
+    index: '01',
+    tab: t('HLS & Split A/V Muxing', '网页 HLS 选轨与无损合成'),
+    duration: '15s',
+    heading: t(
+      'Separate trailers from the feature film and mux clean MP4 / MKV.',
+      '同页剥离预告片，一次选对高画质与独立音轨无损合成 MP4 / MKV。',
+    ),
+    lead: t(
+      'Solen groups matching variants on the same page, separates standalone trailers, and remuxes video, audio, and SRT subtitles without re-encoding.',
+      '自动区分同页贴片预告与正片，合并多档清晰度、分离音画轨与字幕，无需重新编码即可直接封装为可播放的 MP4 或 MKV。',
+    ),
+    ctaLabel: t('See how video selection works', '查看网页视频选轨指南'),
+    ctaHref: `${guide}#video`,
+    steps: [
+      {
+        range: '00:00 – 00:05',
+        label: t('Isolate feature stream', '剥离预告 · 定位正片'),
+        summary: t(
+          '2 streams detected on page: 00:42 trailer separated from 48:16 main HLS master playlist.',
+          '同页检出 2 条流：00:42 独立预告片自动分离，主正片 48:16 HLS 主清单置顶。',
+        ),
+        metric: t('1 feature · 4 qualities · 2 audio tracks', '1 条正片 · 4 档画质 · 2 条音轨'),
+        status: 'accent',
+      },
+      {
+        range: '00:05 – 00:10',
+        label: t('Pick quality, audio & SRT', '选画质 · 音轨 · 字幕'),
+        summary: t(
+          'Select 1080p H.264 + AAC Stereo + Chinese/English SRT; inspect exact stream layout before starting.',
+          '勾选 1080p H.264 + 原声 AAC + 中英 SRT 字幕，开始前清晰确认轨道与容器。',
+        ),
+        metric: t('1080p · AAC 192k · MKV / MP4', '1080p · 原声 AAC · MKV / MP4'),
+        status: 'accent',
+      },
+      {
+        range: '00:10 – 00:15',
+        label: t('Lossless remux verified', '无损封装 · 逐轨核验'),
+        summary: t(
+          'All segments downloaded and muxed via stream copy — zero quality loss, full tracks preserved.',
+          '全部分片拉取完毕并以流复制无损封装，原始画质零损失，音画与字幕轨完整保留。',
+        ),
+        metric: t('Done · 1.24 GB · 0 frames dropped', '已完成 · 1.24 GB · 零掉帧'),
+        status: 'accent',
+      },
+    ],
+  },
+  {
+    id: 'resume-rebind',
+    index: '02',
+    tab: t('Expired Link 1s Resume', '断网换源三级校验续传'),
+    duration: '15s',
+    heading: t(
+      'Link expired at 90%? Swap the signed URL and resume without redownloading.',
+      '大文件下到 90% 报 403/410？粘贴新直链三级校验后 1 秒原地续传。',
+    ),
+    lead: t(
+      'When temporary signatures expire mid-download, Solen runs size, head/tail, and sampled block checks before resuming — and refuses mismatched content to protect local data.',
+      '数十 GB 模型或安装包遭遇临时签名失效时，粘贴新地址即可触发体积、首尾与抽样三级核验；确认同一文件后直接续传剩余 10%，内容不符则硬拒绝并保护已落盘进度。',
+    ),
+    ctaLabel: t('Read recovery & rebind rules', '查看换源与续传说明'),
+    ctaHref: `${guide}#recovery`,
+    steps: [
+      {
+        range: '00:00 – 00:05',
+        label: t('403 / 410 expiry caught', '90% 遇 403 / 410 过期'),
+        summary: t(
+          '13.32 GB / 14.80 GB already on disk. Signature expired — task pauses safely without discarding bytes.',
+          '已落盘 13.32 GB / 14.80 GB，签名链接过期。任务安全暂停，已下载数据完整保留。',
+        ),
+        metric: t('HTTP 403 · 13.32 GB preserved', 'HTTP 403 · 已保留 13.32 GB'),
+        status: 'warn',
+      },
+      {
+        range: '00:05 – 00:10',
+        label: t('3-stage identity verification', '粘贴新链 · 三级身份校验'),
+        summary: t(
+          'Paste refreshed URL or cURL. Exact byte length, boundary bytes, and sampled SHA-256 blocks match.',
+          '粘贴刷新后的签名直链或 cURL：精确字节长度、首尾边界与随机抽样块哈希全部通过。',
+        ),
+        metric: t('Length + Head/Tail + Sample SHA-256 ✓', '长度 + 首尾 + 抽样哈希 ✓'),
+        status: 'accent',
+      },
+      {
+        range: '00:10 – 00:15',
+        label: t('Zero-redownload completion', '零重下续传至 100%'),
+        summary: t(
+          'Remaining 1.48 GB fetched at full speed; final file SHA-256 verified against publisher checksum.',
+          '仅拉取剩余 1.48 GB 并满速完结，终盘文件 SHA-256 与发布方校验和完全一致。',
+        ),
+        metric: t('100% · 0 bytes wasted · Verified', '100% · 零重复下载 · 校验通过'),
+        status: 'accent',
+      },
+    ],
+  },
+  {
+    id: 'sandbox-plugins',
+    index: '03',
+    tab: t('Sandboxed Plugin Batch', 'OS 沙盒插件原生多选直下'),
+    duration: '15s',
+    heading: t(
+      'Browse GitHub, Hugging Face, and Telegram natively inside OS sandboxes.',
+      '在 OS 沙盒中原生浏览 GitHub、Hugging Face 与 Telegram，多选直下。',
+    ),
+    lead: t(
+      'Protocol v2 plugins render native lists for Releases, GGUF quantizations, and channel attachments. Batch rules finish 97 items silently and pin only the 3 needing attention.',
+      '基于协议 v2 的声明式原生界面，直接按系统架构或 GGUF 量化精度筛选多选并导入宿主队列；百项混合批次自动去重套规则，97 条静默完成，仅 3 条待授权项置顶处理。',
+    ),
+    ctaLabel: t('Explore official plugins', '浏览官方合规插件'),
+    ctaHref: plugins,
+    steps: [
+      {
+        range: '00:00 – 00:05',
+        label: t('Filter in native plugin UI', '原生界面按条件筛选'),
+        summary: t(
+          'GitHub (arm64/x64), Hugging Face (Q4_K_M GGUF), or Telegram folder topics rendered inside Solen.',
+          '在 Solen 内直接展开 GitHub Releases、Hugging Face GGUF 权重树或 Telegram 频道文件夹。',
+        ),
+        metric: t('OS Sandboxed · Network-only process', 'OS 沙盒隔离 · 仅联网权限'),
+        status: 'accent',
+      },
+      {
+        range: '00:05 – 00:10',
+        label: t('Multi-select batch preview', '多选导入统一批量预览'),
+        summary: t(
+          '100 mixed items deduplicated with target folder rules and auto-populated LFS / Release SHA-256.',
+          '100 条混合文件自动去重、应用子目录命名规则，并自动带入 Release / LFS SHA-256 摘要。',
+        ),
+        metric: t('100 items · SHA-256 auto-filled', '100 项任务 · 自动带入摘要'),
+        status: 'accent',
+      },
+      {
+        range: '00:10 – 00:15',
+        label: t('Focus only on exceptions', '97 条静默完成 · 3 条置顶'),
+        summary: t(
+          '97 transfers finish unattended; 3 gated or auth-required items stay pinned at the top for one-click action.',
+          '97 条可执行项无人值守完成；仅 3 条需授权或待处理项集中置顶，无需翻遍列表排查。',
+        ),
+        metric: t('97 done · 3 awaiting action', '97 已完成 · 3 待处理'),
+        status: 'accent',
+      },
+    ],
+  },
+];
+---
+
+<section class="wrap workflow-band" id="workflows" aria-labelledby="workflows-title">
+  <div class="wf-head">
+    <div>
+      <p class="eyebrow">{t('3 × 15s core workflows', '3 × 15 秒核心痛点演示')}</p>
+      <h2 id="workflows-title">
+        {t('See why switching saves hours, not seconds.', '三个真实场景，看清与普通下载器的差异。')}
+      </h2>
+    </div>
+    <div class="wf-controls" data-wf-controls hidden>
+      <span class="wf-clock mono" data-wf-clock aria-live="off">00:00 / 00:15</span>
+      <button
+        type="button"
+        class="btn-secondary wf-toggle"
+        data-wf-toggle
+        data-pause-label={t('Pause cycle', '暂停循环')}
+        data-play-label={t('Auto-cycle', '自动循环')}
+        aria-pressed="false"
+      >
+        {t('Pause cycle', '暂停循环')}
+      </button>
+    </div>
+  </div>
+
+  <div class="wf-tabs" role="tablist" aria-label={t('Core workflow demonstrations', '核心工作流演示切换')}>
+    {scenes.map((scene, idx) => (
+      <button
+        type="button"
+        role="tab"
+        class="wf-tab"
+        id={`wf-tab-${scene.id}`}
+        aria-selected={idx === 0 ? 'true' : 'false'}
+        aria-controls={`wf-panel-${scene.id}`}
+        tabindex={idx === 0 ? 0 : -1}
+        data-wf-tab={String(idx)}
+      >
+        <span class="wf-tab-meta mono">
+          <span>{scene.index}</span>
+          <span>{scene.duration}</span>
+        </span>
+        <span class="wf-tab-title">{scene.tab}</span>
+        <span class="wf-tab-bar" aria-hidden="true"><i data-wf-progress={String(idx)}></i></span>
+      </button>
+    ))}
+  </div>
+
+  <div class="wf-stage-wrap">
+    {scenes.map((scene, idx) => (
+      <article
+        class="wf-panel"
+        id={`wf-panel-${scene.id}`}
+        role="tabpanel"
+        aria-labelledby={`wf-tab-${scene.id}`}
+        hidden={idx !== 0}
+        data-wf-panel={String(idx)}
+      >
+        <div class="wf-copy">
+          <h3>{scene.heading}</h3>
+          <p class="wf-lead">{scene.lead}</p>
+          <ol class="wf-step-list">
+            {scene.steps.map((step, stepIdx) => (
+              <li
+                class={`wf-step ${stepIdx === 2 ? 'is-active' : ''}`}
+                data-wf-step={String(stepIdx)}
+                data-status={step.status}
+              >
+                <div class="wf-step-top">
+                  <span class="mono wf-step-time">{step.range}</span>
+                  <strong>{step.label}</strong>
+                </div>
+                <p>{step.summary}</p>
+                <span class="mono wf-step-metric">{step.metric}</span>
+              </li>
+            ))}
+          </ol>
+          <a class="read wf-cta" href={scene.ctaHref}>{scene.ctaLabel} →</a>
+        </div>
+
+        <div class="wf-window" aria-hidden="true">
+          <div class="wf-chrome">
+            <span class="wf-dots"><i></i><i></i><i></i></span>
+            <span class="mono wf-win-title">Solen · {scene.tab}</span>
+            <span class="mono wf-win-badge">
+              {scene.id === 'hls-mux'
+                ? 'HLS · MKV/MP4'
+                : scene.id === 'resume-rebind'
+                  ? 'SHA-256 · RESUME'
+                  : 'PROTOCOL V2 · SANDBOX'}
+            </span>
+          </div>
+
+          {scene.id === 'hls-mux' && (
+            <div class="wf-mock wf-mock-hls">
+              <div class="wf-mock-sidebar">
+                <div class="wf-mock-group mono">{t('AWAITING CHOICE', '等你处理')}</div>
+                <div class="wf-mock-row is-selected">
+                  <span class="wf-ring accent"></span>
+                  <div>
+                    <b>Solen_Feature_48m.m3u8</b>
+                    <small>{t('Main feature · 4 qualities · 2 audio', '正片 · 4 档画质 · 2 条音轨')}</small>
+                  </div>
+                </div>
+                <div class="wf-mock-row is-muted">
+                  <span class="wf-ring"></span>
+                  <div>
+                    <b>Promo_Trailer_42s.mp4</b>
+                    <small>{t('Separated trailer · skipped', '独立预告 · 已自动分离')}</small>
+                  </div>
+                </div>
+              </div>
+              <div class="wf-mock-stage">
+                <div class="wf-disc-row">
+                  <div class="wf-disc">
+                    <span class="mono">1080p</span>
+                    <small>1.24 GB</small>
+                  </div>
+                  <div class="wf-options">
+                    <div class="wf-opt is-picked">
+                      <span>1080p · H.264 · 60fps</span>
+                      <span class="mono">1.24 GB</span>
+                    </div>
+                    <div class="wf-opt">
+                      <span>720p · H.264 · 30fps</span>
+                      <span class="mono">640 MB</span>
+                    </div>
+                    <div class="wf-opt">
+                      <span>{t('Audio: Original AAC 192k + SRT (ZH/EN)', '音轨：原声 AAC 192k + 中英 SRT')}</span>
+                      <span class="mono">COPY</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="wf-footer-bar">
+                  <span class="mono">{t('Output: MP4 / MKV (lossless stream copy)', '输出：MP4 / MKV（无损流复制）')}</span>
+                  <span class="wf-pill accent">{t('Start · 1080p', '开始下载 · 1080p')}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {scene.id === 'resume-rebind' && (
+            <div class="wf-mock wf-mock-rebind">
+              <div class="wf-alert-row">
+                <span class="wf-pill warn mono">HTTP 403 EXPIRED</span>
+                <span class="mono">Qwen3-32B-Q4_K_M.gguf · 13.32 / 14.80 GB (90.0%)</span>
+              </div>
+              <div class="wf-progress-track">
+                <div class="wf-progress-kept" style="width: 90%"></div>
+                <div class="wf-progress-tail" style="width: 10%"></div>
+              </div>
+              <div class="wf-checks">
+                <div class="wf-check-item">
+                  <span class="mono wf-check-tag">01</span>
+                  <div>
+                    <b>{t('Exact Byte Length', '精确字节长度核对')}</b>
+                    <small class="mono">15,891,378,176 bytes === 15,891,378,176 bytes</small>
+                  </div>
+                  <span class="mono wf-pass">PASS</span>
+                </div>
+                <div class="wf-check-item">
+                  <span class="mono wf-check-tag">02</span>
+                  <div>
+                    <b>{t('Head & Tail Boundary Match', '文件首尾边界字节一致')}</b>
+                    <small class="mono">Range 0-65535 &amp; tail 64 KiB verified</small>
+                  </div>
+                  <span class="mono wf-pass">PASS</span>
+                </div>
+                <div class="wf-check-item">
+                  <span class="mono wf-check-tag">03</span>
+                  <div>
+                    <b>{t('Random Sampled Block SHA-256', '已落盘区块随机抽样哈希')}</b>
+                    <small class="mono">3 interior chunks matched · 0 bytes redownloaded</small>
+                  </div>
+                  <span class="mono wf-pass">PASS</span>
+                </div>
+              </div>
+              <div class="wf-footer-bar">
+                <span class="mono">{t('Mismatch protection: hard-reject if different file', '防串文件保护：内容不符则硬拒绝并保留原进度')}</span>
+                <span class="wf-pill accent">{t('Resuming 90% → 100%', '原地续传 90% → 100%')}</span>
+              </div>
+            </div>
+          )}
+
+          {scene.id === 'sandbox-plugins' && (
+            <div class="wf-mock wf-mock-plugins">
+              <div class="wf-mock-pills">
+                <span class="wf-chip is-on">Hugging Face</span>
+                <span class="wf-chip">GitHub Releases</span>
+                <span class="wf-chip">Telegram</span>
+                <span class="wf-sandbox-tag mono">{t('OS Sandboxed', 'OS 沙盒隔离')}</span>
+              </div>
+              <div class="wf-batch-list">
+                <div class="wf-batch-row is-warn">
+                  <span class="mono">03</span>
+                  <div>
+                    <b>{t('Awaiting authorization (pinned)', '待授权 / 需确认项（已置顶）')}</b>
+                    <small>{t('Gated repo token or destination conflict', '受限模型令牌或目标目录确认')}</small>
+                  </div>
+                  <span class="wf-pill warn">{t('Review 3', '集中处理')}</span>
+                </div>
+                <div class="wf-batch-row">
+                  <span class="mono">97</span>
+                  <div>
+                    <b>{t('Completed silently with SHA-256', '97 条任务静默完成并校验')}</b>
+                    <small>{t('Auto-filtered by Q4_K_M / arm64 · deduplicated', '已按 Q4_K_M / arm64 自动筛选去重')}</small>
+                  </div>
+                  <span class="mono wf-pass">97 / 100</span>
+                </div>
+              </div>
+              <div class="wf-footer-bar">
+                <span class="mono">Seatbelt · Landlock · Restricted Token</span>
+                <span class="wf-pill accent">{t('Zero host upgrade needed', '插件独立热更新')}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('#workflows');
+  if (root) {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-wf-tab]'));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>('[data-wf-panel]'));
+    const bars = Array.from(root.querySelectorAll<HTMLElement>('[data-wf-progress]'));
+    const controls = root.querySelector<HTMLElement>('[data-wf-controls]');
+    const clock = root.querySelector<HTMLElement>('[data-wf-clock]');
+    const toggleBtn = root.querySelector<HTMLButtonElement>('[data-wf-toggle]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const SCENE_MS = 15000;
+    let activeIndex = 0;
+    let elapsedMs = reducedMotion.matches ? SCENE_MS : 0;
+    let playing = !reducedMotion.matches;
+    let lastTick = performance.now();
+    let rafId = 0;
+
+    function updateToggleUi() {
+      if (!toggleBtn) return;
+      toggleBtn.setAttribute('aria-pressed', String(!playing));
+      toggleBtn.textContent = playing
+        ? (toggleBtn.dataset.pauseLabel || 'Pause')
+        : (toggleBtn.dataset.playLabel || 'Play');
+    }
+
+    function renderScene(index: number, ms: number) {
+      activeIndex = index;
+      const clamped = Math.max(0, Math.min(SCENE_MS, ms));
+      const ratio = clamped / SCENE_MS;
+      const stepIdx = clamped < 5000 ? 0 : clamped < 10000 ? 1 : 2;
+      const secs = Math.min(15, Math.floor(clamped / 1000));
+
+      tabs.forEach((tab, i) => {
+        const selected = i === index;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+      panels.forEach((panel, i) => {
+        const active = i === index;
+        panel.hidden = !active;
+        if (active) {
+          panel.querySelectorAll<HTMLElement>('[data-wf-step]').forEach((el, s) => {
+            el.classList.toggle('is-active', s === stepIdx);
+          });
+        }
+      });
+      bars.forEach((bar, i) => {
+        bar.style.transform = `scaleX(${i === index ? ratio : 0})`;
+      });
+      if (clock) {
+        clock.textContent = `00:${String(secs).padStart(2, '0')} / 00:15`;
+      }
+    }
+
+    function tick(now: number) {
+      if (!playing) return;
+      const delta = Math.min(250, now - lastTick);
+      lastTick = now;
+      elapsedMs += delta;
+      if (elapsedMs >= SCENE_MS) {
+        elapsedMs = 0;
+        activeIndex = (activeIndex + 1) % tabs.length;
+      }
+      renderScene(activeIndex, elapsedMs);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      cancelAnimationFrame(rafId);
+      if (!playing) return;
+      lastTick = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function selectTab(index: number, pauseAuto: boolean) {
+      if (pauseAuto) {
+        playing = false;
+        elapsedMs = SCENE_MS;
+        updateToggleUi();
+        cancelAnimationFrame(rafId);
+      } else {
+        elapsedMs = 0;
+      }
+      renderScene(index, elapsedMs);
+      if (playing) startLoop();
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(index, reducedMotion.matches));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const next = (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].focus();
+        selectTab(next, reducedMotion.matches);
+      });
+    });
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        playing = !playing;
+        if (playing && elapsedMs >= SCENE_MS) elapsedMs = 0;
+        updateToggleUi();
+        renderScene(activeIndex, elapsedMs);
+        if (playing) startLoop();
+        else cancelAnimationFrame(rafId);
+      });
+    }
+
+    reducedMotion.addEventListener('change', (event) => {
+      if (event.matches) {
+        playing = false;
+        elapsedMs = SCENE_MS;
+        cancelAnimationFrame(rafId);
+        updateToggleUi();
+        renderScene(activeIndex, elapsedMs);
+      }
+    });
+
+    if (controls) controls.hidden = false;
+    updateToggleUi();
+    renderScene(0, elapsedMs);
+    if (playing) startLoop();
+  }
+</script>
+
+<style>
+  .eyebrow {
+    margin: 0 0 12px;
+    font: 13px/1.5 var(--font-mono);
+    color: var(--accent);
+  }
+  :global(html:lang(zh)) .eyebrow {
+    letter-spacing: 0.08em;
+    font-size: 14px;
+  }
+  .workflow-band {
+    padding-block: clamp(56px, 6.4vw, 96px);
+    border-top: 1px solid var(--rule);
+  }
+  .wf-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+    margin-bottom: 26px;
+  }
+  .wf-head h2 {
+    margin: 0;
+    font-size: clamp(28px, 3.1vw, 44px);
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.04em;
+    max-width: 24ch;
+  }
+  :global(html:lang(zh)) .wf-head h2 {
+    letter-spacing: -0.025em;
+    line-height: 1.24;
+  }
+  .wf-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wf-clock {
+    font-size: 13px;
+    color: var(--ink-3);
+  }
+  .wf-toggle {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .wf-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .wf-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px 16px;
+    text-align: left;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-ctrl);
+    background: var(--sunken);
+    color: var(--ink-2);
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  .wf-tab:hover {
+    color: var(--ink);
+    border-color: var(--outline);
+  }
+  .wf-tab[aria-selected="true"] {
+    color: var(--ink);
+    border-color: var(--accent-edge);
+    background: linear-gradient(180deg, var(--accent-wash-hi), var(--accent-wash-lo) 55%, transparent), var(--sunken);
+  }
+  .wf-tab-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .wf-tab[aria-selected="true"] .wf-tab-meta {
+    color: var(--accent);
+  }
+  .wf-tab-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .wf-tab-bar {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 6px;
+    height: 2px;
+    background: var(--rule);
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .wf-tab-bar i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--accent);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .wf-stage-wrap {
+    min-height: 430px;
+  }
+  .wf-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: clamp(24px, 4vw, 48px);
+    align-items: stretch;
+    padding: clamp(22px, 3vw, 32px);
+    border: 1px solid var(--outline);
+    border-radius: var(--r-box);
+    background: linear-gradient(180deg, var(--accent-wash-lo), transparent 46%), var(--sunken);
+  }
+  .wf-copy {
+    display: flex;
+    flex-direction: column;
+  }
+  .wf-copy h3 {
+    margin: 0;
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: 600;
+    line-height: 1.28;
+    letter-spacing: -0.025em;
+  }
+  .wf-lead {
+    margin: 12px 0 18px;
+    font-size: 15px;
+    line-height: 1.68;
+    color: var(--ink-2);
+  }
+  .wf-step-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .wf-step {
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    border-left: 2px solid var(--outline);
+    border-radius: var(--r-ctrl);
+    background: var(--wash);
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  .wf-step.is-active {
+    border-left-color: var(--accent-edge);
+    border-color: var(--outline);
+    background: linear-gradient(90deg, var(--accent-wash-hi), var(--accent-wash-lo) 65%, transparent);
+  }
+  .wf-step.is-active[data-status="warn"] {
+    border-left-color: var(--warn-edge);
+    background: linear-gradient(90deg, var(--warn-wash), transparent 72%);
+  }
+  .wf-step-top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .wf-step-time {
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .wf-step.is-active .wf-step-time {
+    color: var(--accent);
+  }
+  .wf-step.is-active[data-status="warn"] .wf-step-time {
+    color: var(--warn);
+  }
+  .wf-step strong {
+    font-size: 14px;
+    color: var(--ink);
+  }
+  .wf-step p {
+    margin: 5px 0 6px;
+    font-size: 13.5px;
+    line-height: 1.56;
+    color: var(--ink-2);
+  }
+  .wf-step-metric {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .wf-cta {
+    margin-top: auto;
+    padding-top: 14px;
+    font-size: 14.5px;
+    color: var(--accent);
+  }
+  .wf-window {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--outline);
+    border-radius: var(--r-box);
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .wf-chrome {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--sunken);
+  }
+  .wf-dots {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .wf-dots i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--outline);
+  }
+  .wf-win-title {
+    font-size: 12px;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wf-win-badge {
+    font-size: 11px;
+    color: var(--accent);
+    padding: 2px 8px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-key);
+    background: var(--wash);
+    white-space: nowrap;
+  }
+  .wf-mock {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px;
+  }
+  .wf-mock-hls {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+    gap: 16px;
+  }
+  .wf-mock-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 14px;
+    border-right: 1px solid var(--rule);
+  }
+  .wf-mock-group {
+    font-size: 11px;
+    color: var(--ink-3);
+    letter-spacing: 0.06em;
+  }
+  .wf-mock-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--rule);
+    background: var(--wash);
+  }
+  .wf-mock-row.is-selected {
+    border-right: 2px solid var(--accent-edge);
+    background: linear-gradient(270deg, var(--accent-wash-hi), var(--accent-wash-lo));
+  }
+  .wf-mock-row.is-muted {
+    opacity: 0.65;
+  }
+  .wf-mock-row b {
+    display: block;
+    font-size: 12.5px;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .wf-mock-row small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .wf-ring {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border-radius: 50%;
+    border: 2px solid var(--outline);
+  }
+  .wf-ring.accent {
+    border-color: var(--accent);
+  }
+  .wf-mock-stage {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .wf-disc-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    align-items: center;
+  }
+  .wf-disc {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-edge);
+    background: var(--moon);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .wf-disc span {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .wf-disc small {
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .wf-options {
+    display: grid;
+    gap: 8px;
+  }
+  .wf-opt {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-ctrl);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .wf-opt.is-picked {
+    border-left: 2px solid var(--accent-edge);
+    background: linear-gradient(90deg, var(--accent-wash-hi), var(--accent-wash-lo));
+    color: var(--ink);
+  }
+  .wf-alert-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .wf-progress-track {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--wash);
+    border: 1px solid var(--rule);
+  }
+  .wf-progress-kept {
+    background: var(--outline);
+  }
+  .wf-progress-tail {
+    background: var(--accent);
+  }
+  .wf-checks,
+  .wf-batch-list {
+    display: grid;
+    gap: 10px;
+  }
+  .wf-check-item,
+  .wf-batch-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-ctrl);
+    background: var(--wash);
+  }
+  .wf-batch-row.is-warn {
+    border-color: var(--warn-edge);
+    background: var(--warn-wash);
+  }
+  .wf-check-tag {
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .wf-check-item b,
+  .wf-batch-row b {
+    display: block;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .wf-check-item small,
+  .wf-batch-row small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: var(--ink-3);
+  }
+  .wf-pass {
+    font-size: 11.5px;
+    color: var(--accent);
+  }
+  .wf-mock-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wf-chip {
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-ctrl);
+    font-size: 12px;
+    color: var(--ink-2);
+    background: var(--wash);
+  }
+  .wf-chip.is-on {
+    border-color: var(--accent-edge);
+    color: var(--ink);
+    background: var(--accent-wash-hi);
+  }
+  .wf-sandbox-tag {
+    margin-left: auto;
+    font-size: 11.5px;
+    color: var(--accent);
+  }
+  .wf-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .wf-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: var(--r-key);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .wf-pill.accent {
+    background: var(--accent);
+    color: var(--on);
+  }
+  .wf-pill.warn {
+    border: 1px solid var(--warn-edge);
+    color: var(--warn);
+    background: var(--warn-wash);
+  }
+
+  @media (max-width: 960px) {
+    .wf-panel {
+      grid-template-columns: 1fr;
+    }
+    .wf-stage-wrap {
+      min-height: 0;
+    }
+  }
+  @media (max-width: 720px) {
+    .wf-tabs {
+      grid-template-columns: 1fr;
+    }
+    .wf-mock-hls {
+      grid-template-columns: 1fr;
+    }
+    .wf-mock-sidebar {
+      padding-right: 0;
+      padding-bottom: 12px;
+      border-right: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .wf-disc-row {
+      grid-template-columns: 1fr;
+    }
+    .wf-disc {
+      width: 80px;
+      height: 80px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wf-tab,
+    .wf-step {
+      transition: none;
+    }
+  }
+</style>
