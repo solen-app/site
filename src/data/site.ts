@@ -51,16 +51,18 @@ const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
 const sourceRoot = `${repoUrl}/releases/download/${tag}`;
 
-const extensionVersion = '0.7.5';
+const extensionVersion = '0.8.0';
+const extensionRepoUrl = 'https://github.com/solen-app/extension';
 export const EXTENSION = {
   version: extensionVersion,
-  source: `${repoUrl}/tree/v${extensionVersion}`,
+  repoUrl: extensionRepoUrl,
+  source: `${extensionRepoUrl}/tree/v${extensionVersion}`,
 } as const;
 
 export const BROWSERS = [
   { id: 'chrome', name: 'Chrome', address: 'chrome://extensions/', help: 'https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world' },
   { id: 'edge', name: 'Edge', address: 'edge://extensions/', help: 'https://learn.microsoft.com/microsoft-edge/extensions/getting-started/extension-sideloading' },
-  { id: 'firefox', name: 'Firefox', address: 'about:debugging', help: 'https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/' },
+  { id: 'firefox', name: 'Firefox', address: 'about:addons', help: 'https://support.mozilla.org/kb/find-and-install-add-ons-add-features-to-firefox' },
 ] as const;
 export type ExtensionBrowser = typeof BROWSERS[number];
 
