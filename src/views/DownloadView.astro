@@ -114,6 +114,7 @@ const packages = [
       <nav aria-label={t('Release files', '发布文件', '發行檔案')} class="verification-links">
         <a href={RELEASE.checksumsUrl}>SHA256SUMS</a>
         <a href={RELEASE.publicKeyUrl}>{t('minisign public key', 'minisign 公钥', 'minisign 公鑰')}</a>
+        <a href={routePath(lang, 'code-signing-policy')}>{t('Code signing policy', '签名与联网透明页', '簽章與連線透明頁')}</a>
         <a href={`${RELEASE.repoUrl}/tree/${RELEASE.tag}`}>{t('Source at this release', '此版本源码', '此版本原始碼')}</a>
       </nav>
       <details open>
