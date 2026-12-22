@@ -1,0 +1,248 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { EXTENSION, RELEASE, routePath, tr, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+
+const sections = [
+  ['platforms', t('Platform signing status', '各平台签名与验签现状', '各平台簽章與驗證現況')],
+  ['verify', t('Offline verification', '离线验签命令', '離線驗證指令')],
+  ['signpath', t('SignPath Foundation policy', 'SignPath 开源代码签名策略', 'SignPath 開源程式碼簽章政策')],
+  ['network', t('Network transparency', '全部联网行为清单', '完整連線行為清單')],
+  ['channels', t('Package managers', '包管理器与官方渠道进展', '套件管理器與官方管道進展')],
+];
+---
+
+<BaseLayout
+  lang={lang}
+  page="code-signing-policy"
+  title={t('Code signing & network transparency — Solen', '代码签名与联网透明说明 — Solen', '程式碼簽章與連線透明說明 — Solen')}
+  description={t(
+    'How Solen signs and verifies releases across macOS, Windows, Linux and Firefox, our SignPath Foundation policy, and every outbound network connection.',
+    '透明公开 Solen 在 macOS、Windows、Linux 与 Firefox 的签名与离线验签现状、SignPath 开源签名策略、全部联网行为清单与包管理器渠道进展。',
+    '透明公開 Solen 於 macOS、Windows、Linux 與 Firefox 的簽章與離線驗證現況、SignPath 開源簽章政策、完整連線行為清單與套件管理器管道進展。',
+  )}
+>
+  <section class="wrap policy-head">
+    <h1 class="page-h1">{t('Code signing & network transparency', '代码签名与联网透明说明', '程式碼簽章與連線透明說明')}</h1>
+    <p class="lead">
+      {t(
+        'Every Solen release is built from public source on GitHub Actions with verifiable checksums and detached minisign signatures. Below is the exact signing status per platform, our SignPath Foundation open-source signing policy, and a complete list of outbound network connections.',
+        'Solen 的每次正式发布均由公开源码在 GitHub Actions 流水线构建，并附带可离线核验的 SHA256SUMS 与 minisign 签名。本页透明公开各平台签名现状、SignPath Foundation 开源签名策略、全部联网行为清单及包管理器渠道进展。',
+        'Solen 每次正式發行皆由公開原始碼於 GitHub Actions 流水線建置，並附帶可離線驗證的 SHA256SUMS 與 minisign 簽章。本頁透明公開各平台簽章現況、SignPath Foundation 開源簽章政策、完整連線行為清單與套件管理器管道進展。',
+      )}
+    </p>
+  </section>
+
+  <div class="band-dense">
+    <div class="wrap doc-grid">
+      <nav class="doc-toc" aria-label={t('On this page', '页面目录', '本頁目錄')}>
+        {sections.map(([id, label]) => <a href={'#' + id}>{label}</a>)}
+      </nav>
+
+      <div class="doc-body">
+        <section class="doc-section" id="platforms">
+          <h2>{sections[0][1]}</h2>
+          <dl>
+            <dt>macOS</dt>
+            <dd>
+              {t(
+                'Signed with an Apple Developer ID Application certificate and notarized by Apple in CI, passing Gatekeeper by default. Releases also ship with SHA256SUMS and detached .minisig signatures.',
+                '已在 CI 中通过 Apple Developer ID Application 正式证书签名并完成 Apple 公证（Notarization），可在 Gatekeeper 默认设置下直接打开；同时提供 SHA256SUMS 与独立的 .minisig 签名。',
+                '已於 CI 中以 Apple Developer ID Application 正式憑證簽署並完成 Apple 公證（Notarization），可在 Gatekeeper 預設設定下直接開啟；同時提供 SHA256SUMS 與獨立 .minisig 簽章。',
+              )}
+            </dd>
+
+            <dt>Windows</dt>
+            <dd>
+              {t(
+                'Windows installers and portable archives do not currently carry a commercial Authenticode signature, which can trigger a Windows SmartScreen warning on first run. Always verify SHA256SUMS and the detached .minisig signature before running. Once the project reaches the SignPath Foundation open-source threshold (300–500 GitHub Stars), Windows binaries will be signed through SignPath Foundation prior to minisign generation.',
+                '当前尚未购买商业 Authenticode 代码签名证书，因此首次运行可能触发 Windows SmartScreen 提示。运行前请务必使用下方命令离线核对 SHA256SUMS 与 .minisig 签名。待主仓库达到 SignPath Foundation 开源免费代码签名门槛（300–500 Stars）后，将接入 SignPath 在 CI 中完成 Authenticode 签名（置于 minisign 计算之前）。',
+                '目前尚未購買商業 Authenticode 程式碼簽章憑證，因此首次執行可能觸發 Windows SmartScreen 提示。執行前請務必使用下方指令離線核對 SHA256SUMS 與 .minisig 簽章。待主儲存庫達到 SignPath Foundation 開源免費簽章門檻（300–500 Stars）後，將接入 SignPath 於 CI 完成 Authenticode 簽署（置於 minisign 計算之前）。',
+              )}
+            </dd>
+
+            <dt>Linux</dt>
+            <dd>
+              {t(
+                'Debian (.deb) packages are built on GitHub Actions and published with SHA256SUMS and detached .minisig signatures for offline verification.',
+                'Linux（.deb）安装包在 GitHub Actions 构建并随附 SHA256SUMS 与独立 .minisig 签名，支持离线完整性与来源校验。',
+                'Linux（.deb）安裝檔由 GitHub Actions 建置並附帶 SHA256SUMS 與獨立 .minisig 簽章，支援離線完整性與來源驗證。',
+              )}
+            </dd>
+
+            <dt>{t('Firefox extension', 'Firefox 浏览器扩展', 'Firefox 瀏覽器擴充功能')}</dt>
+            <dd>
+              {t(
+                `Signed by Mozilla Add-ons (AMO) for self-hosted distribution (v${EXTENSION.firefoxVersion}), served directly from solenapp.org/extensions/ with SHA-256 checksums and automatic updates via updates.json.`,
+                `由 Mozilla 官方签名（v${EXTENSION.firefoxVersion}）并自托管于 solenapp.org/extensions/，支持永久安装、自动更新（updates.json）与 SHA-256 核验。`,
+                `由 Mozilla 官方簽署（v${EXTENSION.firefoxVersion}）並託管於 solenapp.org/extensions/，支援永久安裝、自動更新（updates.json）與 SHA-256 校驗。`,
+              )}
+            </dd>
+          </dl>
+        </section>
+
+        <section class="doc-section" id="verify">
+          <h2>{sections[1][1]}</h2>
+          <p>
+            {t(
+              'Download the package, its matching .minisig file, SHA256SUMS and the release public key (update.pub), then verify locally before running:',
+              '下载安装包、同名的 .minisig 签名文件、SHA256SUMS 以及发布公钥（update.pub）后，可在本地离线执行以下校验命令：',
+              '下載安裝檔、同名 .minisig 簽章檔、SHA256SUMS 與發行公鑰（update.pub）後，可於本機離線執行以下驗證指令：',
+            )}
+          </p>
+          <pre><code>{`# 1. Verify SHA-256 checksum
+sha256sum -c SHA256SUMS --ignore-missing
+
+# 2. Verify detached minisign signature
+minisign -Vm <installer-filename> -p update.pub`}</code></pre>
+          <p class="policy-links">
+            <a class="text-link" href={RELEASE.checksumsUrl}>SHA256SUMS</a>
+            <a class="text-link" href={RELEASE.publicKeyUrl}>{t('minisign public key (update.pub)', 'minisign 公钥（update.pub）', 'minisign 公鑰（update.pub）')}</a>
+            <a class="text-link" href={routePath(lang, 'download') + '#signing'}>{t('Current release checksums', '查看当前版本逐包校验值', '檢視目前版本逐檔校驗值')}</a>
+          </p>
+        </section>
+
+        <section class="doc-section" id="signpath">
+          <h2>{sections[2][1]}</h2>
+          <p>
+            {t(
+              'In preparation for SignPath Foundation open-source code signing for Windows builds, Solen commits to the following public code signing policy:',
+              '为配合后续接入 SignPath Foundation 开源免费 Windows 代码签名，Solen 公开承诺并执行以下签名与发布治理策略：',
+              '為配合後續接入 SignPath Foundation 開源免費 Windows 程式碼簽章，Solen 公開承諾並執行以下簽章與發行治理政策：',
+            )}
+          </p>
+          <ul>
+            <li>
+              {t(
+                'Free code signing for Windows releases will be provided by SignPath.io, with certificates issued by the SignPath Foundation.',
+                'Windows 正式版的开源免费代码签名将由 SignPath.io 提供，证书由 SignPath Foundation 颁发。',
+                'Windows 正式版的開源免費程式碼簽章將由 SignPath.io 提供，憑證由 SignPath Foundation 核發。',
+              )}
+            </li>
+            <li>
+              {t(
+                'All signed release binaries are built exclusively by automated, publicly auditable GitHub Actions workflows from tagged commits in solen-app/solen. Local developer builds are never signed for public distribution.',
+                '所有签名发行产物仅由 solen-app/solen 仓库中公开可审计的 GitHub Actions 自动化流水线从正式版本标签构建，绝不签发开发者本机手工构建包。',
+                '所有簽署發行產物僅由 solen-app/solen 儲存庫公開可稽核的 GitHub Actions 自動化流水線自正式標籤建置，絕不簽發開發者本機手工建置檔。',
+              )}
+            </li>
+            <li>
+              {t(
+                'Team roles and separation of duties: Committers/Authors propose changes via pull requests; Reviewers verify code quality, tests and security boundaries; Release Approvers authorize tagged releases and signing requests.',
+                '角色与职责隔离：Committers/Authors 通过 Pull Request 提交改动；Reviewers 审查代码质量、测试与安全边界；Release Approvers 负责批准发版标签与签名请求。',
+                '角色與職責隔離：Committers/Authors 透過 Pull Request 提交變更；Reviewers 審查程式碼品質、測試與安全邊界；Release Approvers 負責核准發行標籤與簽章請求。',
+              )}
+            </li>
+            <li>
+              {t(
+                'Solen will not knowingly transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. See the Privacy and network connections page for full details.',
+                '除非用户或安装/操作者明确请求，Solen 不会主动向任何外部网络系统传输数据。完整说明见隐私与联网页面。',
+                '除非使用者或安裝／操作者明確要求，Solen 不會主動向任何外部網路系統傳輸資料，完整細節見隱私與連線頁面。',
+              )}
+            </li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="network">
+          <h2>{sections[3][1]}</h2>
+          <p>
+            {t(
+              'Solen desktop and its browser extension include zero telemetry, zero analytics tracking, zero account uploads, and zero automatic crash reporting. Every outbound connection is user-initiated or explicitly optional:',
+              'Solen 桌面端与浏览器扩展坚持零埋点、零遥测、零账号上传、不自动上报崩溃日志。全部出站网络连接均由用户主动触发或提供显式开关：',
+              'Solen 桌面端與瀏覽器擴充功能堅持零埋點、零遙測、零帳號上傳、不自動回報當機日誌。所有出站連線皆由使用者主動觸發或提供明確開關：',
+            )}
+          </p>
+          <dl>
+            <dt>{t('User-requested download sources', '用户主动请求的下载源', '使用者主動請求的下載來源')}</dt>
+            <dd>
+              {t(
+                'Direct file servers, HLS/DASH media hosts, websites opened in the built-in browser, and BitTorrent peers for tasks you add.',
+                '仅连接你主动添加任务所指向的文件服务器、HLS/DASH 媒体源、内置网页打开的站点以及 BT 节点。',
+                '僅連線至你主動新增任務所指向的檔案伺服器、HLS/DASH 媒體來源、內建網頁開啟的站點與 BT 節點。',
+              )}
+            </dd>
+
+            <dt>{t('Optional plugin index & edge mirror', '可选官方插件索引与只读边缘镜像', '可選官方外掛索引與唯讀邊緣鏡像')}</dt>
+            <dd>
+              {t(
+                'When browsing or installing plugins, Solen fetches index-v2.json (with index.json fallback) from GitHub Releases or the read-only solenapp.org/mirror/plugins/ edge mirror, plus SHA-256 verified dependency wheels (such as PyPI) declared in the plugin lockfile.',
+                '浏览或安装插件时，读取 GitHub Releases 或 solenapp.org/mirror/plugins/ 只读边缘镜像的索引与插件包，并按插件锁文件下载经 SHA-256 核验的依赖包（如 PyPI）。客户端对镜像与上游执行完全一致的哈希与签名校验。',
+                '瀏覽或安裝外掛時，讀取 GitHub Releases 或 solenapp.org/mirror/plugins/ 唯讀邊緣鏡像的索引與外掛包，並依鎖定檔下載經 SHA-256 校驗的相依套件（如 PyPI）。用戶端對鏡像與上游執行完全一致的雜湊與簽章驗證。',
+              )}
+            </dd>
+
+            <dt>{t('Optional update checks', '可选应用更新检查', '可選應用程式更新檢查')}</dt>
+            <dd>
+              {t(
+                'Checks GitHub Releases for new desktop versions and verifies downloaded updates against the embedded minisign public key. Firefox extension updates check solenapp.org/extensions/updates.json.',
+                '按设置检查 GitHub Releases 新版本，下载前严格核验内置 minisign 公钥签名；Firefox 扩展通过 solenapp.org/extensions/updates.json 检查签名更新。',
+                '依設定檢查 GitHub Releases 新版本，下載前嚴格驗證內建 minisign 公鑰簽章；Firefox 擴充功能透過 solenapp.org/extensions/updates.json 檢查簽署更新。',
+              )}
+            </dd>
+
+            <dt>{t('BitTorrent public tracker lists', 'BT 公共 Tracker 列表刷新', 'BT 公開 Tracker 清單更新')}</dt>
+            <dd>
+              {t(
+                'Refreshed only when starting a BitTorrent session (cdn.jsdelivr.net with GitHub fallbacks). Private torrents strictly disable DHT, PEX and LSD.',
+                '仅在首次启动 BT 会话时刷新公开列表（优先 cdn.jsdelivr.net，失败回退 GitHub）；识别为私有种子后自动禁用 DHT、PEX 与 LSD。',
+                '僅於首次啟動 BT 工作階段時更新公開清單（優先 cdn.jsdelivr.net，失敗回退 GitHub）；辨識為私有種子後自動停用 DHT、PEX 與 LSD。',
+              )}
+            </dd>
+          </dl>
+          <p>
+            <a class="text-link" href={routePath(lang, 'privacy')}>{t('Read full Privacy and network connections', '查看完整《隐私与联网说明》', '檢視完整《隱私與連線說明》')} →</a>
+          </p>
+        </section>
+
+        <section class="doc-section" id="channels">
+          <h2>{sections[4][1]}</h2>
+          <dl>
+            <dt>Homebrew (macOS)</dt>
+            <dd>
+              {t(
+                'Available today via our official tap (brew install --cask solen-app/tap/solen), automatically synced on every release. Submission to official homebrew/homebrew-cask is tracked for when solen-app/solen reaches Homebrew’s self-submission threshold (225+ Stars or 90+ Forks).',
+                '已上线自有官方 Tap（brew install --cask solen-app/tap/solen），每次发版全自动同步。待主仓库达到 Homebrew 官方 Cask 自提门槛（225 Stars 或 90 Forks）后提交官方源收录。',
+                '已上線自有官方 Tap（brew install --cask solen-app/tap/solen），每次發行全自動同步。待主儲存庫達到 Homebrew 官方 Cask 自提門檻（225 Stars 或 90 Forks）後提交官方源收錄。',
+              )}
+            </dd>
+
+            <dt>Scoop (Windows)</dt>
+            <dd>
+              {t(
+                'Available via solen-app/scoop-bucket with automated release updates and persistent data directory handling.',
+                '已上线自有 Bucket（solen-app/scoop-bucket），发版自动同步更新并通过 persist 保留用户数据目录。',
+                '已上線自有 Bucket（solen-app/scoop-bucket），發行自動同步更新並透過 persist 保留使用者資料目錄。',
+              )}
+            </dd>
+
+            <dt>WinGet (Windows)</dt>
+            <dd>
+              {t(
+                'Initial package submission for Solen.Solen is tracked in microsoft/winget-pkgs PR #499938 and kept automatically synchronized with each release.',
+                '官方源 microsoft/winget-pkgs 首包 PR（#499938）持续跟进中，每次发版由自动化流水线同步更新清单与校验值。',
+                '官方源 microsoft/winget-pkgs 首包 PR（#499938）持續跟進中，每次發行由自動化流水線同步更新清單與校驗值。',
+              )}
+            </dd>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .policy-head { padding-block: clamp(44px, 6vw, 90px) clamp(30px, 4vw, 60px); }
+  dl { margin: 18px 0 24px; }
+  dt { margin: 16px 0 4px; font-weight: 600; }
+  dd { overflow-wrap: anywhere; margin: 0; color: var(--ink-2); line-height: 1.7; }
+  ul { margin: 16px 0 20px; padding-left: 1.35rem; color: var(--ink-2); line-height: 1.75; }
+  li + li { margin-top: 10px; }
+  pre { padding: 16px; border-radius: var(--r-ctrl); background: var(--moon); border: 1px solid var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; margin: 16px 0; }
+  .policy-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+</style>

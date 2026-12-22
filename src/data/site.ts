@@ -1,7 +1,7 @@
 import published from './release.json';
 
 export type Lang = 'en' | 'zh' | 'zh-hant';
-export type PageKey = 'home' | 'features' | 'compare' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
+export type PageKey = 'home' | 'features' | 'compare' | 'community' | 'about' | 'download' | 'guide' | 'plugins' | 'privacy' | 'code-signing-policy' | 'watch/second-contact' | `extensions/${ExtensionBrowser['id']}`;
 
 export const LANG_META: Record<Lang, {
   htmlLang: string;

@@ -89,7 +89,7 @@ const alternateLocales = (['en', 'zh', 'zh-hant'] as const).filter((code) => cod
   </head>
   <body>
     <a href="#main" class="skip">{t('Skip to content', '跳到正文', '跳至主內容')}</a>
-    {(extension || ['plugins', 'download', 'privacy', 'guide', 'community', 'features', 'compare'].includes(page)) && <canvas id="corona-bg" aria-hidden="true"></canvas>}
+    {(extension || ['plugins', 'download', 'privacy', 'code-signing-policy', 'guide', 'community', 'features', 'compare'].includes(page)) && <canvas id="corona-bg" aria-hidden="true"></canvas>}
     <div class="site-shell">
       <header class="site-head">
         <div class="wrap head-row">
@@ -132,6 +132,7 @@ const alternateLocales = (['en', 'zh', 'zh-hant'] as const).filter((code) => cod
                 {nav.map(item => <a href={item.href} aria-current={page === item.key ? 'page' : undefined}>{item.label}</a>)}
                 <a href={RELEASE.repoUrl} class="mobile-github">GitHub ↗</a>
                 <a href={routePath(lang, 'privacy')}>{t('Privacy', '隐私与联网', '隱私與連線')}</a>
+            <a href={routePath(lang, 'code-signing-policy')}>{t('Code signing', '签名与透明', '簽章與透明')}</a>
               </nav>
             </details>
           </div>
@@ -149,6 +150,7 @@ const alternateLocales = (['en', 'zh', 'zh-hant'] as const).filter((code) => cod
             <a href={RELEASE.repoUrl + '/releases'}>{t('Releases', '版本记录', '版本紀錄')}</a>
             <button type="button" data-share="home" hidden>{t('Share Solen', '分享 Solen', '分享 Solen')} ↗</button>
             <a href={routePath(lang, 'privacy')}>{t('Privacy', '隐私与联网', '隱私與連線')}</a>
+            <a href={routePath(lang, 'code-signing-policy')}>{t('Code signing', '签名与透明', '簽章與透明')}</a>
           </nav>
         </div>
       </footer>
