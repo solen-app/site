@@ -63,7 +63,7 @@ export const EXTENSION = {
   /** 商店过审后填入对应商店 URL，扩展页自动切换为官方商店一键直达主按钮 */
   stores: {
     chrome: null as string | null,
-    edge: null as string | null,
+    edge: 'https://microsoftedge.microsoft.com/addons/detail/ohlknknbajjhbgeinagempjhnpmbpblb' as string | null,
     firefox: null as string | null,
   },
 } as const;
