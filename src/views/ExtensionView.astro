@@ -20,7 +20,13 @@ const url = '/extensions/' + file;
 const pkg = readFileSync('public' + url);
 const checksum = createHash('sha256').update(pkg).digest('hex');
 const title = t(`Solen for ${name} — Browser extension`, `Solen 的 ${name} 扩展 — 下载与安装`, `Solen 的 ${name} 擴充功能 — 下載與安裝`);
-const description = firefox
+const description = storeUrl
+  ? t(
+      `Install the Solen extension for ${name} from the official store with automatic updates, desktop connection steps and SHA-256 verification.`,
+      `前往 ${name} 官方商店一键安装 Solen 扩展，支持自动更新，并附桌面端连接步骤、权限说明与离线包 SHA-256 校验值。`,
+      `前往 ${name} 官方商店一鍵安裝 Solen 擴充功能，支援自動更新，並附桌面端連線步驟、權限說明與離線套件 SHA-256 校驗值。`,
+    )
+  : firefox
   ? t(
       'Install the Mozilla-signed Solen extension for Firefox with automatic updates and SHA-256 verification.',
       '一键安装 Mozilla 官方签名的 Solen Firefox 扩展，支持永久保留与自动更新，并附 SHA-256 校验值。',
@@ -39,7 +45,11 @@ const description = firefox
         <ExtensionLinks lang={lang} current={id} />
         <h1>{t(`Solen for ${name}`, `${name} 扩展`, `${name} 擴充功能`)}</h1>
         <p class="lead">{t('Send links and media from a webpage to Solen on your computer.', '把网页上的链接和媒体发送到电脑上的 Solen。', '將網頁上的連結與媒體傳送至電腦上的 Solen。')}</p>
-        <p>{firefox ? t(
+        <p>{storeUrl ? t(
+          `Install directly from the official ${name} store for automatic updates. Requires Solen desktop 0.7.7 or later for zero-config connection; an offline package with SHA-256 verification is also available below.`,
+          `通过 ${name} 官方商店一键安装并自动接收更新；升级 Solen 桌面端至 0.7.7 及以上即可免配置直连。离线环境亦可在下方获取扩展包并核对 SHA-256。`,
+          `透過 ${name} 官方商店一鍵安裝並自動接收更新；升級 Solen 桌面端至 0.7.7 及以上即可免設定直連。離線環境亦可於下方取得擴充套件並核對 SHA-256。`,
+        ) : firefox ? t(
           'Firefox 115 or later. Signed by Mozilla for permanent installation and automatic updates.',
           '需要 Firefox 115 或更高版本。由 Mozilla 官方签名，支持一键永久安装与自动更新。',
           '需要 Firefox 115 或更新版本。由 Mozilla 官方簽署，支援一鍵永久安裝與自動更新。',
@@ -50,11 +60,14 @@ const description = firefox
         )}</p>
         <div class="links">
           {storeUrl ? (
-            <a href={storeUrl} class="btn-primary" rel="noopener">{t(`Install from ${name} Store`, `前往 ${name} 官方商店安装`, `前往 ${name} 官方商店安裝`)} ↗</a>
+            <a href={storeUrl} class="btn-primary" target="_blank" rel="noopener noreferrer">{t(`Install from ${name} Store`, `前往 ${name} 官方商店安装`, `前往 ${name} 官方商店安裝`)} ↗</a>
           ) : firefox ? (
             <a href={url} class="btn-primary">{t('Install for Firefox', '一键安装扩展', '一鍵安裝擴充功能')} <span class="mono">XPI</span></a>
           ) : (
             <a href={url} class="btn-primary" download={file}>{t('Download', '下载扩展', '下載擴充功能')} <span class="mono">ZIP</span></a>
+          )}
+          {storeUrl && (
+            <a href={url} class="text-link" download={firefox ? undefined : file}>{t('Offline package', '下载离线包', '下載離線套件')}</a>
           )}
           <a href="#verify" class="text-link">{t('SHA-256 and source', '校验与源码', '驗證與原始碼')}</a>
         </div>
@@ -64,7 +77,22 @@ const description = firefox
           ? t('Mozilla-signed · Auto updates', 'Mozilla 官方签名 · 自动更新', 'Mozilla 官方簽署 · 自動更新')
           : t('Official store review in progress · Manual ZIP available', '官方商店审核中 · 提供离线包手动加载', '官方商店審核中 · 提供離線套件手動載入')}</p>
       </div>
-      {firefox ? (
+      {storeUrl ? (
+        <ol class="steps">
+          <li>
+            <h2>{t(`Install from the ${name} Store`, `前往 ${name} 官方商店安装`, `前往 ${name} 官方商店安裝`)}</h2>
+            <p>{t(`Click the store button on the left and select Get / Add to install Solen in ${name}—no developer mode required.`, `点击左侧官方商店按钮，在商店页面点击「获取」或「添加」即可完成安装，无需开启开发者模式。`, `點擊左側官方商店按鈕，於商店頁面點擊「取得」或「新增」即可完成安裝，無需開啟開發人員模式。`)}</p>
+          </li>
+          <li>
+            <h2>{t('Run Solen desktop 0.7.7+', '保持 Solen 桌面端为 0.7.7+', '保持 Solen 桌面端為 0.7.7+')}</h2>
+            <p>{t(`Solen desktop 0.7.7 and later include the official ${name} store extension ID in the Native Messaging allowlist, so it connects automatically on launch.`, `Solen 桌面端 0.7.7 及以上已内置 ${name} 官方商店扩展允许列表，启动后会自动与浏览器完成连接。`, `Solen 桌面端 0.7.7 及以上已內建 ${name} 官方商店擴充允許清單，啟動後會自動與瀏覽器完成連線。`)}</p>
+          </li>
+          <li>
+            <h2>{t('Automatic store updates', '自动接收商店更新', '自動接收商店更新')}</h2>
+            <p>{t(`Future extension releases update automatically through the ${name} store. Manage permissions anytime at `, `${name} 官方商店会自动推送后续更新。你可随时在 `, `${name} 官方商店會自動推送後續更新。您可隨時於 `)}<code>{address}</code>{t(', or use the offline package below when offline.', ' 管理扩展，离线环境也可使用下方离线包。', ' 管理擴充功能，離線環境亦可使用下方離線套件。')}</p>
+          </li>
+        </ol>
+      ) : firefox ? (
         <ol class="steps">
           <li>
             <h2>{t('Click Install for Firefox', '点击一键安装扩展', '點擊一鍵安裝擴充功能')}</h2>

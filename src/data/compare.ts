@@ -612,14 +612,14 @@ export const HONEST_BOUNDARIES: BoundaryItem[] = [
       'zh-hant': '瀏覽器擴充商店上架、Safari 與 Linux 分發',
     },
     status: {
-      en: 'In rollout · Extension v0.7.x / App v0.7.10',
-      zh: '推进中 · 扩展商店提交中 / 0.7.10',
-      'zh-hant': '推進中 · 擴充商店審核中 / 0.7.10',
+      en: 'Edge live · Firefox signed · Chrome in review',
+      zh: 'Edge 已上架 · Firefox 已签名 · Chrome 审核中',
+      'zh-hant': 'Edge 已上架 · Firefox 已簽署 · Chrome 審核中',
     },
     detail: {
-      en: 'Firefox signed self-hosted .xpi and Chrome/Edge store reviews are in progress; Safari extension and broader Linux packaging are scheduled for 0.7.10.',
-      zh: 'Firefox 官方签名 .xpi 自托管与 Chrome/Edge 商店审核推进中；Safari 扩展与更多 Linux 分发渠道排入 0.7.10。',
-      'zh-hant': 'Firefox 官方簽署 .xpi 自託管與 Chrome/Edge 商店審核推進中；Safari 擴充功能與更多 Linux 分發管道排入 0.7.10。',
+      en: 'Microsoft Edge Add-ons is live and Firefox signed self-hosted .xpi with auto-updates is available; Chrome Web Store review is in progress, while Safari extension and broader Linux packaging are scheduled for 0.7.10.',
+      zh: 'Microsoft Edge 官方商店已正式上架，Firefox 官方签名 .xpi 自托管与自动更新已上线；Chrome 商店审核中，Safari 扩展与更多 Linux 分发渠道排入 0.7.10。',
+      'zh-hant': 'Microsoft Edge 官方商店已正式上架，Firefox 官方簽署 .xpi 自託管與自動更新已上線；Chrome 商店審核中，Safari 擴充功能與更多 Linux 分發管道排入 0.7.10。',
     },
   },
   {
