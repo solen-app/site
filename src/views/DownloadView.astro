@@ -16,8 +16,8 @@ const description = t(
 );
 const packages = [
   { id: 'macos', name: 'macOS', file: mac, extension: 'DMG', requirements: t('Apple Silicon · macOS 11 or later', 'Apple 芯片 · macOS 11 或更高版本', 'Apple 晶片 · macOS 11 或更新版本') },
-  { id: 'windows', name: 'Windows', file: win, extension: 'EXE', requirements: t('Windows 10 / 11 · x64 · Use a dedicated empty folder for a new install', 'Windows 10 / 11 · x64 · 首次安装请使用专用空文件夹', 'Windows 10 / 11 · x64 · 首次安裝請使用專用的空資料夾') },
-  { id: 'windows-portable', name: t('Windows portable', 'Windows 便携版', 'Windows 可攜版'), file: portable, extension: 'ZIP', requirements: t('Windows 10 / 11 · x64 · Extract into its own empty folder. Keep data on upgrade.', 'Windows 10 / 11 · x64 · 解压到专用空文件夹，升级时保留 data', 'Windows 10 / 11 · x64 · 解壓縮至專用空資料夾，升級時保留 data') },
+  { id: 'windows', name: 'Windows', file: win, extension: 'EXE', requirements: t('Windows 10 / 11 · x64 · Standard installer', 'Windows 10 / 11 · x64 · 标准安装版', 'Windows 10 / 11 · x64 · 標準安裝版') },
+  { id: 'windows-portable', name: t('Windows portable', 'Windows 便携版', 'Windows 可攜版'), file: portable, extension: 'ZIP', requirements: t('Windows 10 / 11 · x64 · Extract and run, keeps data next to the app', 'Windows 10 / 11 · x64 · 解压即用，应用数据随目录存放', 'Windows 10 / 11 · x64 · 解壓即用，應用資料隨目錄存放') },
   { id: 'linux', name: 'Linux', file: linux, extension: 'DEB', requirements: t('Built on Ubuntu 24.04 · amd64 · GTK 3 and WebKitGTK 4.1', '在 Ubuntu 24.04 构建 · amd64 · GTK 3 与 WebKitGTK 4.1', '於 Ubuntu 24.04 建置 · amd64 · GTK 3 與 WebKitGTK 4.1') },
 ];
 ---
@@ -38,11 +38,6 @@ const packages = [
         <a href={routePath(lang, 'guide')}>{t('Your first download', '第一次下载', '第一次下載')}</a>
         <button type="button" data-share="download" hidden>{t('Share download page', '分享下载页', '分享下載頁')} ↗</button>
       </p>
-      <p>{t(
-        'Solen 0.7.5 upgrades the task database on first launch. To keep the option of rolling back, quit Solen and back up its data folder before updating.',
-        '首次启动 0.7.5 会升级任务库。如需回退到旧版，请在升级前退出 Solen 并备份应用数据目录。',
-        '首次啟動 0.7.5 會升級任務資料庫。若需保留降版回溯能力，請於升級前結束 Solen 並備份應用程式資料夾。',
-      )}</p>
     </header>
     <section aria-label={t('Choose a package', '选择安装包', '選擇安裝檔')}>
       {packages.map(({ id, name, file, extension, requirements }) => (
@@ -50,11 +45,6 @@ const packages = [
           <div>
             <h2>{name}</h2>
             <p>{requirements}</p>
-            {id === 'windows' && <p class="upgrade">{t(
-              'If 0.7.2 or 0.7.3 fails to restart or update, quit Solen and browsers using its extension. Download the EXE and install it in the same folder.',
-              '若 0.7.2 或 0.7.3 更新后未重启或版本未变，请退出 Solen 和使用扩展的浏览器，下载 EXE 安装到原目录。',
-              '若 0.7.2 或 0.7.3 更新後未重新啟動或版本未變，請結束 Solen 與使用擴充功能的瀏覽器，下載 EXE 安裝至原目錄。',
-            )}</p>}
           </div>
           <div class="package-actions">
             <span class="package-size mono">{(file.bytes / 1_000_000).toFixed(1)} MB</span>
@@ -83,11 +73,20 @@ const packages = [
         <p>{t('For a new install, keep the default Solen folder or create an empty folder just for Solen. Keep personal files and other apps separate. Before updating a portable copy, quit Solen and back up the data folder. Replace the program files and keep data. Use Scoop to update Scoop installations.', '首次安装请保留默认专用目录，或新建一个空文件夹。不要与其他程序或个人文件共用目录。便携版升级前，退出 Solen 并备份 data 文件夹，再替换程序文件，保留原有 data。通过 Scoop 安装的版本由 Scoop 更新。', '首次安裝請保留預設專用資料夾，或新建一個空資料夾，請勿與其他程式或個人檔案共用。可攜版升級前，請先結束 Solen 並備份 data 資料夾，再替換程式檔案並保留原 data。透過 Scoop 安裝的版本請由 Scoop 更新。')}</p>
         <pre><code>{win.cmd}</code></pre>
         <p>{t('The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.', 'Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。', 'Windows 安裝程式尚未簽署 Authenticode。若遇 SmartScreen 提示，請先核對下方的 SHA-256 與發行簽章。')}</p>
+        <p>{t('Upgrading from 0.7.2 or 0.7.3: if an in-app update fails to restart or leaves the version unchanged, quit Solen and browsers using its extension, then run the new EXE installer into the same folder.', '从 0.7.2 或 0.7.3 升级：若应用内更新后未重启或版本未变，请先退出 Solen 和使用扩展的浏览器，再下载新版 EXE 安装到原目录。', '從 0.7.2 或 0.7.3 升級：若應用內更新後未重新啟動或版本未變，請先結束 Solen 與使用擴充功能的瀏覽器，再下載新版 EXE 安裝至原目錄。')}</p>
       </details>
       <details>
         <summary>Linux</summary>
         <p>{t('Run this command from your download directory so APT can install the dependencies.', '在下载目录中运行以下命令，APT 会安装所需依赖。', '於下載目錄執行以下指令，APT 會自動安裝所需相依套件。')}</p>
         <pre><code>{linux.cmd}</code></pre>
+      </details>
+      <details>
+        <summary>{t('Upgrading from an earlier version & backup', '从旧版升级与数据备份（升级用户参考）', '從舊版升級與資料備份（升級用戶參考）')}</summary>
+        <p>{t(
+          `For users upgrading to ${RELEASE.tag}: Solen upgrades the task database on first launch and saves an automatic pre-migration backup (tasks.sqlite.bak-v*) in its data folder. To keep the option of rolling back to an older release, quit Solen and back up your data folder before updating.`,
+          `供已安装旧版的用户参考：升级至 ${RELEASE.tag} 首次启动时会按需升级任务库，并在应用数据目录自动留存迁移前备份（tasks.sqlite.bak-v*）。如需保留回退到旧版本的能力，请在更新前退出 Solen 并手动备份应用数据目录。`,
+          `供已安裝舊版的用戶參考：升級至 ${RELEASE.tag} 首次啟動時會依需要升級任務資料庫，並於應用資料目錄自動留存移轉前備份（tasks.sqlite.bak-v*）。若需保留降版回溯能力，請於更新前結束 Solen 並手動備份應用資料目錄。`,
+        )}</p>
       </details>
       <details>
         <summary>{t('Upgrading from hs-dlx 0.5.x', '从 hs-dlx 0.5.x 升级', '從 hs-dlx 0.5.x 升級')}</summary>

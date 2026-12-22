@@ -23,8 +23,8 @@ const description = t(
   '下載網頁影片、擷取原音軌與錄製直播串流，檔案與 BT 下載共用同一佇列。支援 macOS、Windows 與 Linux。',
 );
 const frames = [
-  { file: 'streams', label: t('Source', '选来源', '選來源'), alt: t('Solen finds an HLS playlist and an MP4 on the film page.', 'Solen 在《食既》放映页发现 HLS 和 MP4 两个视频来源。', 'Solen 在《食既》放映頁偵測到 HLS 與 MP4 兩個影片來源。'),
-    caption: t('Choose the HLS playlist for two quality options, or select the MP4 to keep the original file.', '选择 HLS 可以挑选画质，选择 MP4 则保存原文件。', '選擇 HLS 可挑選畫質，選擇 MP4 則保留原始檔案。') },
+  { file: 'streams', label: t('Source', '选视频', '選影片'), alt: t('Solen finds an HLS stream with quality options and an original MP4 on the film page.', 'Solen 在《食既》放映页发现可选画质的 HLS 流和原片 MP4 两个来源。', 'Solen 在《食既》放映頁偵測到可選畫質的 HLS 串流與原片 MP4 兩個來源。'),
+    caption: t('Choose the HLS stream to pick quality options, or select the original MP4 directly.', '选「可选画质」可以挑选清晰度，选「保存原片」则直接下载原文件。', '選「可選畫質」可挑選解析度，選「儲存原片」則直接下載原始檔案。') },
   { file: 'choose', label: t('Quality', '选画质', '選畫質'), alt: t('Solen with 720p quality and MP4 output selected.', 'Solen 画质选择界面，当前选择 720p 与 MP4 输出。', 'Solen 畫質選擇介面，目前已選取 720p 與 MP4 輸出。'),
     caption: t('Choose 720p or 360p. Check the destination, then start the download.', '选择 720p 或 360p，确认保存位置后点「开始下载」。', '選擇 720p 或 360p，確認儲存位置後點擊「開始下載」。') },
   { file: 'finished', label: t('Playback', '看成片', '看成片'), alt: t('The saved file plays for eight seconds at 1280 × 720.', '下载完成，成片时长 8 秒，分辨率 1280 × 720。', '下載完成，成品片長 8 秒，解析度 1280 × 720。'),
@@ -82,13 +82,20 @@ const uses = [
       </div>
     </div>
     <figure id="interface" aria-label={t('Solen for macOS in three steps', 'macOS 版 Solen 下载过程', 'macOS 版 Solen 下載步驟')}>
-      {frames.map(frame => (
-        <a class="screen" hidden={frame.file !== 'choose'} href={sample + '/' + frame.file + '-' + imgLang + '.webp'}
-          aria-label={t('View full size. ', '查看大图。', '檢視大圖。') + frame.alt}>
-          <img src={sample + '/' + frame.file + '-' + imgLang + '.webp'} alt={frame.alt}
-            width="1600" height="994" loading={frame.file === 'choose' ? 'eager' : 'lazy'} />
-        </a>
-      ))}
+      {frames.map(frame => {
+        const eclipseSrc = `${sample}/${frame.file}-${imgLang}.webp`;
+        const bloodSrc = `${sample}/${frame.file}-${imgLang}-blood.webp`;
+        return (
+          <a class="screen" hidden={frame.file !== 'choose'} href={eclipseSrc}
+            data-eclipse-href={eclipseSrc} data-blood-href={bloodSrc}
+            aria-label={t('View full size. ', '查看大图。', '檢視大圖。') + frame.alt}>
+            <img class="shot-eclipse" src={eclipseSrc} alt={frame.alt}
+              width="1600" height="994" loading={frame.file === 'choose' ? 'eager' : 'lazy'} />
+            <img class="shot-blood" src={bloodSrc} alt={frame.alt}
+              width="1600" height="994" loading={frame.file === 'choose' ? 'eager' : 'lazy'} />
+          </a>
+        );
+      })}
       <figcaption>
         <div class="steps" hidden>
           {frames.map((frame, index) => <button type="button" data-caption={frame.caption} aria-pressed={frame.file === 'choose'}>
@@ -162,13 +169,25 @@ const uses = [
 
   const zoom = document.querySelector<HTMLDialogElement>('#zoom')!;
   const image = zoom.querySelector('img')!;
+  function resolveShotHref(shot: HTMLAnchorElement): string {
+    const isBlood = document.documentElement.dataset.theme === 'blood';
+    return (isBlood ? shot.dataset.bloodHref : shot.dataset.eclipseHref) || shot.href;
+  }
+  function syncThemedShots() {
+    for (const shot of document.querySelectorAll<HTMLAnchorElement>('.screen[data-blood-href]')) {
+      shot.href = resolveShotHref(shot);
+    }
+  }
+  syncThemedShots();
+  window.addEventListener('solen:theme', syncThemedShots);
   for (const shot of document.querySelectorAll<HTMLAnchorElement>('.screen')) {
     shot.addEventListener('click', event => {
       if (!zoom.showModal || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      image.src = shot.href;
+      const targetHref = resolveShotHref(shot);
+      image.src = targetHref;
       image.alt = shot.querySelector('img')!.alt;
-      zoom.querySelector('a')!.href = shot.href;
+      zoom.querySelector('a')!.href = targetHref;
       zoom.showModal();
     });
   }
@@ -291,6 +310,9 @@ const uses = [
   .actions :is(a,button):not(.btn-primary):hover, .read:hover { text-decoration: underline; text-underline-offset: 5px; }
   .screen { display: block; cursor: zoom-in; overflow: hidden; border: 1px solid var(--outline); border-radius: var(--r-box); }
   .screen img { display: block; width: 100%; height: auto; }
+  .screen .shot-blood { display: none; }
+  :global([data-theme="blood"]) .screen .shot-eclipse { display: none; }
+  :global([data-theme="blood"]) .screen .shot-blood { display: block; }
   .screen:hover { border-color: var(--accent-edge); }
   .steps { margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .steps button { padding: 0; min-height: 46px; color: var(--ink-2); font-size: 14px; border-top: 2px solid var(--outline); text-align: left; }

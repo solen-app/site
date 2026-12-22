@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import ShareDialog from '../components/ShareDialog.astro';
-import { LANG_META, mediaLang, NAV_ITEMS, RELEASE, routePath, tr, type Lang, type PageKey } from '../data/site';
+import { LANG_META, NAV_ITEMS, RELEASE, routePath, tr, type Lang, type PageKey } from '../data/site';
 
 interface Props {
   lang: Lang;
@@ -14,7 +14,7 @@ interface Props {
 const { lang, page, title, description, image } = Astro.props;
 const meta = LANG_META[lang];
 const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
-const preview = image ?? '/screenshots/solen-071-' + mediaLang(lang) + '.jpg';
+const preview = image ?? '/screenshots/social-' + lang + '.jpg';
 const previewAlt = image
   ? t('Second Contact, a silent eclipse above the mountains', '无声短片《食既》，群山之上的日全食', '無聲短片《食既》，群山之上的日全食')
   : t('Solen desktop downloader with 720p quality and MP4 output selected', 'Solen 开源桌面下载器，选择 720p 画质并保存为 MP4', 'Solen 開源桌面下載器，已選擇 720p 畫質並儲存為 MP4');

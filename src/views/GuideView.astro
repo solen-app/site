@@ -87,28 +87,33 @@ const guideNav = [
               )}</p>
             </li>
             <li>
-              <h3>{t('Pick the HLS stream', '选择 HLS 视频流', '選取 HLS 影片串流')}</h3>
+              <h3>{t('Choose the HLS stream', '选择可选画质的 HLS 流', '選取可選畫質的 HLS 串流')}</h3>
               <p>{t(
-                'Open the task in Needs attention. This player offers a direct MP4 and an HLS playlist. Select the HLS playlist (master.m3u8) and click Use video. Check the quality selected for this task.',
-                '在「等你处理」里打开任务。放映页的播放器同时提供 MP4 和 HLS。选中 HLS 播放列表（master.m3u8），点「选择此视频」，核对当前画质。',
-                '在「待你處理」中開啟任務。放映頁播放器同時提供 MP4 與 HLS；選取 HLS 播放清單（master.m3u8），點選「使用此串流」並確認目前畫質。',
+                'Open the task in Needs attention. This player offers an HLS stream with quality options and a direct original MP4. Select “Choose quality · 2 options” and click Next · Quality (or pick “Save original” to keep the direct MP4).',
+                '在「等你处理」里打开任务。放映页的播放器同时提供可选画质的 HLS 流和原片 MP4。选中「可选画质 · 2 档」，点「下一步 · 选画质」（如想直接保存原文件，也可改选「保存原片」）。',
+                '在「待你處理」中開啟任務。放映頁播放器同時提供可選畫質的 HLS 串流與原片 MP4；選取「可選畫質 · 2 檔」並點擊「下一步 · 選畫質」（若想直接下載原檔，亦可改選「儲存原片」）。',
               )}</p>
-              <a class="inline-link" href={sample + '/streams-' + imgLang + '.webp'}>{t('See the stream picker', '查看实机选流界面', '檢視實機選流介面')} <span aria-hidden="true">↗</span></a>
+              <a class="inline-link" href={sample + '/streams-' + imgLang + '.webp'}>{t('See the video picker', '查看实机选片界面', '檢視實機選片介面')} <span aria-hidden="true">↗</span></a>
             </li>
             <li id="choosing">
               <h3>{t('Choose 720p or 360p', '选择 720p 或 360p', '選擇 720p 或 360p')}</h3>
               <p>{t(
-                'Pick a quality and leave MP4 selected. Check the destination folder, edit the filename if the field is available, then click Start download.',
-                '选好画质，保留 MP4 输出。核对保存目录，如有文件名输入框，可在这里改名。确认后点「开始下载」。',
-                '選好畫質並保留 MP4 輸出。核對儲存資料夾，若有檔名欄位亦可在此修改，確認後點擊「開始下載」。',
+                'Pick a quality and leave MP4 selected. Check the destination folder, edit the filename if needed, then click Start download.',
+                '选好画质，保留 MP4 成品格式。核对保存位置与文件名，确认后点「开始下载」。',
+                '選好畫質並保留 MP4 成品格式。核對儲存位置與檔名，確認後點擊「開始下載」。',
               )}</p>
               <p>{t('If the page does not load, paste the playlist link directly.', '若放映页无法加载，可直接粘贴播放列表地址。', '若放映頁無法載入，可直接貼上播放清單網址。')} <a class="inline-link" href={playlist}>{t('HLS link', 'HLS 地址', 'HLS 網址')} ↗</a></p>
               <figure class="screen">
-                <a href={sample + '/choose-' + imgLang + '.webp'} aria-label={t('Enlarge the quality selection screenshot', '查看画质选择界面大图', '檢視畫質選擇介面大圖')}>
-                  <img src={sample + '/choose-' + imgLang + '.webp'} width="1600" height="994" loading="lazy"
-                    alt={t('The film task offers 720p and 360p. MP4 and the destination folder appear beneath the rings.', '《食既》任务可选 720p 和 360p，圆环下方显示 MP4 输出与保存目录。', '《食既》任務可選 720p 與 360p，圓環下方顯示 MP4 輸出與儲存資料夾。')}/>
+                <a class="themed-shot" href={sample + '/choose-' + imgLang + '.webp'}
+                  data-eclipse-href={sample + '/choose-' + imgLang + '.webp'}
+                  data-blood-href={sample + '/choose-' + imgLang + '-blood.webp'}
+                  aria-label={t('Enlarge the quality selection screenshot', '查看画质选择界面大图', '檢視畫質選擇介面大圖')}>
+                  <img class="shot-eclipse" src={sample + '/choose-' + imgLang + '.webp'} width="1600" height="994" loading="lazy"
+                    alt={t('The film task offers 720p and 360p. Format and destination folder appear beneath the rings.', '《食既》任务可选 720p 和 360p，圆环下方显示成品格式与保存位置。', '《食既》任務可選 720p 與 360p，圓環下方顯示成品格式與儲存位置。')}/>
+                  <img class="shot-blood" src={sample + '/choose-' + imgLang + '-blood.webp'} width="1600" height="994" loading="lazy"
+                    alt={t('The film task in Blood Moon theme with 720p and MP4 selected.', '血月主题下的《食既》画质选择界面，当前已选 720p 与 MP4。', '血月主題下的《食既》畫質選擇介面，目前已選取 720p 與 MP4。')}/>
                 </a>
-                <figcaption>{t('Solen 0.7.1 on macOS. MP4 and 720p are selected.', 'macOS 版 Solen 0.7.1，当前已选 720p 画质和 MP4 格式。', 'macOS 版 Solen 0.7.1，目前已選取 720p 畫質與 MP4 格式。')}</figcaption>
+                <figcaption>{t(`Solen ${RELEASE.tag} on macOS. 720p quality and MP4 format are selected.`, `macOS 版 Solen ${RELEASE.tag}，当前已选 720p 画质与 MP4 格式。`, `macOS 版 Solen ${RELEASE.tag}，目前已選取 720p 畫質與 MP4 格式。`)}</figcaption>
               </figure>
             </li>
             <li>
@@ -159,9 +164,9 @@ const guideNav = [
         <section id="extension">
           <h2>{t('Send links from your browser', '从浏览器发送链接', '從瀏覽器傳送連結')}</h2>
           <p>{t(
-            'Choose your desktop browser for the extension ZIP and setup steps. Firefox loads it temporarily, so you’ll need to load it again after each restart.',
-            '选择电脑上使用的浏览器，下载扩展 ZIP 并按说明加载。Firefox 仅支持临时加载，每次重启浏览器后都需要重新加载。',
-            '選擇桌面瀏覽器以下載擴充功能 ZIP 並檢視載入步驟。Firefox 目前僅支援暫時載入，重新啟動後須再次載入。',
+            'Choose your desktop browser to install the extension: Edge installs from the official Microsoft Edge Add-ons store, Firefox installs permanently via the Mozilla-signed XPI with automatic updates, and Chrome provides an offline ZIP while store review is in progress.',
+            '选择你使用的桌面浏览器获取扩展：Edge 可在微软官方商店一键安装；Firefox 支持 Mozilla 官方签名 XPI 永久安装与自动更新；Chrome 商店审核中，当前提供离线 ZIP 手动加载。',
+            '選擇你使用的桌面瀏覽器安裝擴充功能：Edge 可於微軟官方商店一鍵安裝；Firefox 支援 Mozilla 官方簽署 XPI 永久安裝與自動更新；Chrome 商店審核中，目前提供離線 ZIP 手動載入。',
           )}</p>
           <ExtensionLinks lang={lang} />
           <dl class="definitions">
@@ -179,9 +184,9 @@ const guideNav = [
             )}</dd>
             <dt>{t('Choose one video or save several', '选一条视频或分别下载', '選取單一影片或批次下載')}</dt>
             <dd>{t(
-              'With both the app and extension at 0.7.5 or later, check the videos and click Choose in Solen to compare them in one task. Use Download selected to save separate files.',
-              '将桌面端和扩展都更新到 0.7.5 或更高版本。勾选视频后，点「在 Solen 选片」可在同一任务中比较。需要分别保存时，使用多选下载。',
-              '將桌面端與擴充功能皆更新至 0.7.5 或以上。勾選影片後點擊「在 Solen 選片」可於同一任務內比對；需分別儲存時請使用多選下載。',
+              'Check the videos in the extension popup and click Choose in Solen to compare them in one task. Use Download selected to save separate files.',
+              '在扩展面板中勾选多条视频后，点「在 Solen 选片」可在同一任务中比较挑选；需要分别保存时，使用「多选下载」。',
+              '在擴充面板中勾選多條影片後，點擊「在 Solen 選片」可於同一任務內比對挑選；需分別儲存時請使用「多選下載」。',
             )}</dd>
             <dt>{t('Check where the download went', '确认下载去向', '確認下載去向')}</dt>
             <dd>{t(
@@ -191,9 +196,9 @@ const guideNav = [
             )}</dd>
             <dt>{t('Keep a download in your browser', '临时交给浏览器下载', '暫時交由瀏覽器下載')}</dt>
             <dd>{t(
-              'Hold Alt (Option on Mac) while clicking a download. Automatic handoff requires extension 0.7.1 or later. Form submissions using POST stay in the browser.',
-              '按住 Alt（Mac 上为 Option）点击下载链接。自动接管需要扩展 0.7.1 或更高版本，使用 POST 提交的表单下载会留在浏览器中。',
-              '按住 Alt（macOS 為 Option）點擊下載連結即可暫時放行。自動接管需擴充 0.7.1 以上；POST 表單下載會保留於瀏覽器內。',
+              'Hold Alt (Option on Mac) while clicking a download to keep it in the browser. Form submissions using POST stay in the browser automatically.',
+              '按住 Alt（Mac 上为 Option）点击下载链接即可临时放行给浏览器下载。使用 POST 提交的表单下载会自动留在浏览器中。',
+              '按住 Alt（macOS 為 Option）點擊下載連結即可暫時交由瀏覽器下載；使用 POST 提交的表單下載會自動保留於瀏覽器內。',
             )}</dd>
             <dt>{t('Private windows', '无痕或私密窗口', '無痕或私密視窗')}</dt>
             <dd>{t(
@@ -214,20 +219,15 @@ const guideNav = [
           )}</p>
           <dl class="definitions">
             <dt id="confirm">{t('Check the folder and filename before downloading', '下载前先确认保存目录和文件名', '下載前先確認儲存資料夾與檔名')}</dt>
-            <dd><strong>Solen 0.7.2</strong>{t(
-              ' defaults to Ask first on a fresh install. Paste a file link or type it and press Enter. Review the folder and filename, then click Start download.',
-              ' 全新安装时默认「先确认」。粘贴文件直链，或输入链接后按回车。核对保存目录和文件名，再点「开始下载」。',
-              ' 全新安裝預設為「先確認」。貼上檔案連結並按 Enter，核對資料夾與檔名後再點擊「開始下載」。',
+            <dd>{t(
+              'On a fresh install, Solen defaults to “Auto-start unambiguous”: direct single files start right away with your default folder and rules, while pages with multiple videos, qualities or torrent files still stop for your choice.',
+              '全新安装时默认「无歧义直接开始」：无需选择画质或文件的单直链会按默认目录和规则直接开始下载；包含多条视频、多档画质或多文件种子的任务仍会停下来等你确认。',
+              '全新安裝時預設為「無歧義直接開始」：無需選擇畫質或檔案的單一直連會依預設目錄與規則直接開始下載；含多條影片、多檔畫質或多檔種子的任務仍會停下等你確認。',
             )}</dd>
             <dd>{t(
-              'Upgrading keeps your previous setting. If downloads start immediately, open Download settings in the top bar and set New tasks to Ask first.',
-              '升级会保留原有设置。如果粘贴后直接开始下载，点顶栏的「下载设置」，将「新建任务」改为「先确认」。',
-              '升級會保留既有設定。若貼上後直接開始下載，請於頂部工具列的「下載設定」將「新任務」改為「先確認」。',
-            )}</dd>
-            <dd><strong>Solen 0.7.1</strong>{t(
-              ' defaults to Start immediately for tasks that need no further input. Before pasting a link, go to Settings → Download → Start download and choose Ask first to review the destination.',
-              ' 默认「直接开始」。无需选择画质或文件时，粘贴链接后可能立即下载。如需先核对保存目录，请在粘贴前打开「设置 → 下载 → 开始下载」，选择「先确认」。',
-              ' 預設為「立即開始」。若需先確認儲存位置，請於貼上前在「設定 → 下載 → 開始下載」改為「先確認」。',
+              'If you prefer to review the folder and filename for every task before it starts, open Settings → Download → Start download and switch to “Always confirm first”.',
+              '如果希望每条新任务都在开始前核对保存位置与文件名，请在「设置 → 下载 → 开始下载」中切换为「全部先确认」。',
+              '若希望每條新任務在開始前都先核對儲存位置與檔名，請在「設定 → 下載 → 開始下載」中切換為「全部先確認」。',
             )}</dd>
             <dt>{t('Video quality', '视频画质', '影片畫質')}</dt>
             <dd>{t(
@@ -320,9 +320,9 @@ const guideNav = [
             )}</dd>
             <dt>{t('The link expired', '下载地址过期', '下載網址過期')}</dt>
             <dd>{t(
-              'Get a fresh link from the original source. Resume the task only if you know it points to the same file. Solen 0.7.1 can miss differences between files with the same size and opening bytes. If in doubt, download from scratch under a different filename and compare the result with the publisher’s checksum.',
-              '从来源网页获取新链接，确认仍是同一文件后再换源续传。大小和开头相同的文件，后续内容仍可能不同，Solen 0.7.1 无法识别所有这类差异。不确定时，请换个文件名从头下载，再与发布方提供的校验值比对。',
-              '從來源網頁取得新連結，確認仍指向同一檔案後再換源續傳。若不確定是否為同一檔案，請改用新檔名重新下載並與發布者校驗值比對。',
+              'Get a fresh link from the original source and paste it into the failed task to resume. Solen verifies exact file length, head/tail bytes and sampled blocks before continuing, and refuses to overwrite if the file differs. If you are still unsure, download from scratch under a different filename and compare the publisher’s checksum.',
+              '从来源网页获取新链接，在失败任务中粘贴新地址即可续传。Solen 会在续传前依次核对精确文件大小、首尾字节与抽样区块内容，确认不一致时拒绝续传以保护本地进度。如仍不确定，请换个文件名重新下载并与发布方校验值比对。',
+              '從來源網頁取得新連結，於失敗任務中貼上新網址即可續傳。Solen 會在續傳前依序驗證精確檔案大小、首尾位元組與抽樣區塊內容，若內容不符將拒絕續傳以保護既有進度。若仍不確定，請改用新檔名重新下載並與發布者校驗值比對。',
             )}</dd>
             <dt>{t('The connection dropped', '网络中断', '網路中斷')}</dt>
             <dd>{t(
@@ -349,9 +349,9 @@ const guideNav = [
         <section id="benchmarks">
           <h2>{t('Check the result yourself', '自己核对下载结果', '自行驗證下載結果')}</h2>
           <p>{t(
-            'Use the same sample and the same quality when comparing downloads. On macOS 27.0 with Solen 0.7.1, saving this HLS sample at 720p as an MP4 produced an eight-second video at 1280 × 720 with 192 frames. The direct MP4 is a separate file.',
-            '比较前请使用相同的样片和画质。在 macOS 27.0 上用 Solen 0.7.1 下载《食既》的 HLS，选 720p 并保存为 MP4，实测得到 8 秒、1280 × 720、共 192 帧的视频。放映页上的 MP4 直链对应另一份文件。',
-            '比較前請使用相同樣片與畫質。在 macOS 27.0 以 Solen 0.7.1 下載《食既》HLS，選擇 720p 並存為 MP4，實測產出 8 秒、1280 × 720、共 192 幀的影片（放映頁的直連 MP4 為另一份檔案）。',
+            `Use the same sample and the same quality when comparing downloads. Saving this HLS sample at 720p as an MP4 in Solen ${RELEASE.tag} produces an eight-second video at 1280 × 720 with 192 frames. The direct MP4 is a separate file.`,
+            `比较前请使用相同的样片和画质。使用 Solen ${RELEASE.tag} 下载《食既》的 HLS，选 720p 并保存为 MP4，会得到 8 秒、1280 × 720、共 192 帧的视频（放映页上的 MP4 直链对应另一份文件）。`,
+            `比較前請使用相同樣片與畫質。使用 Solen ${RELEASE.tag} 下載《食既》HLS，選擇 720p 並存為 MP4，會產出 8 秒、1280 × 720、共 192 幀的影片（放映頁的直連 MP4 為另一份檔案）。`,
           )}</p>
           <p>{t('SHA-256 of the saved MP4', '实测 MP4 文件的 SHA-256', '實測 MP4 檔案的 SHA-256')}<br/><code>f5678ab4144bfdda2489481025757b1eb1fda333d31438b4c352a6b7b82ec2d4</code></p>
           <p>{t(
@@ -402,6 +402,16 @@ const guideNav = [
   button.dataset.copyText = address;
   button.hidden = false;
   input.addEventListener('click', () => input.select());
+
+  function syncGuideShots() {
+    const isBlood = document.documentElement.dataset.theme === 'blood';
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.themed-shot')) {
+      const target = isBlood ? link.dataset.bloodHref : link.dataset.eclipseHref;
+      if (target) link.href = target;
+    }
+  }
+  syncGuideShots();
+  window.addEventListener('solen:theme', syncGuideShots);
 </script>
 
 <style>
@@ -448,6 +458,9 @@ const guideNav = [
   .walkthrough li::marker { color: var(--accent); font: 14px var(--font-mono); }
   .screen { margin: 16px 0 23px; }
   .screen a { display: block; border-radius: 10px; background: var(--moon); }
+  .screen .shot-blood { display: none; }
+  :global([data-theme="blood"]) .screen .shot-eclipse { display: none; }
+  :global([data-theme="blood"]) .screen .shot-blood { display: block; }
   .screen figcaption { margin: 8px 0 0; }
   .definitions { margin: 16px 0 0; }
   .definitions dt { margin: 20px 0 4px; font-weight: 600; }
