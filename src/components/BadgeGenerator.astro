@@ -1,0 +1,235 @@
+---
+import { BADGE_SVG_URL, generateBadgeSnippets } from '../lib/deeplink';
+import { tr, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
+const defaultUrl = 'https://github.com/solen-app/solen/releases/latest';
+const initial = generateBadgeSnippets(defaultUrl);
+const initialDeepLink = initial.ok ? initial.deepLink : '';
+const initialMarkdown = initial.ok ? initial.markdown : '';
+const initialHtml = initial.ok ? initial.html : '';
+
+const messages = {
+  empty: t('Enter an HTTPS download or release URL.', '请输入以 https:// 开头的下载或发布页链接。', '請輸入以 https:// 開頭的下載或發行頁連結。'),
+  too_long: t('URL is too long (maximum 2048 characters).', '链接过长（最多 2048 个字符）。', '連結過長（最多 2048 個字元）。'),
+  control_chars: t('URL cannot contain spaces or control characters.', '链接不能包含空格或控制字符。', '連結不可包含空白或控制字元。'),
+  invalid_url: t('Enter a valid URL.', '请输入格式正确的链接。', '請輸入格式正確的連結。'),
+  protocol_not_https: t('Only https:// URLs are allowed for solen:// badges.', '出于安全限制，仅允许生成 https:// 链接的唤起徽章。', '基於安全限制，僅允許產生 https:// 連結的喚起徽章。'),
+  credentials_not_allowed: t('URLs with embedded credentials are not allowed.', '不允许在链接中内嵌账号或密码。', '不允許在連結中內嵌帳號或密碼。'),
+};
+---
+
+<section class="instructions badge-gen" id="deeplink" data-badge-generator data-messages={JSON.stringify(messages)}>
+  <h2>{t('“Download with Solen” badge', '「Download with Solen」唤起徽章', '「Download with Solen」喚起徽章')}</h2>
+  <p>
+    {t(
+      'Embed a badge in your README or release page so visitors can send a public HTTPS download link straight to Solen. Invoking solen:// never downloads or writes files silently—it only focuses the Solen window and opens the confirmation preview for the user.',
+      '将徽章嵌入开源项目 README 或 Release 页面，让访客一键将公开 HTTPS 链接发给本机 Solen。遵循零静默落盘原则：唤起 solen:// 仅聚焦 Solen 主窗口并打开待确认预览，未经用户在应用内点击确认绝不发起下载或写入磁盘。',
+      '將徽章嵌入開源專案 README 或 Release 頁面，讓訪客一鍵將公開 HTTPS 連結傳送至本機 Solen。遵循零靜默落盤原則：喚起 solen:// 僅聚焦 Solen 主視窗並開啟待確認預覽，未經使用者在應用內點擊確認絕不發起下載或寫入磁碟。',
+    )}
+  </p>
+
+  <div class="badge-panel">
+    <label class="badge-field" for="solen-badge-url">
+      <span>{t('Target HTTPS download or release URL', '目标 HTTPS 下载或 Release 链接', '目標 HTTPS 下載或 Release 連結')}</span>
+      <input
+        id="solen-badge-url"
+        type="url"
+        inputmode="url"
+        spellcheck="false"
+        autocomplete="off"
+        value={defaultUrl}
+        placeholder="https://github.com/owner/repo/releases/download/v1.0.0/app.dmg"
+        data-badge-input
+      />
+    </label>
+    <p class="badge-error" data-badge-error role="alert" hidden></p>
+
+    <div class="badge-preview-row">
+      <span class="badge-label">{t('Live preview', '实时预览', '即時預覽')}</span>
+      <a class="badge-preview-link" href={initialDeepLink} rel="noopener" data-badge-preview>
+        <img src={BADGE_SVG_URL} alt="Download with Solen" width="212" height="36" loading="lazy" />
+      </a>
+    </div>
+
+    <div class="badge-snippet">
+      <div class="badge-snippet-head">
+        <span>Markdown</span>
+        <button
+          type="button"
+          class="copy-btn"
+          data-copy-text={initialMarkdown}
+          data-copied-label={t('Copied', '已复制', '已複製')}
+          data-badge-copy-md
+        >
+          {t('Copy Markdown', '复制 Markdown', '複製 Markdown')}
+        </button>
+      </div>
+      <pre><code data-badge-md>{initialMarkdown}</code></pre>
+    </div>
+
+    <div class="badge-snippet">
+      <div class="badge-snippet-head">
+        <span>HTML</span>
+        <button
+          type="button"
+          class="copy-btn"
+          data-copy-text={initialHtml}
+          data-copied-label={t('Copied', '已复制', '已複製')}
+          data-badge-copy-html
+        >
+          {t('Copy HTML', '复制 HTML', '複製 HTML')}
+        </button>
+      </div>
+      <pre><code data-badge-html>{initialHtml}</code></pre>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { generateBadgeSnippets } from '../lib/deeplink';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-badge-generator]')) {
+    const input = root.querySelector<HTMLInputElement>('[data-badge-input]');
+    const errorEl = root.querySelector<HTMLElement>('[data-badge-error]');
+    const preview = root.querySelector<HTMLAnchorElement>('[data-badge-preview]');
+    const mdCode = root.querySelector<HTMLElement>('[data-badge-md]');
+    const htmlCode = root.querySelector<HTMLElement>('[data-badge-html]');
+    const mdBtn = root.querySelector<HTMLButtonElement>('[data-badge-copy-md]');
+    const htmlBtn = root.querySelector<HTMLButtonElement>('[data-badge-copy-html]');
+    if (!input || !errorEl || !preview || !mdCode || !htmlCode || !mdBtn || !htmlBtn) continue;
+
+    let messages: Record<string, string> = {};
+    try {
+      messages = JSON.parse(root.dataset.messages || '{}');
+    } catch {
+      messages = {};
+    }
+
+    const update = () => {
+      const result = generateBadgeSnippets(input.value);
+      if (!result.ok) {
+        errorEl.textContent = messages[result.reason] || messages.invalid_url || 'Invalid URL';
+        errorEl.hidden = false;
+        preview.removeAttribute('href');
+        preview.setAttribute('aria-disabled', 'true');
+        mdBtn.disabled = true;
+        htmlBtn.disabled = true;
+        return;
+      }
+      errorEl.hidden = true;
+      errorEl.textContent = '';
+      preview.href = result.deepLink;
+      preview.removeAttribute('aria-disabled');
+      mdCode.textContent = result.markdown;
+      htmlCode.textContent = result.html;
+      mdBtn.dataset.copyText = result.markdown;
+      htmlBtn.dataset.copyText = result.html;
+      mdBtn.disabled = false;
+      htmlBtn.disabled = false;
+    };
+
+    input.addEventListener('input', update);
+    update();
+  }
+</script>
+
+<style>
+  .badge-panel {
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: var(--r-card, 12px);
+    background: var(--panel-bg);
+    border: 1px solid var(--outline);
+    display: grid;
+    gap: 16px;
+  }
+  .badge-field {
+    display: grid;
+    gap: 8px;
+  }
+  .badge-field span,
+  .badge-label,
+  .badge-snippet-head span {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .badge-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--outline);
+    background: var(--moon);
+    color: var(--ink);
+    font: 14px var(--font-mono);
+  }
+  .badge-field input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .badge-error {
+    margin: 0;
+    font-size: 13.5px;
+    color: #f87171;
+  }
+  .badge-preview-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--r-ctrl);
+    background: var(--moon);
+    border: 1px solid var(--rule);
+  }
+  .badge-preview-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+  .badge-preview-link[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .badge-snippet {
+    display: grid;
+    gap: 8px;
+  }
+  .badge-snippet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .copy-btn {
+    color: var(--accent);
+    font-size: 13.5px;
+    min-height: 36px;
+    padding: 0 4px;
+  }
+  .copy-btn:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+  .copy-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .badge-snippet pre {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: var(--r-ctrl);
+    background: var(--moon);
+    border: 1px solid var(--rule);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 12.5px;
+  }
+</style>

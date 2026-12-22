@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import BadgeGenerator from '../components/BadgeGenerator.astro';
 import ExtensionLinks from '../components/ExtensionLinks.astro';
 import { EXTENSION, RELEASE, routePath, tr, type Lang } from '../data/site';
 
@@ -31,6 +32,7 @@ const packages = [
       </div>
       <p class="install-help">
         <a href="#extensions">{t('Browser extension', '浏览器扩展', '瀏覽器擴充功能')}</a>
+        <a href="#deeplink">{t('Download badge', '唤起徽章', '喚起徽章')}</a>
         <a href="#install">{t('Install and update', '安装与更新', '安裝與更新')}</a>
         <a href="#signing">{t('Verification and GitHub downloads', '校验与备用下载', '驗證與備用下載')}</a>
         <a href={routePath(lang, 'guide')}>{t('Your first download', '第一次下载', '第一次下載')}</a>
@@ -65,9 +67,10 @@ const packages = [
     </section>
     <section class="instructions" id="extensions">
       <h2>{t('Browser extension', '浏览器扩展', '瀏覽器擴充功能')} <span class="mono">{EXTENSION.version}</span></h2>
-      <p>{t('Update the extension separately and refresh open tabs to see download confirmations on the page and use “Choose in Solen”. Reload the extension after each Firefox restart.', '请单独更新扩展并刷新网页，即可在原页查看接管结果，或在扩展中点击「在 Solen 选片」。Firefox 重启后需重新加载。', '請單獨更新擴充功能並重新整理網頁，即可於原頁檢視接管結果，或在擴充功能中點擊「在 Solen 選片」。Firefox 重新啟動後需重新載入。')}</p>
+      <p>{t('Firefox installs permanently via the Mozilla-signed XPI with automatic updates. Chrome and Edge store reviews are in progress—offline ZIP packages with SHA-256 verification remain available below.', 'Firefox 支持 Mozilla 官方签名 XPI 一键永久安装与自动更新；Chrome 与 Edge 商店审核中，仍可下载离线包手动加载并核对 SHA-256。', 'Firefox 支援 Mozilla 官方簽署 XPI 一鍵永久安裝與自動更新；Chrome 與 Edge 商店審核中，仍可下載離線套件手動載入並核對 SHA-256。')}</p>
       <ExtensionLinks lang={lang} />
     </section>
+    <BadgeGenerator lang={lang} />
     <section class="instructions" id="install">
       <h2>{t('Install and update', '安装与更新', '安裝與更新')}</h2>
       <details>

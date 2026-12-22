@@ -11,9 +11,11 @@ const { lang, browser } = Astro.props;
 const { id, name, address } = browser;
 const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const firefox = id === 'firefox';
+const pkgVersion = firefox ? EXTENSION.firefoxVersion : EXTENSION.chromiumVersion;
+const storeUrl = EXTENSION.stores[id];
 const file = firefox
-  ? `solen-extension-firefox-${EXTENSION.version}.xpi`
-  : `solen-extension-chromium-${EXTENSION.version}.zip`;
+  ? `solen-extension-firefox-${pkgVersion}.xpi`
+  : `solen-extension-chromium-${pkgVersion}.zip`;
 const url = '/extensions/' + file;
 const pkg = readFileSync('public' + url);
 const checksum = createHash('sha256').update(pkg).digest('hex');
@@ -47,16 +49,20 @@ const description = firefox
           'Chrome 與 Edge 共用同一份 ZIP。載入後請保留解壓縮的資料夾。',
         )}</p>
         <div class="links">
-          {firefox ? (
+          {storeUrl ? (
+            <a href={storeUrl} class="btn-primary" rel="noopener">{t(`Install from ${name} Store`, `前往 ${name} 官方商店安装`, `前往 ${name} 官方商店安裝`)} ↗</a>
+          ) : firefox ? (
             <a href={url} class="btn-primary">{t('Install for Firefox', '一键安装扩展', '一鍵安裝擴充功能')} <span class="mono">XPI</span></a>
           ) : (
             <a href={url} class="btn-primary" download={file}>{t('Download', '下载扩展', '下載擴充功能')} <span class="mono">ZIP</span></a>
           )}
           <a href="#verify" class="text-link">{t('SHA-256 and source', '校验与源码', '驗證與原始碼')}</a>
         </div>
-        <p class="version">{t('Extension', '扩展版本', '擴充版本')} {EXTENSION.version} · {(pkg.byteLength / 1000).toFixed(1)} KB · {firefox
+        <p class="version">{t('Extension', '扩展版本', '擴充版本')} {pkgVersion} · {(pkg.byteLength / 1000).toFixed(1)} KB · {storeUrl
+          ? t('Official store listing · Auto updates', '官方商店直达 · 自动更新', '官方商店直達 · 自動更新')
+          : firefox
           ? t('Mozilla-signed · Auto updates', 'Mozilla 官方签名 · 自动更新', 'Mozilla 官方簽署 · 自動更新')
-          : t('Manual install · Store review pending', '手动加载 · 商店审核准备中', '手動載入 · 商店審核準備中')}</p>
+          : t('Official store review in progress · Manual ZIP available', '官方商店审核中 · 提供离线包手动加载', '官方商店審核中 · 提供離線套件手動載入')}</p>
       </div>
       {firefox ? (
         <ol class="steps">
@@ -127,9 +133,9 @@ const description = firefox
           `需要手動註冊。請先結束安裝版並開啟可攜版；若 ${name} 顯示「未註冊」，點擊旁的「重新註冊」。切回安裝版時，結束可攜版後再啟動安裝版。`,
         )}</p>
         <p>{t(
-          `Keep Solen running. Refresh a regular webpage in ${name} and open the Solen extension from the toolbar. Check Settings for “Connected · Extension ${EXTENSION.version}” and the last connection time.`,
-          `保持 Solen 运行。在 ${name} 刷新一个普通网页，从工具栏打开 Solen 扩展面板。回到设置，确认显示「已连接 · 扩展 ${EXTENSION.version}」和最近连接时间。`,
-          `保持 Solen 執行中。於 ${name} 重新整理一般網頁並由工具列開啟 Solen 擴充面板，回到設定確認顯示「已連線 · 擴充 ${EXTENSION.version}」與最近連線時間。`,
+          `Keep Solen running. Refresh a regular webpage in ${name} and open the Solen extension from the toolbar. Check Settings for “Connected · Extension ${pkgVersion}” and the last connection time.`,
+          `保持 Solen 运行。在 ${name} 刷新一个普通网页，从工具栏打开 Solen 扩展面板。回到设置，确认显示「已连接 · 扩展 ${pkgVersion}」和最近连接时间。`,
+          `保持 Solen 執行中。於 ${name} 重新整理一般網頁並由工具列開啟 Solen 擴充面板，回到設定確認顯示「已連線 · 擴充 ${pkgVersion}」與最近連線時間。`,
         )}</p>
       </div>
     </section>

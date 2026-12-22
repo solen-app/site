@@ -4,16 +4,40 @@ import { BROWSERS, routePath, tr, type ExtensionBrowser, type Lang } from '../da
 interface Props { lang: Lang; current?: ExtensionBrowser['id'] }
 const { lang, current } = Astro.props;
 ---
-<nav class="browsers" aria-label={tr(lang, 'Browser extension setup', '浏览器扩展安装指南', '瀏覽器擴充功能安裝指南')}>
+<nav class="browsers" data-extension-links aria-label={tr(lang, 'Browser extension setup', '浏览器扩展安装指南', '瀏覽器擴充功能安裝指南')}>
   {BROWSERS.map(({ id, name }) =>
-    <a href={routePath(lang, `extensions/${id}`) + (lang === 'en' ? '/?lang=en' : '/')} aria-current={id === current ? 'page' : undefined}>
-      {name}
+    <a
+      href={routePath(lang, `extensions/${id}`) + (lang === 'en' ? '/?lang=en' : '/')}
+      data-browser-id={id}
+      aria-current={id === current ? 'page' : undefined}
+    >
+      <span>{name}</span>
+      <span class="browser-badge" data-current-badge hidden>{tr(lang, 'Current browser', '当前浏览器', '目前瀏覽器')}</span>
     </a>
   )}
 </nav>
 
+<script>
+  import { detectBrowserFromUA } from '../lib/deeplink';
+
+  const detected = detectBrowserFromUA(navigator.userAgent);
+  if (detected) {
+    for (const nav of document.querySelectorAll<HTMLElement>('[data-extension-links]')) {
+      const target = nav.querySelector<HTMLAnchorElement>(`[data-browser-id="${detected}"]`);
+      if (!target) continue;
+      target.dataset.detected = 'true';
+      const badge = target.querySelector<HTMLElement>('[data-current-badge]');
+      if (badge) badge.hidden = false;
+      if (!nav.querySelector('[aria-current="page"]')) {
+        nav.prepend(target);
+      }
+    }
+  }
+</script>
+
 <style>
-  .browsers { display: flex; gap: clamp(18px, 3vw, 32px); flex-wrap: wrap; }
-  .browsers a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-2); border-bottom: 2px solid var(--outline); }
-  .browsers a:is(:hover, [aria-current]) { color: var(--accent); border-bottom-color: currentColor; }
+  .browsers { display: flex; gap: clamp(18px, 3vw, 32px); flex-wrap: wrap; align-items: center; }
+  .browsers a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--ink-2); border-bottom: 2px solid var(--outline); }
+  .browsers a:is(:hover, [aria-current], [data-detected="true"]) { color: var(--accent); border-bottom-color: currentColor; }
+  .browser-badge { font-size: 11.5px; line-height: 1; padding: 4px 7px; border-radius: 999px; border: 1px solid currentColor; letter-spacing: 0; }
 </style>
