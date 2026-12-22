@@ -130,6 +130,14 @@ const description = storeUrl
             )}<code>manifest.json</code>{t('.', ' 的文件夹。', ' 的資料夾。')}</p>
           </li>
           <li>
+            <h2>{t('Confirm Solen is connected', '确认桌面端已连接', '確認桌面端已連線')}</h2>
+            <p>{t(
+              `Keep Solen running, open or refresh any regular webpage in ${name}, then click the Solen icon in the browser toolbar. Return to Solen → Settings → Browser extension and confirm the status changes from “Registered · Not connected yet” to “Connected · Extension ${pkgVersion}”.`,
+              `保持 Solen 运行，在 ${name} 中打开或刷新任意普通网页并点击工具栏里的 Solen 图标。回到 Solen 的「设置 → 浏览器扩展」，确认状态从「已注册 · 尚未连接」变为「已连接 · 扩展 ${pkgVersion}」。`,
+              `保持 Solen 執行中，於 ${name} 開啟或重新整理任意一般網頁並點擊工具列的 Solen 圖示。回到 Solen 的「設定 → 瀏覽器擴充功能」，確認狀態從「已註冊 · 尚未連線」變為「已連線 · 擴充 ${pkgVersion}」。`,
+            )}</p>
+          </li>
+          <li>
             <h2>{t('Updating the extension', '更新已有扩展', '更新既有擴充功能')}</h2>
             <p>{t(
               'Replace the files in the folder you loaded. Click Reload on the Solen extension card, then refresh open tabs.',
