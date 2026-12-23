@@ -51,8 +51,8 @@ const repoUrl = 'https://github.com/solen-app/solen';
 const tag = `v${published.version}`;
 const sourceRoot = `${repoUrl}/releases/download/${tag}`;
 
-const extensionVersion = '1.0.2';
-const chromiumZipVersion = '1.0.2';
+const extensionVersion = '1.0.3';
+const chromiumZipVersion = '1.0.3';
 const extensionRepoUrl = 'https://github.com/solen-app/extension';
 export const EXTENSION = {
   version: extensionVersion,
