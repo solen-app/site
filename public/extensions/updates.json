@@ -31,6 +31,16 @@
               "strict_min_version": "115.0"
             }
           }
+        },
+        {
+          "version": "1.0.3",
+          "update_link": "https://solenapp.org/extensions/solen-extension-firefox-1.0.3.xpi",
+          "update_hash": "sha256:41fa74203e1a070b2808d072ba9c0515caebe04cc43c5f78e5807c839b4be17b",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "115.0"
+            }
+          }
         }
       ]
     }
