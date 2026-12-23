@@ -123,10 +123,18 @@ async function fetchUpstream(source, init, fetchImpl) {
  */
 export async function download(request, platform, release, options = {}) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    return new Response('Use GET or HEAD.', { status: 405, headers: { Allow: 'GET, HEAD' } });
+    return new Response('Use GET or HEAD.', {
+      status: 405,
+      headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    });
   }
   const target = resolveDownloadTarget(platform, release);
-  if (!target) return new Response('Unknown installer.', { status: 404 });
+  if (!target) {
+    return new Response('Unknown installer.', {
+      status: 404,
+      headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const source = target.source;
@@ -193,7 +201,7 @@ export async function download(request, platform, release, options = {}) {
   }
   if (
     ![200, 206].includes(upstream.status) ||
-    upstream.headers.get('content-type')?.includes('text/html') ||
+    (upstream.headers.get('content-type') ?? '').toLowerCase().includes('text/html') ||
     (upstream.status === 200 &&
       target.bytes !== null &&
       result.has('content-length') &&

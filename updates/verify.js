@@ -65,6 +65,67 @@ function decodeBase64(base64) {
 }
 
 /**
+ * 计算字节序列的十六进制 SHA-256 摘要。
+ *
+ * @param {Uint8Array} bytes
+ * @returns {Promise<string>}
+ */
+async function sha256Hex(bytes) {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', copy));
+  let hex = '';
+  for (let i = 0; i < digest.length; i += 1) {
+    hex += digest[i].toString(16).padStart(2, '0');
+  }
+  return hex;
+}
+
+/**
+ * 按字节上限流式读取响应体，防止超长响应消耗 Worker 内存。
+ *
+ * @param {Response} response
+ * @param {number} limit
+ * @returns {Promise<Uint8Array>}
+ */
+export async function readLimitedBytes(response, limit) {
+  const contentLength = response.headers.get('content-length');
+  if (contentLength !== null && /^\d+$/.test(contentLength.trim()) && Number(contentLength.trim()) > limit) {
+    await response.body?.cancel();
+    throw new Error(`Response exceeds ${limit} byte limit`);
+  }
+  if (!response.body) {
+    return new Uint8Array(0);
+  }
+  const reader = response.body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new Error(`Response exceeds ${limit} byte limit`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+/**
  * 解析 minisign 公钥（42 字节：`Ed` + 8 字节 keyId + 32 字节 Ed25519 公钥）。
  *
  * @param {string} publicKeyBase64
@@ -316,9 +377,11 @@ async function fetchVerifiedGithubAsset(url, fetchImpl) {
 }
 
 /**
- * 从 GitHub 官方 Release API 拉取最新正式版本，并用内置 `update.pub` 校验全部 4 份 `.minisig` 签名。
+ * 从 GitHub 官方 Release API 拉取最新正式版本，并用内置 `update.pub` 校验全部 4 份 `.minisig` 签名与 SHA-256 摘要。
+ * 支持携带 `ifNoneMatch` 做条件请求（GitHub 304 不扣减限额）。
  *
- * @param {{ fetchImpl?: typeof fetch; githubToken?: string; publicKeyBase64?: string }} [options]
+ * @param {{ fetchImpl?: typeof fetch; githubToken?: string; publicKeyBase64?: string; ifNoneMatch?: string | null }} [options]
+ * @returns {Promise<{ notModified: true; etag: string | null } | { notModified: false; snapshot: ReturnType<typeof parseReleaseMetadata>; etag: string | null }>}
  */
 export async function fetchAndVerifyLatestRelease(options = {}) {
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -332,12 +395,20 @@ export async function fetchAndVerifyLatestRelease(options = {}) {
   if (options.githubToken) {
     apiHeaders.set('Authorization', `Bearer ${options.githubToken}`);
   }
+  if (options.ifNoneMatch) {
+    apiHeaders.set('If-None-Match', options.ifNoneMatch);
+  }
 
   const apiRes = await fetchImpl(GITHUB_LATEST_RELEASE_URL, {
     method: 'GET',
     headers: apiHeaders,
     redirect: 'manual',
   });
+  const responseEtag = apiRes.headers.get('etag');
+  if (apiRes.status === 304) {
+    await apiRes.body?.cancel();
+    return { notModified: true, etag: responseEtag ?? options.ifNoneMatch ?? null };
+  }
   if (apiRes.status !== 200) {
     await apiRes.body?.cancel();
     throw new Error(`GitHub releases/latest returned HTTP ${apiRes.status}`);
@@ -356,9 +427,13 @@ export async function fetchAndVerifyLatestRelease(options = {}) {
         await sigRes.body?.cancel();
         throw new Error(`Failed to fetch ${entry.signature.name}: HTTP ${sigRes.status}`);
       }
-      const rawBytes = new Uint8Array(await sigRes.arrayBuffer());
-      if (rawBytes.byteLength === 0 || rawBytes.byteLength > SIGNATURE_MAX_BYTES || rawBytes.byteLength !== entry.signature.bytes) {
+      const rawBytes = await readLimitedBytes(sigRes, SIGNATURE_MAX_BYTES);
+      if (rawBytes.byteLength === 0 || rawBytes.byteLength !== entry.signature.bytes) {
         throw new Error(`Unexpected signature size for ${entry.signature.name}: ${rawBytes.byteLength}`);
+      }
+      const actualSha256 = await sha256Hex(rawBytes);
+      if (actualSha256 !== entry.signature.sha256) {
+        throw new Error(`Signature SHA-256 mismatch for ${entry.signature.name}`);
       }
       const sigText = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
       const expectedComment = `solen ${snapshot.version} ${entry.name}`;
@@ -369,5 +444,5 @@ export async function fetchAndVerifyLatestRelease(options = {}) {
     }),
   );
 
-  return snapshot;
+  return { notModified: false, snapshot, etag: responseEtag };
 }

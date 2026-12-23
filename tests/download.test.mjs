@@ -171,5 +171,25 @@ describe('download edge mirror for installers and .minisig', () => {
       },
     );
     assert.equal(blocked.status, 502);
+
+    // 大小写混合的 Text/HTML 错误页必须拦截为 502，且 404/405 带安全响应头
+    const htmlPage = await download(
+      new Request('https://solenapp.org/dl/macos.minisig'),
+      'macos.minisig',
+      SAMPLE_RELEASE,
+      {
+        fetchImpl: async () =>
+          new Response('<html>err</html>', {
+            status: 200,
+            headers: { 'content-type': 'Text/HTML; charset=utf-8', 'content-length': '16' },
+          }),
+      },
+    );
+    assert.equal(htmlPage.status, 502);
+
+    const notFound = await download(new Request('https://solenapp.org/dl/unknown'), 'unknown', SAMPLE_RELEASE);
+    assert.equal(notFound.status, 404);
+    assert.equal(notFound.headers.get('cache-control'), 'no-store');
+    assert.equal(notFound.headers.get('x-content-type-options'), 'nosniff');
   });
 });
