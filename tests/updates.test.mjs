@@ -524,4 +524,59 @@ describe('fetchAndVerifyLatestRelease & UpdatesHubLogic hibernation broadcast', 
     assert.match(computeSnapshotEtag(parsedMeta), /^"v0\.7\.9-/);
     assert.equal(JSON.parse(formatReleaseFrame(parsedMeta)).type, 'release');
   });
+
+  it('falls back to rate-limit-free GitHub web release + SHA256SUMS + Ed25519 verification when REST API returns 403', async () => {
+    const signer = await createTestSigner();
+    const mock = await buildMockGithubRelease('0.7.9', signer.signAsset);
+    const sumsLines = mock.release.assets
+      .filter((a) => !a.name.endsWith('.minisig') && a.name !== 'SHA256SUMS')
+      .map((a) => `${a.digest.slice(7)}  ${a.name}`)
+      .join('\n');
+
+    const result = await fetchAndVerifyLatestRelease({
+      publicKeyBase64: signer.publicKeyBase64,
+      fetchImpl: async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? 'GET';
+        if (url === 'https://api.github.com/repos/solen-app/solen/releases/latest') {
+          return new Response('rate limit exceeded', { status: 403 });
+        }
+        if (url === 'https://github.com/solen-app/solen/releases/latest') {
+          return new Response(null, {
+            status: 302,
+            headers: { location: 'https://github.com/solen-app/solen/releases/tag/v0.7.9' },
+          });
+        }
+        if (url.endsWith('/SHA256SUMS')) {
+          return new Response(sumsLines + '\n', {
+            status: 200,
+            headers: { 'last-modified': 'Wed, 23 Dec 2026 07:52:44 GMT' },
+          });
+        }
+        if (url.endsWith('.minisig')) {
+          return new Response(mock.sigTexts.get(url) ?? '', { status: 200 });
+        }
+        if (method === 'HEAD') {
+          const asset = mock.release.assets.find((a) => a.browser_download_url === url);
+          assert.ok(asset, `Unexpected HEAD URL: ${url}`);
+          return new Response(null, {
+            status: 200,
+            headers: {
+              'content-length': String(asset.size),
+              'last-modified': 'Wed, 23 Dec 2026 07:52:44 GMT',
+            },
+          });
+        }
+        throw new Error(`Unexpected fetch URL: ${method} ${url}`);
+      },
+    });
+
+    assert.equal(result.notModified, false);
+    if (!result.notModified) {
+      assert.equal(result.snapshot.version, '0.7.9');
+      assert.equal(result.snapshot.date, '2026-12-23');
+      assert.equal(result.snapshot.files.macos.name, 'Solen_0.7.9_aarch64.dmg');
+      assert.equal(result.snapshot.files.windows.name, 'solen_0.7.9_x64-setup.exe');
+    }
+  });
 });

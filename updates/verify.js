@@ -7,7 +7,9 @@
 
 export const UPDATE_PUBLIC_KEY = 'RWQgA0er9BRPhbzUYlS3zJ4QJW6TDexjhlB5k2TtMOOcslrLP+tqAAAN';
 export const GITHUB_LATEST_RELEASE_URL = 'https://api.github.com/repos/solen-app/solen/releases/latest';
+export const GITHUB_WEB_LATEST_RELEASE_URL = 'https://github.com/solen-app/solen/releases/latest';
 const GITHUB_DOWNLOAD_PREFIX = 'https://github.com/solen-app/solen/releases/download/';
+const SHA256SUMS_MAX_BYTES = 16384;
 
 const ALLOWED_REDIRECT_HOSTS = new Set([
   'release-assets.githubusercontent.com',
@@ -332,9 +334,10 @@ export function parseReleaseMetadata(release) {
  *
  * @param {string} url
  * @param {typeof fetch} fetchImpl
+ * @param {'GET' | 'HEAD'} [method]
  * @returns {Promise<Response>}
  */
-async function fetchVerifiedGithubAsset(url, fetchImpl) {
+async function fetchVerifiedGithubAsset(url, fetchImpl, method = 'GET') {
   const parsed = new URL(url);
   if (
     parsed.protocol !== 'https:' ||
@@ -348,7 +351,7 @@ async function fetchVerifiedGithubAsset(url, fetchImpl) {
     'User-Agent': 'solen-updates-worker/1.0',
     'Accept-Encoding': 'identity',
   });
-  const first = await fetchImpl(url, { method: 'GET', headers, redirect: 'manual' });
+  const first = await fetchImpl(url, { method, headers, redirect: 'manual' });
   if (![301, 302, 303, 307, 308].includes(first.status)) {
     return first;
   }
@@ -368,7 +371,7 @@ async function fetchVerifiedGithubAsset(url, fetchImpl) {
   ) {
     throw new Error(`Blocked untrusted redirect host: ${target.hostname}`);
   }
-  const second = await fetchImpl(target.toString(), { method: 'GET', headers, redirect: 'manual' });
+  const second = await fetchImpl(target.toString(), { method, headers, redirect: 'manual' });
   if ([301, 302, 303, 307, 308].includes(second.status)) {
     await second.body?.cancel();
     throw new Error('Unexpected second redirect');
@@ -377,8 +380,162 @@ async function fetchVerifiedGithubAsset(url, fetchImpl) {
 }
 
 /**
+ * 解析 `SHA256SUMS` 文本为 `filename -> lowercase sha256 hex` 映射。
+ *
+ * @param {string} text
+ * @returns {Map<string, string>}
+ */
+export function parseSha256Sums(text) {
+  /** @type {Map<string, string>} */
+  const map = new Map();
+  for (const rawLine of text.replace(/\r\n/g, '\n').split('\n')) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const match = /^([0-9a-fA-F]{64})\s+\*?(.+)$/.exec(line);
+    if (!match) {
+      throw new Error(`Invalid SHA256SUMS line: ${line}`);
+    }
+    const name = match[2].trim();
+    if (!name || name.includes('/') || name.includes('\\')) {
+      throw new Error(`Unexpected filename in SHA256SUMS: ${name}`);
+    }
+    map.set(name, match[1].toLowerCase());
+  }
+  return map;
+}
+
+/**
+ * 当 GitHub REST API 因共享出口 IP 返回 403/429 限流时，改走 GitHub 官方 Web/静态 Release 通道：
+ * 1. `GET github.com/solen-app/solen/releases/latest` (302) 获取最新稳定版标签；
+ * 2. 拉取 `SHA256SUMS` 获取全部 4 个平台包的 SHA-256；
+ * 3. 对 4 个安装包 `HEAD` 获取精确字节数与发布时间；
+ * 4. 拉取全部 4 份 `.minisig` 并使用内置 `update.pub` 执行完全相同的 WebCrypto Ed25519 验签。
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {string} publicKeyBase64
+ */
+async function fetchAndVerifyViaWebRelease(fetchImpl, publicKeyBase64) {
+  const latestRes = await fetchImpl(GITHUB_WEB_LATEST_RELEASE_URL, {
+    method: 'GET',
+    headers: { 'User-Agent': 'solen-updates-worker/1.0' },
+    redirect: 'manual',
+  });
+  const location = latestRes.headers.get('location');
+  await latestRes.body?.cancel();
+  if (![301, 302, 303, 307, 308].includes(latestRes.status) || !location) {
+    throw new Error(`GitHub web releases/latest did not redirect (HTTP ${latestRes.status})`);
+  }
+  const tagUrl = new URL(location, GITHUB_WEB_LATEST_RELEASE_URL);
+  if (tagUrl.protocol !== 'https:' || tagUrl.hostname !== 'github.com') {
+    throw new Error(`Unexpected web release redirect host: ${tagUrl.hostname}`);
+  }
+  const tagMatch = /^\/solen-app\/solen\/releases\/tag\/v(\d+\.\d+\.\d+)$/.exec(tagUrl.pathname);
+  if (!tagMatch) {
+    throw new Error(`Unexpected web release tag path: ${tagUrl.pathname}`);
+  }
+  const version = tagMatch[1];
+  const tag = `v${version}`;
+  const prefix = `${GITHUB_DOWNLOAD_PREFIX}${tag}/`;
+
+  const sumsRes = await fetchVerifiedGithubAsset(`${prefix}SHA256SUMS`, fetchImpl, 'GET');
+  if (sumsRes.status !== 200) {
+    await sumsRes.body?.cancel();
+    throw new Error(`Failed to fetch SHA256SUMS: HTTP ${sumsRes.status}`);
+  }
+  const sumsBytes = await readLimitedBytes(sumsRes, SHA256SUMS_MAX_BYTES);
+  const sums = parseSha256Sums(new TextDecoder('utf-8', { fatal: true }).decode(sumsBytes));
+  const sumsLastModified = sumsRes.headers.get('last-modified');
+
+  const names = {
+    macos: `Solen_${version}_aarch64.dmg`,
+    windows: `solen_${version}_x64-setup.exe`,
+    'windows-portable': `solen_${version}_x64.zip`,
+    linux: `solen_${version}_amd64.deb`,
+  };
+
+  /** @type {Record<string, { name: string; bytes: number; sha256: string; signature: { name: string; bytes: number; sha256: string } }>} */
+  const files = {};
+  let latestTimestampMs = sumsLastModified ? Date.parse(sumsLastModified) : NaN;
+
+  await Promise.all(
+    Object.entries(names).map(async ([platform, name]) => {
+      const sha256 = sums.get(name);
+      if (!sha256) {
+        throw new Error(`Missing ${name} in SHA256SUMS`);
+      }
+
+      const [headRes, sigRes] = await Promise.all([
+        fetchVerifiedGithubAsset(`${prefix}${name}`, fetchImpl, 'HEAD'),
+        fetchVerifiedGithubAsset(`${prefix}${name}.minisig`, fetchImpl, 'GET'),
+      ]);
+      await headRes.body?.cancel();
+      if (headRes.status !== 200) {
+        await sigRes.body?.cancel();
+        throw new Error(`Failed to HEAD ${name}: HTTP ${headRes.status}`);
+      }
+      const lenRaw = headRes.headers.get('content-length')?.trim() ?? '';
+      if (!/^[1-9]\d*$/.test(lenRaw)) {
+        await sigRes.body?.cancel();
+        throw new Error(`Missing or invalid Content-Length for ${name}`);
+      }
+      const bytes = Number(lenRaw);
+      const lm = headRes.headers.get('last-modified');
+      if (lm) {
+        const ms = Date.parse(lm);
+        if (Number.isFinite(ms) && (!Number.isFinite(latestTimestampMs) || ms > latestTimestampMs)) {
+          latestTimestampMs = ms;
+        }
+      }
+
+      if (sigRes.status !== 200) {
+        await sigRes.body?.cancel();
+        throw new Error(`Failed to fetch ${name}.minisig: HTTP ${sigRes.status}`);
+      }
+      const sigBytes = await readLimitedBytes(sigRes, SIGNATURE_MAX_BYTES);
+      if (sigBytes.byteLength === 0) {
+        throw new Error(`Empty signature payload for ${name}.minisig`);
+      }
+      const sigText = new TextDecoder('utf-8', { fatal: true }).decode(sigBytes);
+      const expectedComment = `solen ${version} ${name}`;
+      const ok = await verifyMinisignTrustedComment(sigText, expectedComment, publicKeyBase64);
+      if (!ok) {
+        throw new Error(`Ed25519 minisign verification failed for ${name}.minisig`);
+      }
+      const sigSha256 = await sha256Hex(sigBytes);
+
+      files[platform] = {
+        name,
+        bytes,
+        sha256,
+        signature: {
+          name: `${name}.minisig`,
+          bytes: sigBytes.byteLength,
+          sha256: sigSha256,
+        },
+      };
+    }),
+  );
+
+  const publishedAt = Number.isFinite(latestTimestampMs)
+    ? new Date(latestTimestampMs).toISOString()
+    : new Date().toISOString();
+  const date = publishedAt.slice(0, 10);
+
+  return {
+    notModified: /** @type {const} */ (false),
+    snapshot: {
+      version,
+      date,
+      published_at: publishedAt,
+      files,
+    },
+    etag: null,
+  };
+}
+
+/**
  * 从 GitHub 官方 Release API 拉取最新正式版本，并用内置 `update.pub` 校验全部 4 份 `.minisig` 签名与 SHA-256 摘要。
- * 支持携带 `ifNoneMatch` 做条件请求（GitHub 304 不扣减限额）。
+ * 支持携带 `ifNoneMatch` 做条件请求（GitHub 304 不扣减限额）；遇 REST API 403/429 限流时自动回退至 GitHub 官方静态 Release 通道。
  *
  * @param {{ fetchImpl?: typeof fetch; githubToken?: string; publicKeyBase64?: string; ifNoneMatch?: string | null }} [options]
  * @returns {Promise<{ notModified: true; etag: string | null } | { notModified: false; snapshot: ReturnType<typeof parseReleaseMetadata>; etag: string | null }>}
@@ -408,6 +565,10 @@ export async function fetchAndVerifyLatestRelease(options = {}) {
   if (apiRes.status === 304) {
     await apiRes.body?.cancel();
     return { notModified: true, etag: responseEtag ?? options.ifNoneMatch ?? null };
+  }
+  if (apiRes.status === 403 || apiRes.status === 429) {
+    await apiRes.body?.cancel();
+    return fetchAndVerifyViaWebRelease(fetchImpl, publicKeyBase64);
   }
   if (apiRes.status !== 200) {
     await apiRes.body?.cancel();
