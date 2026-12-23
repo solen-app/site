@@ -184,13 +184,13 @@ jobs:
                 synced=true
                 break
               fi
-              sleep 15
+              sleep 31
             elif [ "$code" = "429" ]; then
               wait_sec=$(awk 'tolower($1)=="retry-after:" {gsub("\r",""); print $2}' "$headers_file" | head -n 1)
               if [[ ! "$wait_sec" =~ ^[0-9]+$ ]] || [ "$wait_sec" -gt 35 ]; then
                 wait_sec=31
               fi
-              sleep "$wait_sec"
+              sleep $((wait_sec + 1))
             else
               sleep 5
             fi
