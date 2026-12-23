@@ -89,18 +89,18 @@ const guideNav = [
             <li>
               <h3>{t('Choose the HLS stream', '选择可选画质的 HLS 流', '選取可選畫質的 HLS 串流')}</h3>
               <p>{t(
-                'Open the task in Needs attention. This player offers an HLS stream with quality options and a direct original MP4. Select “Choose quality · 2 options” and click Next · Quality (or pick “Save original” to keep the direct MP4).',
-                '在「等你处理」里打开任务。放映页的播放器同时提供可选画质的 HLS 流和原片 MP4。选中「可选画质 · 2 档」，点「下一步 · 选画质」（如想直接保存原文件，也可改选「保存原片」）。',
-                '在「待你處理」中開啟任務。放映頁播放器同時提供可選畫質的 HLS 串流與原片 MP4；選取「可選畫質 · 2 檔」並點擊「下一步 · 選畫質」（若想直接下載原檔，亦可改選「儲存原片」）。',
+                'Open the task in Needs attention. This player offers an HLS stream with quality options and a direct original MP4. Select “Choose quality · 2 options” and click Choose video (or pick “Save original” to keep the direct MP4). Under the default “Auto-start unambiguous” mode, selecting the multi-quality stream starts downloading right away with your preferred quality (such as 720p).',
+                '在「等你处理」里打开任务。放映页的播放器同时提供可选画质的 HLS 流和原片 MP4。选中「可选画质 · 2 档」，点「选择视频」（如想直接保存原文件，也可改选「保存原片」）。在默认「无歧义自动开始」模式下，选定多画质视频流后会按画质偏好（如 720p）直接开始下载。',
+                '在「待你處理」中開啟任務。放映頁播放器同時提供可選畫質的 HLS 串流與原片 MP4；選取「可選畫質 · 2 檔」並點擊「選擇影片」（若想直接下載原檔，亦可改選「儲存原片」）。在預設「無歧義自動開始」模式下，選定多畫質影片串流後會依畫質偏好（如 720p）直接開始下載。',
               )}</p>
               <a class="inline-link" href={sample + '/streams-' + imgLang + '.webp'}>{t('See the video picker', '查看实机选片界面', '檢視實機選片介面')} <span aria-hidden="true">↗</span></a>
             </li>
             <li id="choosing">
               <h3>{t('Choose 720p or 360p', '选择 720p 或 360p', '選擇 720p 或 360p')}</h3>
               <p>{t(
-                'Pick a quality and leave MP4 selected. Check the destination folder, edit the filename if needed, then click Start download.',
-                '选好画质，保留 MP4 成品格式。核对保存位置与文件名，确认后点「开始下载」。',
-                '選好畫質並保留 MP4 成品格式。核對儲存位置與檔名，確認後點擊「開始下載」。',
+                'If you enabled “Always confirm first” in Settings or the queue popover, Solen opens the quality and destination confirmation view: pick a quality, leave MP4 selected, check the destination folder and filename, then click Start download.',
+                '若在设置或队列浮层开启了「全部先确认」，则会进入画质与保存位置确认页：选好画质、保留 MP4 成品格式，核对保存位置与文件名后点「开始下载」。',
+                '若在設定或佇列浮層開啟了「全部先確認」，則會進入畫質與儲存位置確認頁：選好畫質並保留 MP4 成品格式，核對儲存位置與檔名後點擊「開始下載」。',
               )}</p>
               <p>{t('If the page does not load, paste the playlist link directly.', '若放映页无法加载，可直接粘贴播放列表地址。', '若放映頁無法載入，可直接貼上播放清單網址。')} <a class="inline-link" href={playlist}>{t('HLS link', 'HLS 地址', 'HLS 網址')} ↗</a></p>
               <figure class="screen">
