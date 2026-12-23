@@ -73,7 +73,6 @@ const packages = [
         <p>{t('For a new install, keep the default Solen folder or create an empty folder just for Solen. Keep personal files and other apps separate. Before updating a portable copy, quit Solen and back up the data folder. Replace the program files and keep data. Use Scoop to update Scoop installations.', '首次安装请保留默认专用目录，或新建一个空文件夹。不要与其他程序或个人文件共用目录。便携版升级前，退出 Solen 并备份 data 文件夹，再替换程序文件，保留原有 data。通过 Scoop 安装的版本由 Scoop 更新。', '首次安裝請保留預設專用資料夾，或新建一個空資料夾，請勿與其他程式或個人檔案共用。可攜版升級前，請先結束 Solen 並備份 data 資料夾，再替換程式檔案並保留原 data。透過 Scoop 安裝的版本請由 Scoop 更新。')}</p>
         <pre><code>{win.cmd}</code></pre>
         <p>{t('The Windows installer has no Authenticode signature. If SmartScreen prompts, check the SHA-256 and release signature below.', 'Windows 安装程序尚无 Authenticode 签名。如遇 SmartScreen 提示，请先核对下方的 SHA-256 与发布签名。', 'Windows 安裝程式尚未簽署 Authenticode。若遇 SmartScreen 提示，請先核對下方的 SHA-256 與發行簽章。')}</p>
-        <p>{t('Upgrading from 0.7.2 or 0.7.3: if an in-app update fails to restart or leaves the version unchanged, quit Solen and browsers using its extension, then run the new EXE installer into the same folder.', '从 0.7.2 或 0.7.3 升级：若应用内更新后未重启或版本未变，请先退出 Solen 和使用扩展的浏览器，再下载新版 EXE 安装到原目录。', '從 0.7.2 或 0.7.3 升級：若應用內更新後未重新啟動或版本未變，請先結束 Solen 與使用擴充功能的瀏覽器，再下載新版 EXE 安裝至原目錄。')}</p>
       </details>
       <details>
         <summary>Linux</summary>
@@ -87,6 +86,10 @@ const packages = [
           `供已安装旧版的用户参考：升级至 ${RELEASE.tag} 首次启动时会按需升级任务库，并在应用数据目录自动留存迁移前备份（tasks.sqlite.bak-v*）。如需保留回退到旧版本的能力，请在更新前退出 Solen 并手动备份应用数据目录。`,
           `供已安裝舊版的用戶參考：升級至 ${RELEASE.tag} 首次啟動時會依需要升級任務資料庫，並於應用資料目錄自動留存移轉前備份（tasks.sqlite.bak-v*）。若需保留降版回溯能力，請於更新前結束 Solen 並手動備份應用資料目錄。`,
         )}</p>
+      </details>
+      <details>
+        <summary>{t('Windows: upgrading from 0.7.2 or 0.7.3', 'Windows：从 0.7.2 / 0.7.3 升级排障', 'Windows：從 0.7.2 / 0.7.3 升級排障')}</summary>
+        <p>{t('If an in-app update from 0.7.2 or 0.7.3 fails to restart or leaves the version unchanged, quit Solen and browsers using its extension, then run the new EXE installer into the same folder.', '若从 0.7.2 或 0.7.3 进行应用内更新后未重启或版本未变，请先退出 Solen 和使用扩展的浏览器，再下载新版 EXE 安装到原目录。', '若從 0.7.2 或 0.7.3 進行應用內更新後未重新啟動或版本未變，請先結束 Solen 與使用擴充功能的瀏覽器，再下載新版 EXE 安裝至原目錄。')}</p>
       </details>
       <details>
         <summary>{t('Upgrading from hs-dlx 0.5.x', '从 hs-dlx 0.5.x 升级', '從 hs-dlx 0.5.x 升級')}</summary>
