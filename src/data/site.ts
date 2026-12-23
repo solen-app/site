@@ -62,7 +62,7 @@ export const EXTENSION = {
   source: `${extensionRepoUrl}/tree/v${extensionVersion}`,
   /** 商店过审后填入对应商店 URL，扩展页自动切换为官方商店一键直达主按钮 */
   stores: {
-    chrome: null as string | null,
+    chrome: 'https://chromewebstore.google.com/detail/solen-browser-extension/coiiepkdgdmgpcjhcnlicfaankpkonli' as string | null,
     edge: 'https://microsoftedge.microsoft.com/addons/detail/ohlknknbajjhbgeinagempjhnpmbpblb' as string | null,
     firefox: null as string | null,
   },
