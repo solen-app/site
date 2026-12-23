@@ -1,26 +1,46 @@
 {
-  "version": "0.7.1",
-  "date": "2026-12-15",
+  "version": "0.7.9",
+  "date": "2026-12-23",
   "files": {
     "macos": {
-      "name": "Solen_0.7.1_aarch64.dmg",
-      "bytes": 42247060,
-      "sha256": "159ed9f39f5c4bb1dc342c2a51bff1c2efa0acefcbcf80beedd5c74364845e70"
+      "name": "Solen_0.7.9_aarch64.dmg",
+      "bytes": 89230508,
+      "sha256": "57d9bfb982dab150ee398ea14dba3e4cf086ef35c42eb9d597a2dd35a485f29c",
+      "signature": {
+        "name": "Solen_0.7.9_aarch64.dmg.minisig",
+        "bytes": 274,
+        "sha256": "ba268d114886a80b616eaf1c1322ce312a2da02b0f5222367885d32882a92e82"
+      }
     },
     "windows": {
-      "name": "solen_0.7.1_x64-setup.exe",
-      "bytes": 32556886,
-      "sha256": "6aa422cbcbab14577a016366501535aa356190ef70f80104ab01b42debf3bee8"
+      "name": "solen_0.7.9_x64-setup.exe",
+      "bytes": 54531110,
+      "sha256": "addcea6cc0173ee0b7722b6680a1668b9abe85c20ec4753574a6202b31ab556d",
+      "signature": {
+        "name": "solen_0.7.9_x64-setup.exe.minisig",
+        "bytes": 276,
+        "sha256": "74465f97b944dd10e270d100b5f26af90767b373c3cf27a8544b1b216367a2f9"
+      }
     },
     "windows-portable": {
-      "name": "solen_0.7.1_x64.zip",
-      "bytes": 41394322,
-      "sha256": "32574b862b3b042b2efd80935285aea843f7358367ec839e5363915bad0f38df"
+      "name": "solen_0.7.9_x64.zip",
+      "bytes": 72056754,
+      "sha256": "5636ce0ff56fdcbbc0e43c4401d7575259f74e067aafe2fc99553084cb93491a",
+      "signature": {
+        "name": "solen_0.7.9_x64.zip.minisig",
+        "bytes": 270,
+        "sha256": "7f27fe2492230f6e8f030e97727f99f6e130cac4fa8f8073908fcf8e3bb1a4cc"
+      }
     },
     "linux": {
-      "name": "solen_0.7.1_amd64.deb",
-      "bytes": 58162010,
-      "sha256": "edc326fc8bbebe223a09ef9601cf35cc340291509530a1ff1d19e5d80e3a98e2"
+      "name": "solen_0.7.9_amd64.deb",
+      "bytes": 61007068,
+      "sha256": "a5eecf69388ac7a32475de7eae581ff9b3ff26587449f26f42aa7c659c465aba",
+      "signature": {
+        "name": "solen_0.7.9_amd64.deb.minisig",
+        "bytes": 272,
+        "sha256": "5c7628ca7f109206bc0c55dda1134756446e9c89894c9028ecfede8795467ae0"
+      }
     }
   }
 }

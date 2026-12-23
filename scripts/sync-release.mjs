@@ -25,8 +25,8 @@ const names = {
 };
 const files = {};
 for (const [platform, name] of Object.entries(names)) {
-  asset(name + '.minisig');
-  files[platform] = asset(name);
+  const signature = asset(name + '.minisig');
+  files[platform] = { ...asset(name), signature };
 }
 asset('SHA256SUMS');
 const date = new Date(release.published_at).toISOString().slice(0, 10);

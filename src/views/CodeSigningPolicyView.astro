@@ -177,12 +177,12 @@ minisign -Vm <installer-filename> -p update.pub`}</code></pre>
               )}
             </dd>
 
-            <dt>{t('Optional update checks', '可选应用更新检查', '可選應用程式更新檢查')}</dt>
+            <dt>{t('Optional update checks & live broadcast', '可选应用更新检查与实时广播', '可選應用程式更新檢查與即時廣播')}</dt>
             <dd>
               {t(
-                'Checks GitHub Releases for new desktop versions and verifies downloaded updates against the embedded minisign public key. Firefox extension updates check solenapp.org/extensions/updates.json.',
-                '按设置检查 GitHub Releases 新版本，下载前严格核验内置 minisign 公钥签名；Firefox 扩展通过 solenapp.org/extensions/updates.json 检查签名更新。',
-                '依設定檢查 GitHub Releases 新版本，下載前嚴格驗證內建 minisign 公鑰簽章；Firefox 擴充功能透過 solenapp.org/extensions/updates.json 檢查簽署更新。',
+                'When automatic update checks are enabled and the main desktop window is open, Solen connects to the read-only anonymous WebSocket channel wss://solenapp.org/updates/live (powered by Cloudflare WebSocket Hibernation; zero device IDs, cookies, or IP logs) to receive new release announcements immediately, and disconnects automatically when closed to the tray or entering system sleep. On window restore or system wake it performs conditional (ETag) checks against solenapp.org/release.json (falling back to GitHub Releases API). Installers and .minisig signatures download via the solenapp.org/dl/ edge mirror first (falling back to GitHub Releases) and are always verified offline against the embedded minisign public key before installation. Set Settings → Updates and about to "Do not check automatically" to disable all update connections completely. Firefox extension updates check solenapp.org/extensions/updates.json.',
+                '开启自动检查更新且桌面端主窗口打开时，Solen 会建立可选的匿名只读 WebSocket 连接（wss://solenapp.org/updates/live，基于 Cloudflare 休眠边缘承载，不发送或记录任何设备 ID、Cookie 或 IP 日志）以实时接收新版本发布广播，主窗口收起至托盘或系统睡眠时自动断开；从托盘唤出窗口或系统唤醒时以 ETag 条件请求核对 solenapp.org/release.json（失败回退 GitHub Releases API）。安装包与 .minisig 签名优先经 solenapp.org/dl/ 边缘加速获取（失败回退 GitHub Releases），落盘后强制使用内置 minisign 公钥离线验签。在「设置 → 更新与关于」中选择「不自动检查」即可完全不建立任何更新连接。Firefox 扩展通过 solenapp.org/extensions/updates.json 检查签名更新。',
+                '開啟自動檢查更新且桌面端主視窗開啟時，Solen 會建立可選的匿名唯讀 WebSocket 連線（wss://solenapp.org/updates/live，由 Cloudflare 休眠邊緣承載，不傳送或記錄任何裝置 ID、Cookie 或 IP 日誌）以即時接收新版本發行廣播，主視窗收起至系統列或進入睡眠時自動中斷；喚出視窗或系統喚醒時以 ETag 條件請求核對 solenapp.org/release.json（失敗回退 GitHub Releases API）。安裝檔與 .minisig 簽章優先經 solenapp.org/dl/ 邊緣加速下載（失敗回退 GitHub Releases），寫入磁碟後強制使用內建 minisign 公鑰離線驗簽。於「設定 → 更新與關於」選擇「不自動檢查」即可完全不建立任何更新連線。Firefox 擴充功能透過 solenapp.org/extensions/updates.json 檢查簽署更新。',
               )}
             </dd>
 

@@ -1,11 +1,16 @@
-import { download } from '../../delivery/download.js';
+import { download, resolveDownloadTarget } from '../../delivery/download.js';
 import release from '../../dist/release.json';
 
 export async function onRequest({ request, params, env, waitUntil }) {
+  const target = resolveDownloadTarget(params.platform, release);
   const response = await download(request, params.platform, release);
-  if (request.method === 'GET' && new URL(request.url).hostname === 'solenapp.org') {
+  if (
+    target?.kind === 'installer' &&
+    request.method === 'GET' &&
+    new URL(request.url).hostname === 'solenapp.org'
+  ) {
     const kind = downloadKind(request, response);
-    if (kind) waitUntil(recordDownload(env.METRICS, params.platform, kind));
+    if (kind) waitUntil(recordDownload(env.METRICS, target.platform, kind));
   }
   return response;
 }
