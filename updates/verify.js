@@ -1,0 +1,373 @@
+/**
+ * Solen 官方发布元数据校验与 minisign Ed25519 验签（零外部依赖，兼容 Cloudflare Workers 与 Node.js）。
+ *
+ * 硬编码公钥与主仓 `apps/desktop/update.pub` 逐字节一致；发布端点无需静态明文密钥，
+ * 仅接受经 GitHub 官方 Release 与 `update.pub` Ed25519 真实签名双重核验的正式稳定版。
+ */
+
+export const UPDATE_PUBLIC_KEY = 'RWQgA0er9BRPhbzUYlS3zJ4QJW6TDexjhlB5k2TtMOOcslrLP+tqAAAN';
+export const GITHUB_LATEST_RELEASE_URL = 'https://api.github.com/repos/solen-app/solen/releases/latest';
+const GITHUB_DOWNLOAD_PREFIX = 'https://github.com/solen-app/solen/releases/download/';
+
+const ALLOWED_REDIRECT_HOSTS = new Set([
+  'release-assets.githubusercontent.com',
+  'objects.githubusercontent.com',
+  'github-releases.githubusercontent.com',
+]);
+
+const SIGNATURE_MAX_BYTES = 4096;
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * 比较两个 `主.次.修订` 语义化版本；返回 `-1` / `0` / `1`。
+ *
+ * @param {string} a
+ * @param {string} b
+ * @returns {-1 | 0 | 1}
+ */
+export function compareSemver(a, b) {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] < pb[i]) return -1;
+    if (pa[i] > pb[i]) return 1;
+  }
+  return 0;
+}
+
+/**
+ * @param {string} version
+ * @returns {[number, number, number]}
+ */
+export function parseSemver(version) {
+  const match = SEMVER_RE.exec(version);
+  if (!match) {
+    throw new Error(`Invalid semantic version: ${version}`);
+  }
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+/**
+ * @param {string} base64
+ * @returns {Uint8Array}
+ */
+function decodeBase64(base64) {
+  const cleaned = base64.trim();
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned) || cleaned.length % 4 !== 0) {
+    throw new Error('Invalid base64 encoding');
+  }
+  const binary = atob(cleaned);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * 解析 minisign 公钥（42 字节：`Ed` + 8 字节 keyId + 32 字节 Ed25519 公钥）。
+ *
+ * @param {string} publicKeyBase64
+ * @returns {{ keyId: Uint8Array; rawKey: Uint8Array }}
+ */
+export function parseMinisignPublicKey(publicKeyBase64) {
+  const bytes = decodeBase64(publicKeyBase64);
+  if (bytes.length !== 42) {
+    throw new Error(`Invalid minisign public key length: ${bytes.length}`);
+  }
+  if (bytes[0] !== 0x45 || bytes[1] !== 0x64) {
+    throw new Error('Unexpected minisign public key algorithm prefix');
+  }
+  return {
+    keyId: bytes.slice(2, 10),
+    rawKey: bytes.slice(10, 42),
+  };
+}
+
+/**
+ * 解析四行 minisign 签名文本。
+ *
+ * @param {string} text
+ * @returns {{ algorithm: 'ED' | 'Ed'; keyId: Uint8Array; signature: Uint8Array; trustedComment: string; globalSignature: Uint8Array }}
+ */
+export function parseMinisignSignature(text) {
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\n+$/, '');
+  const lines = normalized.split('\n');
+  if (lines.length !== 4) {
+    throw new Error(`Expected 4 lines in minisign signature, got ${lines.length}`);
+  }
+  if (!lines[0].startsWith('untrusted comment: ')) {
+    throw new Error('Missing untrusted comment header');
+  }
+  const sigBlock = decodeBase64(lines[1]);
+  if (sigBlock.length !== 74) {
+    throw new Error(`Invalid minisign signature block length: ${sigBlock.length}`);
+  }
+  let algorithm;
+  if (sigBlock[0] === 0x45 && sigBlock[1] === 0x44) {
+    algorithm = /** @type {'ED'} */ ('ED');
+  } else if (sigBlock[0] === 0x45 && sigBlock[1] === 0x64) {
+    algorithm = /** @type {'Ed'} */ ('Ed');
+  } else {
+    throw new Error('Unsupported minisign signature algorithm');
+  }
+  const trustedPrefix = 'trusted comment: ';
+  if (!lines[2].startsWith(trustedPrefix)) {
+    throw new Error('Missing trusted comment line');
+  }
+  const trustedComment = lines[2].slice(trustedPrefix.length);
+  const globalSignature = decodeBase64(lines[3]);
+  if (globalSignature.length !== 64) {
+    throw new Error(`Invalid minisign global signature length: ${globalSignature.length}`);
+  }
+  return {
+    algorithm,
+    keyId: sigBlock.slice(2, 10),
+    signature: sigBlock.slice(10, 74),
+    trustedComment,
+    globalSignature,
+  };
+}
+
+/**
+ * 使用 WebCrypto Ed25519 校验 minisign 签名中的 `keyId`、`trusted comment` 与全局签名。
+ *
+ * minisign 规范：`globalSignature = Ed25519.Sign(secretKey, signature[64] || utf8(trustedComment))`。
+ * 只要通过 Solen 官方公钥验签，即密码学证明持有 `MINISIGN_SECRET_KEY` 的发版流水线签发了该版本与文件名。
+ *
+ * @param {string} signatureText
+ * @param {string} expectedTrustedComment
+ * @param {string} [publicKeyBase64]
+ * @returns {Promise<boolean>}
+ */
+export async function verifyMinisignTrustedComment(
+  signatureText,
+  expectedTrustedComment,
+  publicKeyBase64 = UPDATE_PUBLIC_KEY,
+) {
+  let pub;
+  let parsed;
+  try {
+    pub = parseMinisignPublicKey(publicKeyBase64);
+    parsed = parseMinisignSignature(signatureText);
+  } catch {
+    return false;
+  }
+
+  for (let i = 0; i < 8; i += 1) {
+    if (pub.keyId[i] !== parsed.keyId[i]) {
+      return false;
+    }
+  }
+  if (parsed.trustedComment !== expectedTrustedComment) {
+    return false;
+  }
+
+  const commentBytes = new TextEncoder().encode(parsed.trustedComment);
+  const signedPayload = new Uint8Array(parsed.signature.length + commentBytes.length);
+  signedPayload.set(parsed.signature, 0);
+  signedPayload.set(commentBytes, parsed.signature.length);
+
+  try {
+    const cryptoKey = await crypto.subtle.importKey(
+      'raw',
+      pub.rawKey,
+      { name: 'Ed25519' },
+      false,
+      ['verify'],
+    );
+    return await crypto.subtle.verify(
+      { name: 'Ed25519' },
+      cryptoKey,
+      parsed.globalSignature,
+      signedPayload,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 校验并规范化 GitHub `releases/latest` JSON，与 `scripts/sync-release.mjs` 保持同构。
+ *
+ * @param {any} release
+ */
+export function parseReleaseMetadata(release) {
+  if (!release || typeof release !== 'object') {
+    throw new Error('Release payload is not an object');
+  }
+  const tag = release.tag_name;
+  if (
+    release.draft !== false ||
+    release.prerelease !== false ||
+    typeof tag !== 'string' ||
+    !/^v\d+\.\d+\.\d+$/.test(tag) ||
+    typeof release.published_at !== 'string' ||
+    !Number.isFinite(Date.parse(release.published_at)) ||
+    !Array.isArray(release.assets)
+  ) {
+    throw new Error('Expected a published stable Solen release');
+  }
+
+  const version = tag.slice(1);
+  const prefix = `${GITHUB_DOWNLOAD_PREFIX}${tag}/`;
+  const byName = new Map(release.assets.map((item) => [item?.name, item]));
+
+  /** @param {string} name */
+  function readAsset(name) {
+    const file = byName.get(name);
+    if (
+      !file ||
+      file.state !== 'uploaded' ||
+      file.browser_download_url !== prefix + name ||
+      !Number.isSafeInteger(file.size) ||
+      file.size <= 0 ||
+      typeof file.digest !== 'string' ||
+      !/^sha256:[0-9a-f]{64}$/.test(file.digest)
+    ) {
+      throw new Error(`Incomplete or unexpected release asset: ${name}`);
+    }
+    return {
+      name,
+      bytes: file.size,
+      sha256: file.digest.slice(7),
+    };
+  }
+
+  const names = {
+    macos: `Solen_${version}_aarch64.dmg`,
+    windows: `solen_${version}_x64-setup.exe`,
+    'windows-portable': `solen_${version}_x64.zip`,
+    linux: `solen_${version}_amd64.deb`,
+  };
+
+  /** @type {Record<string, { name: string; bytes: number; sha256: string; signature: { name: string; bytes: number; sha256: string } }>} */
+  const files = {};
+  for (const [platform, name] of Object.entries(names)) {
+    const installer = readAsset(name);
+    const sig = readAsset(`${name}.minisig`);
+    if (sig.bytes > SIGNATURE_MAX_BYTES) {
+      throw new Error(`Signature asset exceeds size limit: ${sig.name}`);
+    }
+    files[platform] = {
+      ...installer,
+      signature: sig,
+    };
+  }
+  readAsset('SHA256SUMS');
+
+  const publishedAt = new Date(release.published_at).toISOString();
+  const date = publishedAt.slice(0, 10);
+  return {
+    version,
+    date,
+    published_at: publishedAt,
+    files,
+  };
+}
+
+/**
+ * 向上游 GitHub Release 资产发起单跳白名单重定向安全请求。
+ *
+ * @param {string} url
+ * @param {typeof fetch} fetchImpl
+ * @returns {Promise<Response>}
+ */
+async function fetchVerifiedGithubAsset(url, fetchImpl) {
+  const parsed = new URL(url);
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.hostname !== 'github.com' ||
+    !parsed.pathname.startsWith('/solen-app/solen/releases/download/')
+  ) {
+    throw new Error(`Untrusted release asset URL: ${url}`);
+  }
+
+  const headers = new Headers({
+    'User-Agent': 'solen-updates-worker/1.0',
+    'Accept-Encoding': 'identity',
+  });
+  const first = await fetchImpl(url, { method: 'GET', headers, redirect: 'manual' });
+  if (![301, 302, 303, 307, 308].includes(first.status)) {
+    return first;
+  }
+
+  const location = first.headers.get('location');
+  await first.body?.cancel();
+  if (!location) {
+    throw new Error('Redirect without location header');
+  }
+  const target = new URL(location, url);
+  if (
+    target.protocol !== 'https:' ||
+    target.port !== '' ||
+    target.username !== '' ||
+    target.password !== '' ||
+    !ALLOWED_REDIRECT_HOSTS.has(target.hostname)
+  ) {
+    throw new Error(`Blocked untrusted redirect host: ${target.hostname}`);
+  }
+  const second = await fetchImpl(target.toString(), { method: 'GET', headers, redirect: 'manual' });
+  if ([301, 302, 303, 307, 308].includes(second.status)) {
+    await second.body?.cancel();
+    throw new Error('Unexpected second redirect');
+  }
+  return second;
+}
+
+/**
+ * 从 GitHub 官方 Release API 拉取最新正式版本，并用内置 `update.pub` 校验全部 4 份 `.minisig` 签名。
+ *
+ * @param {{ fetchImpl?: typeof fetch; githubToken?: string; publicKeyBase64?: string }} [options]
+ */
+export async function fetchAndVerifyLatestRelease(options = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const publicKeyBase64 = options.publicKeyBase64 ?? UPDATE_PUBLIC_KEY;
+
+  const apiHeaders = new Headers({
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'solen-updates-worker/1.0',
+  });
+  if (options.githubToken) {
+    apiHeaders.set('Authorization', `Bearer ${options.githubToken}`);
+  }
+
+  const apiRes = await fetchImpl(GITHUB_LATEST_RELEASE_URL, {
+    method: 'GET',
+    headers: apiHeaders,
+    redirect: 'manual',
+  });
+  if (apiRes.status !== 200) {
+    await apiRes.body?.cancel();
+    throw new Error(`GitHub releases/latest returned HTTP ${apiRes.status}`);
+  }
+
+  const releaseJson = await apiRes.json();
+  const snapshot = parseReleaseMetadata(releaseJson);
+  const tag = `v${snapshot.version}`;
+
+  const entries = Object.values(snapshot.files);
+  await Promise.all(
+    entries.map(async (entry) => {
+      const sigUrl = `${GITHUB_DOWNLOAD_PREFIX}${tag}/${entry.signature.name}`;
+      const sigRes = await fetchVerifiedGithubAsset(sigUrl, fetchImpl);
+      if (sigRes.status !== 200) {
+        await sigRes.body?.cancel();
+        throw new Error(`Failed to fetch ${entry.signature.name}: HTTP ${sigRes.status}`);
+      }
+      const rawBytes = new Uint8Array(await sigRes.arrayBuffer());
+      if (rawBytes.byteLength === 0 || rawBytes.byteLength > SIGNATURE_MAX_BYTES || rawBytes.byteLength !== entry.signature.bytes) {
+        throw new Error(`Unexpected signature size for ${entry.signature.name}: ${rawBytes.byteLength}`);
+      }
+      const sigText = new TextDecoder('utf-8', { fatal: true }).decode(rawBytes);
+      const expectedComment = `solen ${snapshot.version} ${entry.name}`;
+      const ok = await verifyMinisignTrustedComment(sigText, expectedComment, publicKeyBase64);
+      if (!ok) {
+        throw new Error(`Ed25519 minisign verification failed for ${entry.signature.name}`);
+      }
+    }),
+  );
+
+  return snapshot;
+}

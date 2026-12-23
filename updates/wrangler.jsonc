@@ -1,0 +1,29 @@
+{
+  "name": "solen-updates",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "UPDATES_HUB",
+        "class_name": "UpdatesHub"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "UpdatesHub"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "solenapp.org/updates/*",
+      "zone_name": "solenapp.org"
+    }
+  ]
+}

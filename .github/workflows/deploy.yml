@@ -129,3 +129,28 @@ jobs:
             --project-name solen-site \
             --branch main \
             --commit-hash "${GITHUB_SHA}"
+
+      - name: Deploy updates Worker (idempotent, requires Workers token scope)
+        if: steps.current.outputs.publish == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if ! pnpm dlx wrangler@4.171.1 deploy --config updates/wrangler.jsonc; then
+            echo "::warning::未能通过当前 CLOUDFLARE_API_TOKEN 自动部署 updates/ Worker（若 Token 仅授予 Pages Edit 权限属预期；请在本机运行 wrangler deploy --config updates/wrangler.jsonc 或扩展 Token 的 Workers Scripts/Routes 权限）。"
+          fi
+
+      - name: Sync live update broadcast snapshot
+        if: steps.current.outputs.publish == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version dist/release.json)
+          if response=$(curl --silent --show-error --fail-with-body --max-time 30 \
+            -X POST "https://solenapp.org/updates/publish" \
+            -H "Content-Type: application/json" \
+            -d "{\"expected_version\":\"${version}\"}"); then
+            echo "Live updates broadcast sync response: ${response}"
+          else
+            echo "::warning::同步 https://solenapp.org/updates/publish 失败，不影响静态站发布。"
+          fi

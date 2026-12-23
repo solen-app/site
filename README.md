@@ -32,9 +32,15 @@ To rebuild the developer guide’s example kit from the desktop SDK and official
   - `CLOUDFLARE_API_TOKEN` (scoped solely to **Account → Cloudflare Pages → Edit**)
 - Static headers (`public/_headers`), short redirects (`public/_redirects`), and plain-text plugin spec (`public/plugins-spec.txt`) are copied directly into `dist/`.
 
-## Release downloads
+## Release downloads & live update broadcast
 
-The homepage and the platform page link to `/dl/macos`, `/dl/windows`, `/dl/windows-portable` and `/dl/linux`. The Pages Function streams the published installer from GitHub under the site origin and forwards byte ranges and validators. Only `/dl/*` uses Functions. GitHub hosts the signed release files.
+The homepage and the platform page link to `/dl/macos`, `/dl/windows`, `/dl/windows-portable`, `/dl/linux` and their matching `.minisig` signatures (`/dl/<platform>.minisig` or `/dl/<asset>.minisig`). The Pages Function streams only whitelisted published release assets from GitHub under the site origin and forwards byte ranges and validators. `.minisig` signature downloads are excluded from installer download counters.
+
+The standalone `solen-updates` Worker (`updates/wrangler.jsonc`, bound to `solenapp.org/updates/*`) uses a SQLite-backed Durable Object (`UpdatesHub`) with Cloudflare WebSocket Hibernation (`wss://solenapp.org/updates/live`) to broadcast verified desktop release snapshots with zero telemetry and zero idle duration charges. `POST /updates/publish` requires no static secret: it fetches `repos/solen-app/solen/releases/latest`, verifies all four `.minisig` signatures with WebCrypto `Ed25519` against the embedded `update.pub`, rejects downgrades, and broadcasts only higher verified releases. Deploy or update it with:
+
+```sh
+pnpm dlx wrangler@4.171.1 deploy --config updates/wrangler.jsonc
+```
 
 CI reads the latest published release from `solen-app/solen`. It checks that all four packages, their `.minisig` files and `SHA256SUMS` are present, then records each package's size and SHA-256 digest from GitHub. The static pages and the Function use the same snapshot in `dist/release.json`. A daily workflow compares the published snapshot with the live site and deploys only on a change. A failed lookup or incomplete release fails the workflow.
 

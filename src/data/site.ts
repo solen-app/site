@@ -80,7 +80,7 @@ function installer(platform: keyof typeof published.files) {
   return {
     url: `/dl/${platform}`,
     source: `${sourceRoot}/${file.name}`,
-    signature: `${sourceRoot}/${file.name}.minisig`,
+    signature: `/dl/${platform}.minisig`,
     sha256: file.sha256,
     bytes: file.bytes,
   };
