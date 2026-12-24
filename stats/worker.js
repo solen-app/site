@@ -51,6 +51,9 @@ export default {
       db.prepare("DELETE FROM download_daily WHERE day < date('now', '+8 hours', '-13 months')"),
       db.prepare("DELETE FROM github_snapshots WHERE day < date('now', '+8 hours', '-13 months')"),
     ]);
-    await syncReleases(db);
+    await syncReleases(db, new Date(), {
+      token: env.GITHUB_TOKEN,
+      minIntervalMs: 3 * 3600 * 1000,
+    });
   },
 };

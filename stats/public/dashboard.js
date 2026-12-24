@@ -6,10 +6,18 @@ const clock = new Intl.DateTimeFormat("zh-CN", {
 });
 const platforms = {
   macos: "macOS · Apple 芯片",
-  windows: "Windows · 安装版",
-  "windows-portable": "Windows · 便携版",
-  linux: "Linux · DEB",
+  windows: "Windows · x64 安装版",
+  "windows-portable": "Windows · x64 便携版",
+  "windows-arm64": "Windows · ARM64 安装版",
+  "windows-arm64-portable": "Windows · ARM64 便携版",
+  linux: "Linux · x64 DEB",
+  "linux-arm64": "Linux · ARM64 DEB",
+  "linux-rpm": "Linux · x64 RPM",
+  "linux-arm64-rpm": "Linux · ARM64 RPM",
+  "linux-flatpak": "Linux · x64 Flatpak",
+  "linux-arm64-flatpak": "Linux · ARM64 Flatpak",
 };
+const officialPlatforms = new Set(["macos", "windows", "windows-portable", "linux"]);
 
 function node(tag, cls, text) {
   const element = document.createElement(tag);
@@ -210,7 +218,7 @@ function packages(data, tracked) {
     b.version.localeCompare(a.version, "en", { numeric: true }) || a.platform.localeCompare(b.platform));
   for (const { version, platform, starts, snapshots } of ordered) {
     const tr = body.insertRow();
-    const asset = node("th", "", platforms[platform]);
+    const asset = node("th", "", platforms[platform] ?? platform);
     asset.scope = "row";
     asset.prepend(node("small", "", "v" + version));
     tr.append(asset);
@@ -243,7 +251,10 @@ function report(data, view) {
   const pageViews = () => metric("页面浏览量", total(views), scope(views));
   const requests = () => metric("官网发起下载", total(downloads), tracked ? "已启用 " + coverage(downloads) + " / " + days.length + " 天" : "尚未接入");
   const platformChart = () => ranking("各平台下载", "官网发起次数", tracked
-    ? Object.entries(platforms).map(([key, label]) => [label, requestCount(starts.filter(row => row.platform === key))])
+    ? Object.entries(platforms)
+        .map(([key, label]) => [key, label, requestCount(starts.filter(row => row.platform === key))])
+        .filter(([key, , value]) => officialPlatforms.has(key) || value > 0)
+        .map(([, label, value]) => [label, value])
     : [], "官网尚无下载统计");
   const sources = limit => ranking("访问来源", "访问次数", data.sources
     .map(s => [s.host, s.visits]), "暂无来源数据", limit);

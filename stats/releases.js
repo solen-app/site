@@ -1,7 +1,25 @@
 const releasesURL = 'https://api.github.com/repos/solen-app/solen/releases';
 const taipeiDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' });
+const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_RETRY_DELAYS_MS = [500, 1500];
 
-function installerNames(version) {
+function parseVersion(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function isAtLeastVersion(version, target) {
+  const current = parseVersion(version);
+  const expected = parseVersion(target);
+  if (!current || !expected) return false;
+  for (let i = 0; i < 3; i++) {
+    if (current[i] !== expected[i]) return current[i] > expected[i];
+  }
+  return true;
+}
+
+export function installerNames(version) {
   const legacy = /^0\.[1-5]\./.test(version);
   const prefix = legacy ? 'hs-dlx' : 'solen';
   const names = {
@@ -9,16 +27,72 @@ function installerNames(version) {
     windows: `${prefix}_${version}_x64-setup.exe`,
     linux: `${prefix}_${version}_amd64.deb`,
   };
-  if (!legacy && version !== '0.6.0') names['windows-portable'] = `solen_${version}_x64.zip`;
+  if (!legacy && version !== '0.6.0') {
+    names['windows-portable'] = `solen_${version}_x64.zip`;
+  }
+  if (isAtLeastVersion(version, '0.7.10')) {
+    names['windows-arm64'] = `solen_${version}_arm64-setup.exe`;
+    names['windows-arm64-portable'] = `solen_${version}_arm64.zip`;
+    names['linux-arm64'] = `solen_${version}_arm64.deb`;
+    names['linux-rpm'] = `solen_${version}_x86_64.rpm`;
+    names['linux-arm64-rpm'] = `solen_${version}_aarch64.rpm`;
+    names['linux-flatpak'] = `solen_${version}_x86_64.flatpak`;
+    names['linux-arm64-flatpak'] = `solen_${version}_aarch64.flatpak`;
+  }
   return names;
 }
 
-async function* stableReleases() {
+function sleep(ms) {
+  return ms > 0 ? new Promise(resolve => setTimeout(resolve, ms)) : Promise.resolve();
+}
+
+async function fetchReleasesPage(page, options = {}) {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const retryDelaysMs = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
+  const token = typeof options.token === 'string' ? options.token.trim() : '';
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'solen-site-metrics',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const url = `${releasesURL}?per_page=100&page=${page}`;
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        headers,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      if (attempt < retryDelaysMs.length) {
+        await sleep(retryDelaysMs[attempt]);
+        continue;
+      }
+      throw new Error(`GitHub releases page ${page}: ${error.message || 'network error'}`);
+    }
+
+    if (response.ok) return response;
+
+    const remaining = response.headers.get('x-ratelimit-remaining');
+    if (response.status >= 500 && attempt < retryDelaysMs.length) {
+      await sleep(retryDelaysMs[attempt]);
+      continue;
+    }
+
+    const rateNote = remaining != null ? `, x-ratelimit-remaining=${remaining}` : '';
+    const error = new Error(`GitHub releases page ${page}: HTTP ${response.status}${rateNote}`);
+    error.status = response.status;
+    error.rateLimitRemaining = remaining;
+    throw error;
+  }
+}
+
+async function* stableReleases(options = {}) {
   for (let page = 1; ; page++) {
-    const response = await fetch(`${releasesURL}?per_page=100&page=${page}`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'solen-site-metrics' },
-    });
-    if (!response.ok) throw new Error(`GitHub releases page ${page}: HTTP ${response.status}`);
+    const response = await fetchReleasesPage(page, options);
     const releases = await response.json();
     if (!Array.isArray(releases) || !releases.length) throw new Error(`Invalid GitHub releases page ${page}`);
     for (const release of releases) {
@@ -33,8 +107,19 @@ async function* stableReleases() {
   }
 }
 
-export async function syncReleases(db, now = new Date()) {
+export async function syncReleases(db, now = new Date(), options = {}) {
+  const token = options.token ?? options.GITHUB_TOKEN;
+  const minIntervalMs = options.minIntervalMs ?? 0;
   const day = taipeiDay.format(now);
+  if (minIntervalMs > 0) {
+    const latest = await db.prepare('SELECT max(observed_at) AS observed_at FROM github_snapshots WHERE day = ?1')
+      .bind(day)
+      .first('observed_at');
+    const latestMs = latest ? Date.parse(latest) : NaN;
+    if (Number.isFinite(latestMs) && now.getTime() >= latestMs && now.getTime() - latestMs < minIntervalMs) {
+      return 0;
+    }
+  }
   const observedAt = now.toISOString();
   // 同日重跑替换整个快照，包括被撤回的资产。并发时仅保留较晚的采样。
   const remove = db.prepare('DELETE FROM github_snapshots WHERE day = ? AND observed_at <= ?');
@@ -44,7 +129,7 @@ export async function syncReleases(db, now = new Date()) {
     WHERE NOT EXISTS (SELECT 1 FROM github_snapshots WHERE day = ?1 AND observed_at > ?7)
   `);
   const writes = [];
-  for await (const release of stableReleases()) {
+  for await (const release of stableReleases({ ...options, token })) {
     const version = release.tag_name.slice(1);
     const assets = new Map(release.assets.map(asset => [asset.name, asset]));
     for (const [platform, name] of Object.entries(installerNames(version))) {
