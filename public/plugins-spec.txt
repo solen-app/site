@@ -353,7 +353,7 @@ Starting in **Solen v0.7.12**, plugins targeting native workspaces (`Browse / Pl
      - `view`: `"rows" | "grid" | "chips"` (chip titles > 6 chars fall back to `rows`)
      - `columns`: <= 3 keys from the 15-key closed `AttrKeyName` vocabulary: `size` (bytes), `duration` (sec), `updated_at` (ISO 8601), `year`, `episodes`, `files`, `seeders`, `leechers`, `downloads`, `likes`, `stars` (int), `resolution`, `language` (BCP 47), `region`, `license` (SPDX).
      - `tabs.options` <= 12, `filters` <= 4, `header.description` <= 600 chars, `next_cursor` <= 256 bytes.
-     - `Item`: `id`, `title`, optional `subtitle`, `image`: `{"url": "https://...", "aspect": "poster"|"wide"|"square"|"icon"}`, `badges` (<= 3, each <= 12 chars), `attrs`, `identities` (`infohash`|`sha256`|`imdb`|`tmdb`|`douban`), `open` (`{"kind": "download"}` | `{"kind": "page", "target": "..."}` | `{"kind": "expand", "target": "..."}`).
+     - `Item`: `id`, `title`, optional `subtitle`, `image`: `{"url": "https://...", "aspect": "poster"|"wide"|"square"|"icon"}`, `badges` (<= 3, each <= 12 chars), `attrs`, `identities` (`infohash`|`sha256`|`imdb`|`tmdb`|`douban`), `open` (`{"kind": "download", "url": "https://...", "headers"?: {...}, "expected_checksum"?: "sha256:..."}` | `{"kind": "page", "target": "..."}` | `{"kind": "expand", "target": "..."}`).
    - Note: `UiView` (`ui: {"version": 2, "entries": []}`) remains active in Protocol v3 for `login` forms / QR codes.
 
 ### 8.2 Controlled Thumbnails (`cache://`) & In-Memory Browser Cookies

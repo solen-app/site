@@ -232,7 +232,11 @@ def generic_list(_ctx: Context, req: Mapping[str, object]) -> GenericPage:
                         "badges": ["macOS", "arm64"],
                         "attrs": {"size": 46_137_344, "updated_at": "2026-12-25T08:00:00Z"},
                         "identities": {"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
-                        "open": {"kind": "download"},
+                        "open": {
+                            "kind": "download",
+                            "url": "https://github.com/solen-app/solen/releases/download/v0.7.12/Solen_0.7.12_aarch64.dmg",
+                            "expected_checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        },
                     }
                 ],
             }
@@ -712,7 +716,7 @@ jobs:
               <li>
                 <strong>{t('5 identity keys & 3 open actions', '5 项内容标识与 3 种打开动作', '5 項內容識別與 3 種開啟動作')}</strong>:{' '}
                 <code>identities</code> ∈ <code>infohash | sha256 | imdb | tmdb | douban</code>;{' '}
-                <code>open</code> ∈ <code>{`{"kind": "download"}`}</code> | <code>{`{"kind": "page", "target": "..."}`}</code> | <code>{`{"kind": "expand", "target": "..."}`}</code>.
+                <code>open</code> ∈ <code>{`{"kind": "download", "url": "https://...", "headers"?: {...}, "expected_checksum"?: "sha256:..."}`}</code> | <code>{`{"kind": "page", "target": "..."}`}</code> | <code>{`{"kind": "expand", "target": "..."}`}</code>.
               </li>
             </ul>
             <div class="dev-code-block">

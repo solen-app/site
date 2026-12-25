@@ -121,6 +121,9 @@ export declare const HOST_COMPAT_PROFILES: Record<
     maxProtocol: number;
     supportedUiVersions: number[];
     supportedRuntimes: string[];
+    knownOps: string[];
+    knownPermissions: string[];
+    supportedContracts: Record<string, number[]>;
   }
 >;
 

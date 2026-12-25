@@ -74,7 +74,25 @@ const hostOptions: Array<{ value: HostVersionFilter; label: string }> = [
   },
 ];
 
-function contractTagLabel(role: 'storage' | 'generic' | 'claims'): string {
+function contractTagLabel(
+  role: 'storage' | 'generic' | 'claims',
+  release: { protocol: number; uiVersion: number | null; provides?: object | null },
+): string {
+  const hasProvides = Boolean(release.provides && Object.keys(release.provides).length > 0);
+  if (!hasProvides) {
+    if (role === 'storage') {
+      return t('Storage operations', '存储目录操作', '儲存目錄操作');
+    }
+    if (role === 'generic') {
+      const uiLabel = release.uiVersion ? `UI v${release.uiVersion}` : `Protocol v${release.protocol}`;
+      return t(`${uiLabel} · Guided browse`, `${uiLabel} · 分步浏览`, `${uiLabel} · 分步瀏覽`);
+    }
+    return t(
+      `Protocol v${release.protocol} · URL parsing`,
+      `协议 v${release.protocol} · 网址解析`,
+      `協定 v${release.protocol} · 網址解析`,
+    );
+  }
   if (role === 'storage') {
     return t('provides.storage · Places', 'provides.storage · 位置与存储', 'provides.storage · 位置與儲存');
   }
@@ -114,7 +132,7 @@ function wheelsSummaryLabel(wheels: Record<string, { count: number; size: number
 }
 
 /**
- * 预计算每张卡片在不同宿主版本筛选下的兼容快照，供客户端零延迟切换选包提示。
+ * 预计算每张卡片在不同宿主版本筛选下的兼容快照，供客户端零延迟同步整张卡片字段。
  */
 const clientDirectoryPayload = entries.map((entry) => {
   const hostMap: Record<
@@ -124,8 +142,15 @@ const clientDirectoryPayload = entries.map((entry) => {
       protocolLabel: string;
       minSolen: string;
       roles: string[];
+      rolePills: Array<{ role: string; label: string }>;
       sandboxed: boolean;
+      statusBadge: string;
+      osBadges: string[];
       capabilities: string;
+      permissionsSummary: string;
+      hasPermissions: boolean;
+      hostsSummary: string;
+      updatedAndSize: string;
     } | null
   > = {};
   for (const opt of hostOptions) {
@@ -133,18 +158,28 @@ const clientDirectoryPayload = entries.map((entry) => {
     if (!matched) {
       hostMap[opt.value] = null;
     } else {
+      const roles = extractContractRoles(matched);
+      const sb = deriveSandboxAndPermissions(matched, lang);
       hostMap[opt.value] = {
         version: matched.version,
         protocolLabel: formatProtocolRuntimeLabel(matched),
         minSolen: matched.minSolenVersion ? `Solen >= ${matched.minSolenVersion}` : 'Solen >= 0.6.0',
-        roles: extractContractRoles(matched),
-        sandboxed: !matched.permissions.includes('browser-cookies'),
+        roles,
+        rolePills: roles.map((role) => ({ role, label: contractTagLabel(role, matched) })),
+        sandboxed: sb.sandboxed,
+        statusBadge: sb.statusBadge,
+        osBadges: sb.osBadges.map((b) => b.label),
         capabilities: deriveCapabilitiesSummary(matched, lang),
+        permissionsSummary: sb.permissionsSummary,
+        hasPermissions: sb.permissionDetails.length > 0,
+        hostsSummary: deriveHostsSummary(matched, lang),
+        updatedAndSize: `${formatUtcDate(matched.updatedAt)} · ${formatByteSize(matched.size)}`,
       };
     }
   }
   return {
     id: entry.id,
+    defaultChannel: entry.defaultChannel,
     searchText: entry.searchText,
     searchHosts: entry.searchHosts,
     hostsByVersion: hostMap,
@@ -201,9 +236,9 @@ const countTemplate = {
     </strong>
     <span>
       {t(
-        'Opening a solen:// link only focuses the Solen window on the plugin confirmation view—never downloading, writing files, or installing plugins without your explicit confirmation inside the app. If GitHub Releases times out, Solen transparently falls back to solenapp.org/mirror/plugins/ with identical SHA-256 and minisign verification.',
-        '从网页唤起 solen:// 永远只聚焦本机 Solen 主窗口并停在插件详情确认页，未经你在应用内点击确认绝不发起下载、不写盘、不安装任何插件。直连 GitHub Releases 超时时自动切换至 solenapp.org/mirror/plugins/ 只读边缘镜像，维持 100% 相同的字节大小、SHA-256 与 minisign 签名核验。',
-        '從網頁喚起 solen:// 永遠只聚焦本機 Solen 主視窗並停在外掛詳情確認頁，未經你在應用內點擊確認絕不發起下載、不寫入磁碟、不安裝任何外掛。直連 GitHub Releases 逾時時自動切換至 solenapp.org/mirror/plugins/ 唯讀邊緣鏡像，維持 100% 相同的位元組長度、SHA-256 與 minisign 簽章驗證。',
+        'Plugins are always reviewed and installed explicitly inside Solen—never silently downloaded or written to disk from a web page. Controlled solen:// URIs only target the confirmation panel in URL-scheme-enabled builds. If GitHub Releases times out, Solen transparently falls back to solenapp.org/mirror/plugins/ with identical SHA-256 and minisign verification.',
+        '插件始终在 Solen 桌面端内经用户核对确认后安装，网页绝不触发后台静默下载、写盘或自动安装；受控 solen:// 深链仅用于定位确认面板（未注册系统协议关联时请直接在应用右上角「插件」面板搜索编号安装）。直连 GitHub Releases 超时时自动切换至 solenapp.org/mirror/plugins/ 只读边缘镜像，维持 100% 相同的字节大小、SHA-256 与 minisign 签名核验。',
+        '外掛始終於 Solen 桌面端內經使用者核對確認後安裝，網頁絕不觸發背景靜默下載、寫入磁碟或自動安裝；受控 solen:// 深鏈僅用於定位確認面板（未註冊系統協定關聯時請直接於應用右上角「外掛」面板搜尋編號安裝）。直連 GitHub Releases 逾時時自動切換至 solenapp.org/mirror/plugins/ 唯讀邊緣鏡像，維持 100% 相同的位元組長度、SHA-256 與 minisign 簽章驗證。',
       )}
     </span>
   </div>
@@ -374,7 +409,7 @@ const countTemplate = {
               </div>
 
               <div class="pd-head-badges">
-                <span class={`pd-iso-badge mono ${sb.sandboxed ? 'is-ok' : 'is-warn'}`}>
+                <span class={`pd-iso-badge mono ${sb.sandboxed ? 'is-ok' : 'is-warn'}`} data-card-iso-badge>
                   {sb.statusBadge}
                 </span>
               </div>
@@ -384,9 +419,11 @@ const countTemplate = {
 
             <div class="pd-tags-row">
               <div class="pd-contract-pills">
-                {roles.map((role) => (
-                  <span class={`pd-role-pill mono is-${role}`}>{contractTagLabel(role)}</span>
-                ))}
+                <span class="pd-role-group" data-card-roles>
+                  {roles.map((role) => (
+                    <span class={`pd-role-pill mono is-${role}`}>{contractTagLabel(role, rel)}</span>
+                  ))}
+                </span>
                 {entry.channelNames.length > 1 && (
                   <span class="pd-channel-pill mono">
                     {t('Channels:', '渠道：', '頻道：')} {entry.channelNames.join(' / ')}
@@ -394,7 +431,7 @@ const countTemplate = {
                 )}
               </div>
 
-              <div class="pd-os-badges" aria-label={t('Platform isolation status', '三端操作系统隔离状态', '三端作業系統隔離狀態')}>
+              <div class="pd-os-badges" data-card-os aria-label={t('Platform isolation status', '三端操作系统隔离状态', '三端作業系統隔離狀態')}>
                 {sb.osBadges.map((item) => (
                   <span class={`pd-os-pill mono ${sb.sandboxed ? 'is-ok' : 'is-warn'}`}>{item.label}</span>
                 ))}
@@ -408,23 +445,27 @@ const countTemplate = {
               </div>
               <div>
                 <dt>{t('Permissions', '申请权限', '申請權限')}</dt>
-                <dd class={sb.permissionDetails.length > 0 ? 'is-warn-text' : ''}>{sb.permissionsSummary}</dd>
+                <dd class={sb.permissionDetails.length > 0 ? 'is-warn-text' : ''} data-card-perm>{sb.permissionsSummary}</dd>
               </div>
               <div>
                 <dt>{t('Supported hosts', '支持站点', '支援網站')}</dt>
-                <dd class="mono">{hostsSummary}</dd>
+                <dd class="mono" data-card-hosts>{hostsSummary}</dd>
               </div>
               <div>
                 <dt>{t('Updated & package', '更新与包体积', '更新與套件大小')}</dt>
-                <dd class="mono">{updatedDate} · {formatByteSize(rel.size)}</dd>
+                <dd class="mono" data-card-pkg>{updatedDate} · {formatByteSize(rel.size)}</dd>
               </div>
             </dl>
 
             <div class="pd-actions-row">
               <div class="pd-actions-left">
-                <a class="btn-primary pd-deep-btn" href={entry.deepLink} rel="noopener">
-                  {t('View in Solen app', '在 Solen 桌面端查看', '於 Solen 桌面端檢視')}
-                </a>
+                <button
+                  type="button"
+                  class="btn-primary pd-deep-btn"
+                  data-open-guide={entry.id}
+                >
+                  {t('Install & verify in Solen', '在 Solen 中安装与校验', '於 Solen 安裝與校驗')}
+                </button>
                 <button
                   type="button"
                   class="btn-secondary pd-copy-id"
@@ -491,31 +532,54 @@ const countTemplate = {
                   )}
                 </div>
 
-                <div class="pd-detail-box">
+                <div class="pd-detail-box" data-guide-box>
                   <h4>{t('How to review & install in Solen', '在 Solen 桌面端核对与安装', '於 Solen 桌面端核對與安裝')}</h4>
                   <ol class="pd-install-steps">
                     <li>
                       {t(
-                        'Click “View in Solen app” (solen://) or open the Plugins icon at the top right of Solen.',
-                        '点击上方「在 Solen 桌面端查看」（solen://）或在主窗口右上角点击方块「插件」图标。',
-                        '點擊上方「於 Solen 桌面端檢視」（solen://）或於主視窗右上角點擊方塊「外掛」圖示。',
+                        'Open the Plugins icon at the top right of the Solen main window.',
+                        '在 Solen 主窗口右上角点击方块「插件」图标打开插件管理页。',
+                        '於 Solen 主視窗右上角點擊方塊「外掛」圖示開啟外掛管理頁。',
                       )}
                     </li>
                     <li>
                       {t(
-                        `Locate “${localizedName}” (${entry.id}) from solen-app/plugins and review its commit, isolation mode, and dependencies.`,
-                        `在官方仓库 solen-app/plugins 中选中「${localizedName}」（${entry.id}），核对提交哈希、本机隔离状态与依赖体积。`,
-                        `於官方儲存庫 solen-app/plugins 選取「${localizedName}」（${entry.id}），核對提交雜湊、本機隔離狀態與相依套件大小。`,
+                        `Paste or search “${entry.id}” under solen-app/plugins and review its commit, OS sandbox status, and dependencies.`,
+                        `在官方仓库 solen-app/plugins 中搜索编号「${entry.id}」（${localizedName}），核对提交哈希、本机沙盒状态与依赖体积。`,
+                        `於官方儲存庫 solen-app/plugins 搜尋編號「${entry.id}」（${localizedName}），核對提交雜湊、本機沙箱狀態與相依套件大小。`,
                       )}
                     </li>
                     <li>
                       {t(
-                        'Confirm installation explicitly inside Solen. Web links never trigger background downloads or silent installs.',
-                        '在确认面板中点击「安装」完成启用；外部网页链接绝不会触发后台静默下载或自动安装。',
-                        '於確認面板點擊「安裝」完成啟用；外部網頁連結絕不會觸發背景靜默下載或自動安裝。',
+                        'Confirm installation explicitly inside Solen. Web pages never trigger silent downloads or auto-installs.',
+                        '在确认面板中点击「安装」完成启用；外部网页绝不会触发后台静默下载或自动安装。',
+                        '於確認面板點擊「安裝」完成啟用；外部網頁絕不會觸發背景靜默下載或自動安裝。',
                       )}
                     </li>
                   </ol>
+
+                  <div class="pd-deeplink-box">
+                    <div class="pd-deeplink-head">
+                      <span class="pd-sub-caption">
+                        {t('Controlled solen:// inspection URI (zero silent install):', '受控 solen:// 桌面端查看深链（零静默安装契约）：', '受控 solen:// 桌面端檢視深鏈（零靜默安裝契約）：')}
+                      </span>
+                      <div class="pd-deeplink-btns">
+                        <button
+                          type="button"
+                          class="pd-mini-copy"
+                          data-copy-text={entry.deepLink}
+                          data-copy-label={t('Copy URI', '复制深链', '複製深鏈')}
+                          data-copied-label={t('Copied', '已复制', '已複製')}
+                        >
+                          {t('Copy URI', '复制深链', '複製深鏈')}
+                        </button>
+                        <a class="pd-mini-copy" href={entry.deepLink} rel="noopener">
+                          {t('Launch solen://', '尝试唤起', '嘗試喚起')}
+                        </a>
+                      </div>
+                    </div>
+                    <code class="mono pd-deeplink-code">{entry.deepLink}</code>
+                  </div>
                   {rel.hosts.length > 0 && (
                     <div class="pd-hosts-sample">
                       <span class="pd-sub-caption">
@@ -641,7 +705,7 @@ const countTemplate = {
   <script
     type="application/json"
     data-pd-payload
-    set:html={JSON.stringify(clientDirectoryPayload)}
+    set:html={JSON.stringify(clientDirectoryPayload).replaceAll('<', '\\u003c')}
   />
 </section>
 
@@ -653,12 +717,20 @@ const countTemplate = {
     protocolLabel: string;
     minSolen: string;
     roles: string[];
+    rolePills: Array<{ role: string; label: string }>;
     sandboxed: boolean;
+    statusBadge: string;
+    osBadges: string[];
     capabilities: string;
+    permissionsSummary: string;
+    hasPermissions: boolean;
+    hostsSummary: string;
+    updatedAndSize: string;
   }
 
   interface ClientEntry {
     id: string;
+    defaultChannel: string;
     searchText: string;
     searchHosts: string[];
     hostsByVersion: Record<string, HostSnap | null>;
@@ -768,16 +840,57 @@ const countTemplate = {
           const minEl = card.querySelector<HTMLElement>('[data-card-min-solen]');
           const protoEl = card.querySelector<HTMLElement>('[data-card-proto]');
           const capEl = card.querySelector<HTMLElement>('[data-card-cap]');
+          const permEl = card.querySelector<HTMLElement>('[data-card-perm]');
+          const hostsEl = card.querySelector<HTMLElement>('[data-card-hosts]');
+          const pkgEl = card.querySelector<HTMLElement>('[data-card-pkg]');
+          const isoBadgeEl = card.querySelector<HTMLElement>('[data-card-iso-badge]');
+          const rolesEl = card.querySelector<HTMLElement>('[data-card-roles]');
+          const osEl = card.querySelector<HTMLElement>('[data-card-os]');
+
+          card.classList.toggle('is-sandboxed', snap.sandboxed);
+          card.classList.toggle('is-unsandboxed', !snap.sandboxed);
+
           if (verEl) verEl.textContent = `v${snap.version}`;
           if (minEl) minEl.textContent = snap.minSolen;
           if (protoEl) protoEl.textContent = snap.protocolLabel;
           if (capEl) capEl.textContent = snap.capabilities;
+          if (permEl) {
+            permEl.textContent = snap.permissionsSummary;
+            permEl.classList.toggle('is-warn-text', snap.hasPermissions);
+          }
+          if (hostsEl) hostsEl.textContent = snap.hostsSummary;
+          if (pkgEl) pkgEl.textContent = snap.updatedAndSize;
+          if (isoBadgeEl) {
+            isoBadgeEl.textContent = snap.statusBadge;
+            isoBadgeEl.classList.toggle('is-ok', snap.sandboxed);
+            isoBadgeEl.classList.toggle('is-warn', !snap.sandboxed);
+          }
+          if (rolesEl) {
+            rolesEl.replaceChildren(
+              ...snap.rolePills.map((pill) => {
+                const span = document.createElement('span');
+                span.className = `pd-role-pill mono is-${pill.role}`;
+                span.textContent = pill.label;
+                return span;
+              }),
+            );
+          }
+          if (osEl) {
+            osEl.replaceChildren(
+              ...snap.osBadges.map((label) => {
+                const span = document.createElement('span');
+                span.className = `pd-os-pill mono ${snap.sandboxed ? 'is-ok' : 'is-warn'}`;
+                span.textContent = label;
+                return span;
+              }),
+            );
+          }
 
           for (const row of card.querySelectorAll<HTMLTableRowElement>('[data-release-ver]')) {
             const isSelected =
               hostKey !== 'all' &&
               row.dataset.releaseVer === snap.version &&
-              row.dataset.releaseChannel === 'stable';
+              row.dataset.releaseChannel === item.defaultChannel;
             row.classList.toggle('is-compat-match', isSelected);
           }
         }
@@ -810,6 +923,19 @@ const countTemplate = {
     hostSelect.addEventListener('change', applyFilters);
     resetLink?.addEventListener('click', resetAll);
     resetEmptyBtn?.addEventListener('click', resetAll);
+
+    for (const guideBtn of root.querySelectorAll<HTMLButtonElement>('[data-open-guide]')) {
+      guideBtn.addEventListener('click', () => {
+        const pid = guideBtn.dataset.openGuide;
+        if (!pid) return;
+        const card = cardMap.get(pid);
+        const details = card?.querySelector<HTMLDetailsElement>('[data-plugin-details]');
+        if (!details) return;
+        details.open = true;
+        const guideBox = card?.querySelector<HTMLElement>('[data-guide-box]');
+        (guideBox || details).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
 
     for (const btn of capBtns) {
       btn.addEventListener('click', () => {
@@ -1230,6 +1356,7 @@ const countTemplate = {
     gap: 10px 18px;
   }
   .pd-contract-pills,
+  .pd-role-group,
   .pd-os-badges {
     display: flex;
     flex-wrap: wrap;
@@ -1435,6 +1562,35 @@ const countTemplate = {
     font-size: 13px;
     line-height: 1.6;
     color: var(--ink-2);
+  }
+  .pd-deeplink-box {
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    gap: 7px;
+  }
+  .pd-deeplink-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .pd-deeplink-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pd-deeplink-code {
+    display: block;
+    padding: 6px 9px;
+    border-radius: var(--r-key);
+    border: 1px solid var(--rule);
+    background: var(--wash);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
   }
   .pd-hosts-sample {
     margin-top: 4px;

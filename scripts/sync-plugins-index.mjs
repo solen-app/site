@@ -11,24 +11,30 @@ const TARGET_TRIPLES = [
   'x86_64-pc-windows-msvc',
 ];
 const MAX_DISPLAY_HOSTS = 24;
-const MAX_SEARCH_HOSTS = 1500;
+const MAX_SEARCH_HOSTS = 2800;
 const MAX_HISTORY_ENTRIES = 10;
 
 const PRIORITY_HOSTS = [
   'youtube.com',
+  '*.youtube.com',
   'youtu.be',
   'bilibili.com',
+  '*.bilibili.com',
   'b23.tv',
   'twitch.tv',
+  '*.twitch.tv',
   'vimeo.com',
   'tiktok.com',
+  '*.tiktok.com',
   'x.com',
   'twitter.com',
   'soundcloud.com',
   'nicovideo.jp',
   'bandcamp.com',
+  '*.bandcamp.com',
   'dailymotion.com',
   'reddit.com',
+  '*.reddit.com',
   'instagram.com',
   'facebook.com',
 ];
@@ -58,6 +64,14 @@ export function isInternalHost(host) {
   const bare = trimmed.startsWith('*.') ? trimmed.slice(2) : trimmed;
   const lower = bare.toLowerCase();
   return lower === 'solen.invalid' || lower.endsWith('.solen.invalid');
+}
+
+/**
+ * 归一化主机模式字符串（保持 `*.` 通配前缀与精确主机语义不变，转小写并去尾部点号）。
+ * @param {string} rawHost
+ */
+function normalizeHostPattern(rawHost) {
+  return rawHost.trim().replace(/\.+$/, '').toLowerCase();
 }
 
 /**
@@ -94,20 +108,51 @@ function normalizeI18nMap(rawMap, fallback, label, allowNewline = false) {
 }
 
 /**
- * 从单版 `claims` 数组中提取与桌面端一致的真实可见站点统计、展示样本与归一化搜索域名集合。
- * @param {unknown} rawClaims
+ * 将 `provides.claims` 展开为同构认领规则（对齐桌面端 `crates/plugin/src/registry.rs`）。
+ * @param {unknown} rawProvides
  */
-export function summarizeClaims(rawClaims) {
+function expandProvidesClaims(rawProvides) {
+  if (!rawProvides || typeof rawProvides !== 'object' || Array.isArray(rawProvides)) {
+    return [];
+  }
+  const p = /** @type {Record<string, unknown>} */ (rawProvides);
+  if (!p.claims || typeof p.claims !== 'object' || Array.isArray(p.claims)) {
+    return [];
+  }
+  const c = /** @type {Record<string, unknown>} */ (p.claims);
+  /** @type {Record<string, unknown>} */
+  const rule = {};
+  if (Array.isArray(c.hosts)) {
+    rule.hosts = c.hosts;
+  }
+  if (c.any_host === true) {
+    rule.any_host = true;
+  }
+  if (c.refuse !== undefined && c.refuse !== null) {
+    rule.refuse = c.refuse;
+  }
+  if (c.ask === true) {
+    rule.ask = true;
+  }
+  return [rule];
+}
+
+/**
+ * 从单版 `claims`（含 `provides.claims`）提取与桌面端一致的真实可见站点统计、展示样本与精确 `HostPattern` 列表。
+ * @param {unknown} rawClaims
+ * @param {unknown} [rawProvides]
+ */
+export function summarizeClaims(rawClaims, rawProvides) {
   if (rawClaims !== undefined && !Array.isArray(rawClaims)) {
     throw new Error('Expected claims to be an array');
   }
-  const rules = Array.isArray(rawClaims) ? rawClaims : [];
+  const rules = [
+    ...(Array.isArray(rawClaims) ? rawClaims : []),
+    ...expandProvidesClaims(rawProvides),
+  ];
   /** @type {string[]} */
   const allVisible = [];
   const seenPattern = new Set();
-  /** @type {string[]} */
-  const registrableDomains = [];
-  const seenDomain = new Set();
   let anyHost = false;
 
   for (const rawRule of rules) {
@@ -124,16 +169,11 @@ export function summarizeClaims(rawClaims) {
     const hosts = Array.isArray(rule.hosts) ? rule.hosts : [];
     for (const rawHost of hosts) {
       if (typeof rawHost !== 'string') continue;
-      const clean = rawHost.trim();
+      const clean = normalizeHostPattern(rawHost);
       if (!clean || isInternalHost(clean)) continue;
       if (!seenPattern.has(clean)) {
         seenPattern.add(clean);
         allVisible.push(clean);
-      }
-      const bare = clean.replace(/^\*\./, '').replace(/^www\./i, '').toLowerCase();
-      if (bare && !seenDomain.has(bare)) {
-        seenDomain.add(bare);
-        registrableDomains.push(bare);
       }
     }
   }
@@ -142,7 +182,7 @@ export function summarizeClaims(rawClaims) {
   const displayHosts = [];
   const pickedDisplay = new Set();
   for (const preferred of PRIORITY_HOSTS) {
-    if (seenPattern.has(preferred) && !pickedDisplay.has(preferred)) {
+    if (!preferred.startsWith('*.') && seenPattern.has(preferred) && !pickedDisplay.has(preferred)) {
       pickedDisplay.add(preferred);
       displayHosts.push(preferred);
     }
@@ -159,16 +199,16 @@ export function summarizeClaims(rawClaims) {
   const searchHosts = [];
   const pickedSearch = new Set();
   for (const preferred of PRIORITY_HOSTS) {
-    if (seenDomain.has(preferred) && !pickedSearch.has(preferred)) {
+    if (seenPattern.has(preferred) && !pickedSearch.has(preferred)) {
       pickedSearch.add(preferred);
       searchHosts.push(preferred);
     }
   }
-  for (const domain of registrableDomains) {
+  for (const pattern of allVisible) {
     if (searchHosts.length >= MAX_SEARCH_HOSTS) break;
-    if (!pickedSearch.has(domain)) {
-      pickedSearch.add(domain);
-      searchHosts.push(domain);
+    if (!pickedSearch.has(pattern)) {
+      pickedSearch.add(pattern);
+      searchHosts.push(pattern);
     }
   }
 
@@ -200,14 +240,23 @@ function normalizeProvides(rawProvides) {
 
   if (src.claims && typeof src.claims === 'object' && !Array.isArray(src.claims)) {
     const c = /** @type {Record<string, unknown>} */ (src.claims);
-    const hosts = Array.isArray(c.hosts)
-      ? c.hosts.filter((h) => typeof h === 'string' && !isInternalHost(h))
-      : [];
+    const hasRefuse = c.refuse !== undefined && c.refuse !== null;
+    const uniqueVisibleHosts = new Set();
+    if (!hasRefuse && Array.isArray(c.hosts)) {
+      for (const h of c.hosts) {
+        if (typeof h === 'string') {
+          const clean = normalizeHostPattern(h);
+          if (clean && !isInternalHost(clean)) {
+            uniqueVisibleHosts.add(clean);
+          }
+        }
+      }
+    }
     out.claims = {
       version: typeof c.version === 'number' ? c.version : 1,
-      anyHost: c.any_host === true,
+      anyHost: !hasRefuse && c.any_host === true,
       ask: c.ask === true,
-      hostCount: hosts.length,
+      hostCount: uniqueVisibleHosts.size,
     };
   }
 
@@ -309,7 +358,7 @@ function normalizeRelease(rawRel, pluginId, channel) {
   }
   let minSolenVersion = null;
   if (rel.min_solen_version !== null && rel.min_solen_version !== undefined) {
-    if (typeof rel.min_solen_version !== 'string' || !/^\d+\.\d+\.\d+$/.test(rel.min_solen_version)) {
+    if (typeof rel.min_solen_version !== 'string' || !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(rel.min_solen_version)) {
       throw new Error(`Invalid min_solen_version for ${pluginId}@${version}: ${String(rel.min_solen_version)}`);
     }
     minSolenVersion = rel.min_solen_version;
@@ -347,7 +396,7 @@ function normalizeRelease(rawRel, pluginId, channel) {
     wheels[triple] = { count, size };
   }
 
-  const claimsSummary = summarizeClaims(rel.claims);
+  const claimsSummary = summarizeClaims(rel.claims, rel.provides);
   const provides = normalizeProvides(rel.provides);
 
   return {

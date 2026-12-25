@@ -8,6 +8,8 @@ import {
   deriveSandboxAndPermissions,
   extractContractRoles,
   filterDirectoryEntries,
+  isReleaseCompatibleWithHost,
+  matchesPluginDomain,
   selectCompatibleRelease,
 } from '../src/lib/plugins-directory.js';
 
@@ -22,15 +24,29 @@ describe('index-v2.json normalization and security validation', () => {
     assert.equal(isInternalHost('commons.wikimedia.org'), false);
     assert.equal(isInternalHost('solen.invalid.example.org'), false);
 
-    const summary = summarizeClaims([
-      { hosts: ['telegram.solen.invalid', 't.me', '*.t.me'] },
-      { hosts: ['drm.example.com'], refuse: 'drm' },
-      { any_host: true, pattern: '^https://vod\\.' },
-    ]);
+    const summary = summarizeClaims(
+      [
+        { hosts: ['telegram.solen.invalid', 't.me', '*.t.me'] },
+        { hosts: ['drm.example.com'], refuse: 'drm' },
+        { any_host: true, pattern: '^https://vod\\.' },
+      ],
+      {
+        claims: {
+          version: 1,
+          hosts: ['provides-only.example.org', 'gallery.solen.invalid'],
+        },
+      },
+    );
     assert.equal(summary.anyHost, true);
-    assert.equal(summary.hostCount, 2);
-    assert.deepEqual(summary.hosts, ['t.me', '*.t.me']);
-    assert.deepEqual(summary.searchHosts, ['t.me']);
+    assert.equal(summary.hostCount, 3);
+    assert.deepEqual(summary.hosts, ['t.me', '*.t.me', 'provides-only.example.org']);
+    assert.deepEqual(summary.searchHosts, ['t.me', '*.t.me', 'provides-only.example.org']);
+
+    // provides.claims with refuse: "drm" must be excluded from hostCount
+    const refusedProvides = summarizeClaims([], {
+      claims: { version: 1, hosts: ['drm-v3.example.org'], refuse: 'drm' },
+    });
+    assert.equal(refusedProvides.hostCount, 0);
   });
 
   it('rejects malformed index versions, untrusted package URLs, and invalid SHA-256 digests', () => {
@@ -171,6 +187,38 @@ describe('synced official plugins-index.json catalog mapping & multi-dimensional
     );
     assert.equal(compat06[0].matchedRelease.minSolenVersion, null);
     assert.equal(compat06[0].matchedRelease.protocol, 1);
+
+    // Future ops (e.g. video.detail) or higher contract version (version: 2) must be skipped by 0.7.12 selector
+    assert.equal(
+      isReleaseCompatibleWithHost(
+        {
+          protocol: 3,
+          minSolenVersion: '0.7.12',
+          uiVersion: null,
+          ops: ['resolve', 'video.detail'],
+          permissions: [],
+          runtimes: ['python'],
+          provides: { video: { version: 1, search: true, browse: true } },
+        },
+        '0.7.12',
+      ),
+      false,
+    );
+    assert.equal(
+      isReleaseCompatibleWithHost(
+        {
+          protocol: 3,
+          minSolenVersion: '0.7.12',
+          uiVersion: null,
+          ops: ['resolve', 'generic.list'],
+          permissions: [],
+          runtimes: ['python'],
+          provides: { generic: { version: 2, hasSearch: false, lists: [] } },
+        },
+        '0.7.12',
+      ),
+      false,
+    );
   });
 
   it('filters by contract role, sandbox permission level, trilingual keywords, and pasted target URLs', () => {
@@ -202,10 +250,23 @@ describe('synced official plugins-index.json catalog mapping & multi-dimensional
       ['webdav'],
     );
 
-    // Pasted URL search resolves hostname against declared domains (including overlapping hosts like t.me)
+    // Pasted URL search resolves hostname against declared HostPatterns (preserving exact vs *. wildcard boundary)
+    assert.equal(matchesPluginDomain('github.com', ['github.com', 'api.github.com']), true);
+    assert.equal(matchesPluginDomain('gist.github.com', ['github.com', 'api.github.com']), false);
+    assert.equal(matchesPluginDomain('www.youtube.com', ['*.youtube.com']), true);
+    assert.equal(matchesPluginDomain('youtube.com', ['*.youtube.com']), false);
+
     assert.deepEqual(
       filterDirectoryEntries(entries, { query: 'https://huggingface.co/Qwen/Qwen3-8B-GGUF' }).map((r) => r.entry.id),
       ['huggingface'],
+    );
+    assert.deepEqual(
+      filterDirectoryEntries(entries, { query: 'https://github.com/solen-app/solen/releases' }).map((r) => r.entry.id),
+      ['github'],
+    );
+    assert.equal(
+      filterDirectoryEntries(entries, { query: 'https://gist.github.com/user/12345' }).some((r) => r.entry.id === 'github'),
+      false,
     );
     assert.deepEqual(
       filterDirectoryEntries(entries, { query: 'https://t.me/solen_app/42' }).map((r) => r.entry.id),
@@ -257,9 +318,13 @@ describe('trilingual portal routes, developer docs honesty, and built static out
     // Must NOT instruct developers to run npm/pnpm install @solen/plugin-sdk as an active command
     assert.doesNotMatch(devView, /(?:npm|pnpm|yarn)\s+(?:install|add)\s+@solen\/plugin-sdk/);
     assert.doesNotMatch(plainSpec, /(?:npm|pnpm|yarn)\s+(?:install|add)\s+@solen\/plugin-sdk/);
+
+    // GenericItem.open download action example must include required "url" field
+    assert.match(devView, /"kind":\s*"download"[\s\S]{0,120}"url":\s*"https:\/\//);
+    assert.match(plainSpec, /\{"kind":\s*"download",\s*"url":\s*"https:\/\/\.\.\."/);
   });
 
-  it('verifies generated HTML hreflang, directory cards, and JSON snapshot when dist/ exists', () => {
+  it('verifies generated HTML hreflang, escaped JSON payload, directory cards, and JSON snapshot when dist/ exists', () => {
     const distRoot = new URL('../dist/', import.meta.url);
     if (!existsSync(new URL('plugins/index.html', distRoot))) {
       return;
@@ -280,6 +345,12 @@ describe('trilingual portal routes, developer docs honesty, and built static out
     }
 
     const zhPluginsHtml = readFileSync(new URL('zh/plugins/index.html', distRoot), 'utf8');
+    const payloadMatch = /<script[^>]*data-pd-payload[^>]*>([\s\S]*?)<\/script>/i.exec(zhPluginsHtml);
+    assert.ok(payloadMatch, 'Missing data-pd-payload JSON script');
+    assert.equal(payloadMatch[1].includes('<'), false, 'Inline JSON payload must escape all < characters');
+    const parsedPayload = JSON.parse(payloadMatch[1]);
+    assert.equal(parsedPayload.length, 6);
+
     for (const id of ['yt-dlp', 'telegram', 'github', 'huggingface', 'webdav', 'gallery']) {
       assert.ok(zhPluginsHtml.includes(`data-plugin-card="${id}"`), `Missing card ${id} in dist/zh/plugins`);
       assert.ok(zhPluginsHtml.includes(`solen://plugins?id=${id}`), `Missing solen:// deep link for ${id}`);

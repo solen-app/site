@@ -80,8 +80,21 @@ const PLUGIN_ENRICHMENT = {
   },
 };
 
+const V1_KNOWN_OPS = ['resolve', 'download', 'claim', 'options', 'key', 'segment', 'search'];
+const V2_KNOWN_OPS = [...V1_KNOWN_OPS, 'login', 'browse', 'logout', 'cleanup'];
+const V3_0712_KNOWN_OPS = [
+  ...V2_KNOWN_OPS,
+  'claims.resolve_url',
+  'storage.roots',
+  'storage.list',
+  'storage.resolve',
+  'generic.search',
+  'generic.list',
+];
+const KNOWN_PERMISSIONS = ['any-host', 'browser-cookies'];
+
 /**
- * 宿主兼容筛选档位定义（与 `solen-plugins/scripts/registry_minisign.py` `HostCompatProfile` 完全对齐）。
+ * 宿主兼容筛选档位定义（与桌面端 `crates/plugin/src/registry.rs` 及 `registry_minisign.py` 选包矩阵完全对齐）。
  */
 export const HOST_COMPAT_PROFILES = {
   all: {
@@ -90,6 +103,9 @@ export const HOST_COMPAT_PROFILES = {
     maxProtocol: 3,
     supportedUiVersions: [1, 2],
     supportedRuntimes: ['python', 'quickjs'],
+    knownOps: V3_0712_KNOWN_OPS,
+    knownPermissions: KNOWN_PERMISSIONS,
+    supportedContracts: { claims: [1], storage: [1], generic: [1] },
   },
   '0.7.12': {
     key: '0.7.12',
@@ -97,6 +113,9 @@ export const HOST_COMPAT_PROFILES = {
     maxProtocol: 3,
     supportedUiVersions: [1, 2],
     supportedRuntimes: ['python', 'quickjs'],
+    knownOps: V3_0712_KNOWN_OPS,
+    knownPermissions: KNOWN_PERMISSIONS,
+    supportedContracts: { claims: [1], storage: [1], generic: [1] },
   },
   '0.7.2': {
     key: '0.7.2',
@@ -104,6 +123,9 @@ export const HOST_COMPAT_PROFILES = {
     maxProtocol: 2,
     supportedUiVersions: [1, 2],
     supportedRuntimes: ['python', 'quickjs'],
+    knownOps: V2_KNOWN_OPS,
+    knownPermissions: KNOWN_PERMISSIONS,
+    supportedContracts: {},
   },
   '0.7.1': {
     key: '0.7.1',
@@ -111,6 +133,9 @@ export const HOST_COMPAT_PROFILES = {
     maxProtocol: 2,
     supportedUiVersions: [1],
     supportedRuntimes: ['python', 'quickjs'],
+    knownOps: V2_KNOWN_OPS,
+    knownPermissions: KNOWN_PERMISSIONS,
+    supportedContracts: {},
   },
   '0.6.1': {
     key: '0.6.1',
@@ -118,6 +143,9 @@ export const HOST_COMPAT_PROFILES = {
     maxProtocol: 1,
     supportedUiVersions: [],
     supportedRuntimes: ['python', 'quickjs'],
+    knownOps: V1_KNOWN_OPS,
+    knownPermissions: KNOWN_PERMISSIONS,
+    supportedContracts: {},
   },
 };
 
@@ -214,11 +242,13 @@ export function matchesCapabilityFilter(release, capability) {
 }
 
 /**
- * 判断单个插件版本是否兼容指定宿主版本档位。
+ * 判断单个插件版本是否兼容指定宿主版本档位（对齐桌面端 `Release::check_compat` 与 `registry_minisign.py`）。
  * @param {{
  *   protocol: number;
  *   minSolenVersion: string | null;
  *   uiVersion: number | null;
+ *   ops?: string[];
+ *   permissions?: string[];
  *   runtimes: string[];
  *   provides?: Record<string, any> | null;
  * }} release
@@ -233,7 +263,7 @@ export function isReleaseCompatibleWithHost(release, hostKey) {
     return false;
   }
   if (hostKey === '0.6.1') {
-    if (release.minSolenVersion !== null || release.uiVersion !== null || release.provides !== null) {
+    if (release.minSolenVersion !== null || release.uiVersion !== null || Boolean(release.provides)) {
       return false;
     }
   } else if (release.minSolenVersion !== null) {
@@ -249,7 +279,35 @@ export function isReleaseCompatibleWithHost(release, hostKey) {
   }
 
   const runtimes = Array.isArray(release.runtimes) ? release.runtimes : ['python'];
-  return runtimes.every((rt) => profile.supportedRuntimes.includes(rt));
+  if (!runtimes.every((rt) => profile.supportedRuntimes.includes(rt))) {
+    return false;
+  }
+
+  const ops = Array.isArray(release.ops) ? release.ops : [];
+  if (!ops.every((op) => profile.knownOps.includes(op))) {
+    return false;
+  }
+
+  const perms = Array.isArray(release.permissions) ? release.permissions : [];
+  if (!perms.every((perm) => profile.knownPermissions.includes(perm))) {
+    return false;
+  }
+
+  if (release.provides && typeof release.provides === 'object') {
+    const supportedContracts = /** @type {Record<string, number[]>} */ (profile.supportedContracts || {});
+    for (const [contractName, spec] of Object.entries(release.provides)) {
+      const allowedVersions = supportedContracts[contractName];
+      if (!Array.isArray(allowedVersions)) {
+        return false;
+      }
+      const ver = spec && typeof spec === 'object' && typeof spec.version === 'number' ? spec.version : 1;
+      if (!allowedVersions.includes(ver)) {
+        return false;
+      }
+    }
+  }
+
+  return true;
 }
 
 /**
@@ -517,15 +575,24 @@ export function parseQueryHostname(rawQuery) {
 }
 
 /**
- * 检查域名是否匹配插件支持的域名集合（精确匹配或严格子域匹配）。
+ * 按桌面端 `HostPattern` 精确/通配规则匹配主机名：
+ * - `"*.example.com"` 仅匹配 `example.com` 的各级严格子域（如 `www.example.com`、`a.b.example.com`），不匹配 `example.com` 自身；
+ * - `"example.com"` 仅精确匹配 `example.com`（不匹配 `gist.example.com` 或 `www.example.com`）。
  * @param {string} hostname
- * @param {string[]} searchHosts
+ * @param {string[]} searchHostPatterns
  */
-export function matchesPluginDomain(hostname, searchHosts) {
-  const target = hostname.toLowerCase().replace(/^www\./, '');
-  for (const domain of searchHosts) {
-    const d = domain.toLowerCase();
-    if (target === d || target.endsWith(`.${d}`) || hostname === d || hostname.endsWith(`.${d}`)) {
+export function matchesPluginDomain(hostname, searchHostPatterns) {
+  const cleanHost = hostname.toLowerCase().replace(/\.+$/, '');
+  if (!cleanHost) return false;
+  for (const rawPattern of searchHostPatterns) {
+    const pat = rawPattern.toLowerCase().replace(/\.+$/, '');
+    if (!pat) continue;
+    if (pat.startsWith('*.')) {
+      const suffix = pat.slice(1); // ".example.com"
+      if (cleanHost.length > suffix.length && cleanHost.endsWith(suffix)) {
+        return true;
+      }
+    } else if (cleanHost === pat) {
       return true;
     }
   }

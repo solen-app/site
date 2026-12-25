@@ -34,7 +34,7 @@ const description = t(
         <ol class="plug-steps">
           <li>{t('Filter by contract role, OS sandbox level, or your Solen version below—or paste any target URL into search.', '在下方按契约能力、沙盒权限或宿主版本筛选，或直接粘贴目标网址查找支持它的插件。', '於下方依契約能力、沙箱權限或主程式版本篩選，或直接貼上目標網址尋找支援的外掛。')}</li>
           <li>{t('Inspect requested permissions, multi-version compatibility, and SHA-256 package digests before opening in Solen.', '展开详情核对权限清单、新旧宿主兼容包版本与 SHA-256 校验摘要。', '展開詳情核對權限清單、新舊主程式相容版本與 SHA-256 雜湊摘要。')}</li>
-          <li>{t('Open Plugins in Solen (or invoke solen://) to review and confirm installation explicitly inside the app.', '通过 solen:// 或主窗口右上角「插件」打开确认页，经应用内显式确认后安装启用。', '透過 solen:// 或主視窗右上角「外掛」開啟確認頁，經應用內明確確認後安裝啟用。')}</li>
+          <li>{t('Open Plugins at the top right of Solen (or use a controlled solen:// link where supported) to review and confirm installation inside the app.', '在主窗口右上角打开「插件」面板搜索编号（支持协议关联的环境亦可唤起受控 solen://），经应用内显式确认后安装启用。', '於主視窗右上角開啟「外掛」面板搜尋編號（支援協定關聯的環境亦可喚起受控 solen://），經應用內明確確認後安裝啟用。')}</li>
         </ol>
         <div class="plug-actions">
           <a class="plug-button" href={routePath(lang, 'download')}>{t('Download Solen', '下载 Solen', '下載 Solen')} ↓</a>
