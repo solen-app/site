@@ -612,14 +612,14 @@ export const HONEST_BOUNDARIES: BoundaryItem[] = [
       'zh-hant': '瀏覽器擴充商店上架、Safari 與 Linux 分發',
     },
     status: {
-      en: 'Chrome & Edge live · Firefox signed',
-      zh: 'Chrome / Edge 已上架 · Firefox 已签名',
-      'zh-hant': 'Chrome / Edge 已上架 · Firefox 已簽署',
+      en: 'Chrome, Edge & Firefox live',
+      zh: 'Chrome / Edge / Firefox 三家商店已上架',
+      'zh-hant': 'Chrome / Edge / Firefox 三家商店已上架',
     },
     detail: {
-      en: 'Chrome Web Store and Microsoft Edge Add-ons are live, and Firefox signed self-hosted .xpi with auto-updates is available; Safari extension and broader Linux packaging are scheduled for 0.7.10.',
-      zh: 'Chrome 应用商店与 Microsoft Edge 官方商店均已正式上架，Firefox 官方签名 .xpi 自托管与自动更新已上线；Safari 扩展与更多 Linux 分发渠道排入 0.7.10。',
-      'zh-hant': 'Chrome 線上應用程式商店與 Microsoft Edge 官方商店皆已正式上架，Firefox 官方簽署 .xpi 自託管與自動更新已上線；Safari 擴充功能與更多 Linux 分發管道排入 0.7.10。',
+      en: 'Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-ons (AMO) are all live with official one-click install and auto-updates, with signed offline packages also available; Safari extension and broader Linux packaging are scheduled for 0.7.10.',
+      zh: 'Chrome 应用商店、Microsoft Edge 官方商店与 Firefox Add-ons（AMO）均已正式上架并支持自动更新，同时保留离线包与签名 XPI 备用；Safari 扩展与更多 Linux 分发渠道排入 0.7.10。',
+      'zh-hant': 'Chrome 線上應用程式商店、Microsoft Edge 官方商店與 Firefox Add-ons（AMO）皆已正式上架並支援自動更新，同時保留離線套件與簽署 XPI 備用；Safari 擴充功能與更多 Linux 分發管道排入 0.7.10。',
     },
   },
   {

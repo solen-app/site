@@ -64,7 +64,7 @@ export const EXTENSION = {
   stores: {
     chrome: 'https://chromewebstore.google.com/detail/solen-browser-extension/coiiepkdgdmgpcjhcnlicfaankpkonli' as string | null,
     edge: 'https://microsoftedge.microsoft.com/addons/detail/ohlknknbajjhbgeinagempjhnpmbpblb' as string | null,
-    firefox: null as string | null,
+    firefox: 'https://addons.mozilla.org/firefox/addon/46c3d07172764ce0bb5a/' as string | null,
   },
 } as const;
 
