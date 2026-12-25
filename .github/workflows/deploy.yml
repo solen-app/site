@@ -27,11 +27,20 @@ jobs:
         run: |
           set -euo pipefail
           gh api repos/solen-app/solen/releases/latest | node scripts/sync-release.mjs
+          curl --fail --silent --show-error --retry 3 --retry-all-errors -L \
+            "https://github.com/solen-app/plugins/releases/download/index/index-v2.json" \
+            | node scripts/sync-plugins-index.mjs
           echo "snapshot=$(jq -c . src/data/release.json)" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
             curl --fail --silent --show-error --retry 2 "https://solenapp.org/release.json" > "$RUNNER_TEMP/live-release.json"
-            matches=$(jq -s 'if length == 2 then .[0] == .[1] else error("Invalid live release snapshot") end' src/data/release.json "$RUNNER_TEMP/live-release.json")
-            if [[ "$matches" == true ]]; then
+            release_matches=$(jq -s 'if length == 2 then .[0] == .[1] else error("Invalid live release snapshot") end' src/data/release.json "$RUNNER_TEMP/live-release.json")
+            plugins_matches=false
+            if curl --fail --silent --show-error --retry 2 "https://solenapp.org/plugins-index.json" > "$RUNNER_TEMP/live-plugins.json" 2>/dev/null; then
+              if jq -e '.version == 2 and (.plugins | type == "array")' "$RUNNER_TEMP/live-plugins.json" >/dev/null 2>&1; then
+                plugins_matches=$(jq -s '.[0] == .[1]' src/data/plugins-index.json "$RUNNER_TEMP/live-plugins.json")
+              fi
+            fi
+            if [[ "$release_matches" == true && "$plugins_matches" == true ]]; then
               expected_ver=$(jq -r .version src/data/release.json)
               live_ver=$(curl --silent --max-time 15 "https://solenapp.org/updates/latest" | jq -r '.version // empty' || true)
               if [[ -n "$live_ver" && "$live_ver" != "$expected_ver" ]]; then
@@ -61,10 +70,15 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
-      - name: Select release for this deployment
+      - name: Select release and sync official plugins index for this deployment
         env:
           RELEASE_SNAPSHOT: ${{ needs.release.outputs.snapshot }}
-        run: echo "$RELEASE_SNAPSHOT" > src/data/release.json
+        run: |
+          set -euo pipefail
+          echo "$RELEASE_SNAPSHOT" > src/data/release.json
+          curl --fail --silent --show-error --retry 3 --retry-all-errors -L \
+            "https://github.com/solen-app/plugins/releases/download/index/index-v2.json" \
+            | node scripts/sync-plugins-index.mjs
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

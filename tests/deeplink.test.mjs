@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   BADGE_SVG_URL,
   buildSolenDeepLink,
+  buildSolenPluginDeepLink,
   detectBrowserFromUA,
   generateBadgeSnippets,
   validateDownloadTarget,
@@ -87,5 +88,38 @@ describe('browser UA detection for extension smart highlight', () => {
       null,
     );
     assert.equal(detectBrowserFromUA(''), null);
+  });
+});
+
+describe('solen://plugins controlled plugin inspection deep links', () => {
+  it('builds zero-auto-install plugin detail deep links for valid plugin IDs and repositories', () => {
+    const res = buildSolenPluginDeepLink('huggingface');
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.pluginId, 'huggingface');
+      assert.equal(res.repository, 'solen-app/plugins');
+      assert.equal(res.deepLink, 'solen://plugins?id=huggingface&repo=solen-app%2Fplugins');
+      assert.doesNotMatch(res.deepLink, /install|auto|download/i);
+    }
+
+    const customRepo = buildSolenPluginDeepLink('yt-dlp', 'example-org/custom-plugins');
+    assert.equal(customRepo.ok, true);
+    if (customRepo.ok) {
+      assert.equal(customRepo.deepLink, 'solen://plugins?id=yt-dlp&repo=example-org%2Fcustom-plugins');
+    }
+  });
+
+  it('rejects malformed plugin IDs and unsafe repository identifiers', () => {
+    for (const badId of ['', 'Uppercase', '../escape', 'a/b', '-leading-dash', 'space id', 'a'.repeat(65)]) {
+      const res = buildSolenPluginDeepLink(badId);
+      assert.equal(res.ok, false, `Expected failure for pluginId=${badId}`);
+      if (!res.ok) assert.equal(res.reason, 'invalid_plugin_id');
+    }
+
+    for (const badRepo of ['only-one-part', 'a/b/c', '../plugins', 'owner/..', 'owner/.', 'owner/repo with space']) {
+      const res = buildSolenPluginDeepLink('github', badRepo);
+      assert.equal(res.ok, false, `Expected failure for repository=${badRepo}`);
+      if (!res.ok) assert.equal(res.reason, 'invalid_repository');
+    }
   });
 });
