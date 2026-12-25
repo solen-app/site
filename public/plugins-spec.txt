@@ -1,8 +1,8 @@
-# Solen Plugin Developer Specification (Protocol v1 & v2, Declarative UI v1 & v2)
-# Self-contained guide for human developers and AI coding assistants.
-# Canonical spec: https://github.com/solen-app/solen/blob/main/PLUGINS.md
-# Official plugin repository: https://github.com/solen-app/plugins
-# Standalone helper & wheel locker: https://raw.githubusercontent.com/solen-app/solen/main/crates/plugin/src/solen_plugin.py
+# Solen Plugin Developer Specification (Protocol v1, v2 & v3 `provides` Contracts)
+# Self-contained guide for human developers and AI coding assistants (Updated for Solen v0.7.12).
+# Canonical protocol spec: https://github.com/solen-app/solen/blob/main/PLUGINS.md
+# Official plugin repository & local CLI (`scripts/plugin_dev.py`): https://github.com/solen-app/plugins
+# Standalone Python 3.13 SDK & wheel locker: https://raw.githubusercontent.com/solen-app/solen/main/crates/plugin/src/solen_plugin.py
 
 ---
 
@@ -333,3 +333,41 @@ jobs:
 ```
 
 Push to `main` to publish `index.json` and `index-v2.json` under the `index` Release. Users add `<owner>/<repo>` manually under `Plugins -> Plugin Repositories` in Solen and review source, commit and permissions before installing.
+
+---
+
+## 8. Protocol v3 (`provides` Contracts · Solen v0.7.12+) & Local Dev Toolchain
+
+Starting in **Solen v0.7.12**, plugins targeting native workspaces (`Browse / Places` and the `⌘K` unified paste & search overlay) declare `"protocol": 3`, `"min_solen_version": "0.7.12"`, and a non-empty `"provides"` object in `plugin.json` (optional `"badge"`: 1–4 ASCII alnum chars; optional `"icon"`: relative raster `.png`/`.jpg`/`.jpeg`/`.webp` path).
+
+### 8.1 Three Active `provides` Contracts in v0.7.12
+1. **`provides.claims`** (URL parsing layer; requires `"claims.resolve_url"` in `ops`, plus `"resolve"` for task download preparation):
+   - Manifest: `{"version": 1, "hosts": ["example.org"], "patterns": ["^https://..."], "any_host"?: false, "ask"?: false, "refuse"?: "drm"}`
+   - Handler (`@plugin.on_resolve_url`): receives `{"url": "..."}` and returns **either** `download_items([...])` (`{"download": [...]}`) **or** a container reference `open_storage(root, path, account=...)` / `open_generic(target, account=...)`.
+2. **`provides.storage`** (Native Places directory & chat media tree; requires `"storage.roots"`, `"storage.list"`, `"storage.resolve"` in `ops`, plus `"login"` when `"accounts": true`):
+   - `@plugin.on_storage_roots`: returns `{"roots": [{"id": "...", "name": "...", "kind": "folder" | "chat" | "group" | "topic"}]}`
+   - `@plugin.on_storage_list`: receives `root`, `path`, optional `cursor` (<= 256 UTF-8 bytes); returns `{"entries": [{"name", "path", "dir": bool, "size"?, "mtime"?, "mime"?, "duration"?, "resolution"?, "thumb"?}], "next"?: "..."}`
+   - `@plugin.on_storage_resolve`: receives `root`, `path`; returns `{"url": "https://...", "headers"?: {...}}`
+3. **`provides.generic`** (Structured lists & `⌘K` search; requires `"generic.list"` in `ops`, `"generic.search"` if `"search"` declared, `"login"` if any list sets `"requires_account": true`):
+   - `@plugin.on_generic_search` (`q`, `filters`, `cursor`) & `@plugin.on_generic_list` (`target`, `cursor`, optional `tab`, `filters`) return a `GenericPage`:
+     - `view`: `"rows" | "grid" | "chips"` (chip titles > 6 chars fall back to `rows`)
+     - `columns`: <= 3 keys from the 15-key closed `AttrKeyName` vocabulary: `size` (bytes), `duration` (sec), `updated_at` (ISO 8601), `year`, `episodes`, `files`, `seeders`, `leechers`, `downloads`, `likes`, `stars` (int), `resolution`, `language` (BCP 47), `region`, `license` (SPDX).
+     - `tabs.options` <= 12, `filters` <= 4, `header.description` <= 600 chars, `next_cursor` <= 256 bytes.
+     - `Item`: `id`, `title`, optional `subtitle`, `image`: `{"url": "https://...", "aspect": "poster"|"wide"|"square"|"icon"}`, `badges` (<= 3, each <= 12 chars), `attrs`, `identities` (`infohash`|`sha256`|`imdb`|`tmdb`|`douban`), `open` (`{"kind": "download", "url": "https://...", "headers"?: {...}, "expected_checksum"?: "sha256:..."}` | `{"kind": "page", "target": "..."}` | `{"kind": "expand", "target": "..."}`).
+   - Note: `UiView` (`ui: {"version": 2, "entries": []}`) remains active in Protocol v3 for `login` forms / QR codes.
+
+### 8.2 Controlled Thumbnails (`cache://`) & In-Memory Browser Cookies
+- Public `https://` images are loaded via Solen's credential-free SSRF-guarded proxy. Private thumbnails requiring authentication must be written to `ctx.cache_dir` and returned as `cache://<relative_path>` (`1..=512` bytes, raster image, no leading `/`, `..`, `\`, or query string; isolated per `(plugin_id, account_id)`).
+- Host can inject authorized domain cookies purely in memory via `req["cookies"]` across `resolve`, `download`, and Protocol v3 contract calls without requiring the unsandboxed `"browser-cookies"` permission.
+
+### 8.3 Local CLI Toolchain (`solen-app/plugins/scripts/plugin_dev.py`)
+```sh
+uv run python scripts/plugin_dev.py init <id> --dir plugins --host example.com --name "..." --name-zh-hant "..." --name-en "..." [--with-login]
+uv run python scripts/plugin_dev.py dev plugins/<id>
+uv run python scripts/plugin_dev.py preview plugins/<id> --locale zh-Hans --html-out dist/preview.html
+uv run python scripts/plugin_dev.py pack plugins/<id> --out-dir dist/local
+SOLEN_CORE_DIR=../solen bash scripts/check.sh
+```
+
+### 8.4 Roadmap Boundary (v0.9.0 / v0.9.x — Not Active Yet in v0.7.12)
+- `@solen/plugin-sdk` (TypeScript SDK on QuickJS-NG `host.*` bindings), `provides.video` (Video workspace & multi-site instances), `provides.torrent`, post-processing hooks, and cloud-offload protocol are scheduled for **Solen v0.9.0 / v0.9.x** and are NOT published on npm today. Build plugins with the bundled Python 3.13 `solen_plugin` SDK.

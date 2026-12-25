@@ -17,19 +17,19 @@ const repoUrl = RELEASE.pluginsRepoUrl;
 <section class={`plugin-showcase ${compact ? 'is-compact' : ''}`} aria-labelledby={headingId}>
   <div class="ps-head">
     <div>
-      <p class="eyebrow">{t('Official plugin catalog', '官方合规插件橱窗', '官方合規外掛櫥窗')}</p>
+      <p class="eyebrow">{t('Official plugin catalog · Protocol v3', '官方合规插件橱窗 · 协议第 3 版', '官方合規外掛櫥窗 · 協定第 3 版')}</p>
       <h2 id={headingId}>
         {t(
-          'Native UI inside OS sandboxes. Install only what you need.',
-          '原生声明式界面与 OS 沙盒隔离，按需扩展来源。',
-          '原生宣告式介面與 OS 沙箱隔離，按需擴充下載來源。',
+          'Native workspaces inside OS sandboxes. Install only what you need.',
+          '原生功能区契约与三端 OS 沙盒隔离，按需扩展来源。',
+          '原生功能區契約與三端 OS 沙箱隔離，按需擴充下載來源。',
         )}
       </h2>
     </div>
     <div class="ps-head-links">
       <a class="read" href={compact ? basePluginsPath : `${repoUrl}/tree/main/plugins`}>
         {compact
-          ? t('Open full plugin catalog', '查看完整插件说明', '檢視完整外掛說明')
+          ? t('Search & filter official plugins', '打开在线插件检索目录', '開啟線上外掛檢索目錄')
           : t('Browse solen-app/plugins on GitHub', '在 GitHub 查看官方插件仓', '於 GitHub 檢視官方外掛儲存庫')} →
       </a>
     </div>
@@ -49,17 +49,33 @@ const repoUrl = RELEASE.pluginsRepoUrl;
   <div class="ps-grid">
     {OFFICIAL_PLUGINS.map((plugin) => {
       const targetHref = plugin.href(basePluginsPath, repoUrl);
+      const localizedName = plugin.name[lang];
       return (
-        <article class={`ps-card ${plugin.status === 'available' ? 'is-live' : 'is-upcoming'}`}>
+        <article class="ps-card is-live">
           <div class="ps-card-top">
-            <div>
-              <h3>{plugin.name}</h3>
-              <p class="ps-version mono">{plugin.versionLabel[lang]}</p>
+            <div class="ps-brand">
+              {plugin.iconPath ? (
+                <img
+                  class="ps-icon"
+                  src={plugin.iconPath}
+                  alt=""
+                  width="38"
+                  height="38"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span class="ps-monogram mono" aria-hidden="true">{plugin.badge}</span>
+              )}
+              <div>
+                <h3>{localizedName}</h3>
+                <p class="ps-version mono">{plugin.versionLabel[lang]}</p>
+              </div>
             </div>
             <span class={`ps-badge mono ${plugin.sandboxed ? 'is-sandbox' : 'is-unsandboxed'}`}>
               {plugin.sandboxed
                 ? t('OS Sandboxed', 'OS 沙盒', 'OS 沙箱')
-                : t('Unsandboxed', '未启用沙盒', '未啟用沙箱')}
+                : t('No sandbox', '未隔离', '未隔離')}
             </span>
           </div>
 
@@ -99,7 +115,8 @@ const repoUrl = RELEASE.pluginsRepoUrl;
     font: 13px/1.5 var(--font-mono);
     color: var(--accent);
   }
-  :global(html:lang(zh)) .eyebrow {
+  :global(html:lang(zh-CN)) .eyebrow,
+  :global(html:lang(zh-Hant)) .eyebrow {
     letter-spacing: 0.08em;
     font-size: 14px;
   }
@@ -126,7 +143,8 @@ const repoUrl = RELEASE.pluginsRepoUrl;
     letter-spacing: -0.04em;
     max-width: 24ch;
   }
-  :global(html:lang(zh)) .ps-head h2 {
+  :global(html:lang(zh-CN)) .ps-head h2,
+  :global(html:lang(zh-Hant)) .ps-head h2 {
     letter-spacing: -0.025em;
     line-height: 1.24;
   }
@@ -165,15 +183,42 @@ const repoUrl = RELEASE.pluginsRepoUrl;
   .ps-card.is-live {
     border-top-color: var(--accent-edge);
   }
-  .ps-card.is-upcoming {
-    background: var(--sunken);
-  }
   .ps-card-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
     margin-bottom: 12px;
+  }
+  .ps-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ps-icon {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--rule);
+    background: var(--moon);
+    object-fit: cover;
+  }
+  .ps-monogram {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-ctrl);
+    border: 1px solid var(--outline);
+    background: linear-gradient(180deg, var(--accent-wash-hi), var(--accent-wash-lo)), var(--moon);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
   }
   .ps-card h3 {
     margin: 0;
@@ -184,7 +229,7 @@ const repoUrl = RELEASE.pluginsRepoUrl;
     color: var(--ink);
   }
   .ps-version {
-    margin: 4px 0 0;
+    margin: 3px 0 0;
     font-size: 12px;
     color: var(--ink-3);
   }

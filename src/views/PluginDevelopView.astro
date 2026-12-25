@@ -3,127 +3,1005 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { RELEASE, routePath, tr, type Lang } from '../data/site';
 import '../styles/plugins.css';
 
-interface Props { lang: Lang }
+interface Props {
+  lang: Lang;
+}
+
 const { lang } = Astro.props;
 const t = (en: string, zh: string, zhHant: string) => tr(lang, en, zh, zhHant);
 const base = routePath(lang, 'plugins');
-const spec = RELEASE.repoUrl + '/blob/' + RELEASE.tag + '/PLUGINS.md';
-const source = RELEASE.pluginsRepoUrl + '/tree/a761ed525c1a0af9b828a529ec842201c652532d/plugins/example';
-const sample = new URL('https://example.test/jump/eclipse');
-sample.searchParams.set('to', 'https://solenapp.org/sample/eclipse/eclipse.mp4');
+const specUrl = `${RELEASE.repoUrl}/blob/${RELEASE.tag}/PLUGINS.md`;
+const sdkUrl = `https://raw.githubusercontent.com/solen-app/solen/${RELEASE.tag}/crates/plugin/src/solen_plugin.py`;
+const pluginsRepo = RELEASE.pluginsRepoUrl;
 const kit = '/kits/solen-plugin-example.zip';
-const transcript = '$ python3.13 run_example.py\n\nhello    example 1.0.0\nresolve  100  mp4-720  1280x720  http';
+
 const description = t(
-  'Run a Python plugin, choose a native UI version for Protocol v2, and publish to the Solen catalog or your own GitHub repository.',
-  '运行 Python 示例插件，选择适合的原生界面版本，将插件发布到 Solen 目录或自己的 GitHub 仓库。',
-  '執行 Python 範例外掛、選擇適合的協定第 2 版原生介面，並將外掛發布至 Solen 目錄或自有 GitHub 儲存庫。',
+  'Official Solen Plugin Developer Documentation: Protocol v3 provides contracts (claims, storage, generic), bundled Python 3.13 SDK (solen_plugin.py), plugin_dev.py local hot-reload & UI preview, OS sandbox security rules, and dual-index minisign publishing.',
+  'Solen 官方插件开发者文档站：协议第 3 版 provides 契约体系（claims、storage、generic）、Python 3.13 SDK（solen_plugin.py）、plugin_dev.py 脚手架与隔离热重载预览、OS 沙盒安全红线及 index-v2.json 打包上架规范。',
+  'Solen 官方外掛開發者文件站：協定第 3 版 provides 契約體系（claims、storage、generic）、Python 3.13 SDK（solen_plugin.py）、plugin_dev.py 鷹架與隔離熱重載預覽、OS 沙箱安全紅線及 index-v2.json 打包上架規範。',
 );
+
+const tocSections = [
+  ['architecture', t('Architecture & Layers', '架构概览与三层模型', '架構概覽與三層模型')],
+  ['quickstart', t('1. 15-Min Quickstart', '1. 15 分钟快速上手', '1. 15 分鐘快速上手')],
+  ['contracts', t('2. provides Contracts', '2. provides 契约详解', '2. provides 契約詳解')],
+  ['sdk', t('Python SDK Reference', 'solen_plugin SDK 参考', 'solen_plugin SDK 參考')],
+  ['security', t('3. Auth & Sandbox Rules', '3. 认证、锁包与沙盒红线', '3. 認證、鎖定與沙箱紅線')],
+  ['publish', t('4. Pack & PR Publishing', '4. 打包、兼容与上架规范', '4. 打包、相容與上架規範')],
+  ['roadmap', t('5. v0.9.0 Roadmap Preview', '5. v0.9.0 路线图预览', '5. v0.9.0 路線圖預覽')],
+] as const;
+
+const codeQuickstart = `# 1. Clone the official plugin repository (set SOLEN_CORE_DIR to a solen-app/solen checkout)
+git clone https://github.com/solen-app/plugins.git
+cd plugins
+
+# 2. Scaffold a trilingual plugin skeleton (Protocol v2 + ui.version = 2 baseline; add --with-login for auth)
+uv run python scripts/plugin_dev.py init my-source \\
+  --dir plugins \\
+  --host example.com \\
+  --name "示例数据源" \\
+  --name-zh-hant "範例資料源" \\
+  --name-en "Example Source"
+
+# 3. Run in an isolated temp data_dir with live hot-reload & auto-redacted wire logs
+uv run python scripts/plugin_dev.py dev plugins/my-source
+
+# 4. Offline-validate declarative UiView (<= 256 KiB, <= 16 blocks, <= 32 inputs) & export static HTML preview
+uv run python scripts/plugin_dev.py preview plugins/my-source --locale zh-Hans --html-out dist/preview.html
+
+# 5. Deterministic double-zip verification & full quality gate (ruff, mypy, basedpyright, pytest, zero suppressions)
+uv run python scripts/plugin_dev.py pack plugins/my-source --out-dir dist/local
+SOLEN_CORE_DIR=../solen bash scripts/check.sh
+
+# 6. Verify real OS sandbox handshake & offline claims.tests.json assertions via solen-plugin
+cargo run --manifest-path ../solen/Cargo.toml -p solen-plugin --bin plugin-check -- plugins/my-source`;
+
+const codeManifestV3 = `{
+  "protocol": 3,
+  "id": "my-hub",
+  "min_solen_version": "0.7.12",
+  "name": "示例模型库",
+  "badge": "MH",
+  "icon": "icon.png",
+  "name_i18n": {
+    "zh-Hans": "示例模型库",
+    "zh-Hant": "範例模型庫",
+    "en": "Example Hub"
+  },
+  "version": "0.2.0",
+  "description": "搜索公开仓库与发行资产，支持自动带入 SHA-256 校验。",
+  "description_i18n": {
+    "zh-Hans": "搜索公开仓库与发行资产，支持自动带入 SHA-256 校验。",
+    "zh-Hant": "搜尋公開儲存庫與發行資產，支援自動帶入 SHA-256 校驗。",
+    "en": "Search public repositories and release assets with automatic SHA-256 checksums."
+  },
+  "author": "your-github-handle",
+  "entry": "main.py",
+  "ops": [
+    "resolve",
+    "login",
+    "logout",
+    "claims.resolve_url",
+    "generic.search",
+    "generic.list"
+  ],
+  "runtimes": ["python"],
+  "permissions": [],
+  "session": { "mode": "multiplex", "scope": "account" },
+  "ui": { "version": 2, "entries": [] },
+  "provides": {
+    "claims": {
+      "version": 1,
+      "hosts": ["hub.example.org", "*.hub.example.org"],
+      "patterns": ["^https?://(?:[a-z0-9-]+\\\\.)*hub\\\\.example\\\\.org/repos/[^/?#]+/[^/?#]+"]
+    },
+    "generic": {
+      "version": 1,
+      "search": { "filters": [] },
+      "lists": [
+        {
+          "id": "starred",
+          "title": "我的星标",
+          "title_i18n": { "zh-Hans": "我的星标", "zh-Hant": "我的星標", "en": "My Starred" },
+          "requires_account": true
+        }
+      ]
+    }
+  }
+}`;
+
+const codeStoragePy = `from collections.abc import Mapping
+from pathlib import Path
+from solen_plugin import (
+    AccountRequiredError,
+    Context,
+    Plugin,
+    StorageEntry,
+    StorageListPage,
+    download_items,
+    fail,
+    open_storage,
+)
+
+plugin = Plugin.from_manifest(Path(__file__).with_name("plugin.json"))
+
+
+@plugin.on_hello
+def check(_ctx: Context) -> str | None:
+    return None
+
+
+@plugin.on_resolve_url
+def resolve_url(ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    url = str(req.get("url") or "").strip()
+    if url.endswith("/"):
+        # Directory container -> open directly inside Solen's native Places workspace
+        return open_storage("default", "datasets/2026", account=ctx.account_id)
+    return download_items([
+        {"id": "weights-q4", "title": "model-q4_k_m.gguf", "url": url, "size": 4_831_838_208}
+    ])
+
+
+@plugin.on_storage_roots
+def storage_roots(ctx: Context, _req: Mapping[str, object]) -> Mapping[str, object]:
+    if not ctx.account_id:
+        raise AccountRequiredError("请先连接存储账号", reason="missing")
+    return {
+        "roots": [
+            {"id": "default", "name": "主存储卷", "kind": "folder"}  # folder | chat | group | topic
+        ]
+    }
+
+
+@plugin.on_storage_list
+def storage_list(ctx: Context, req: Mapping[str, object]) -> StorageListPage:
+    ctx.check_cancelled()
+    _root = str(req.get("root") or "default")
+    rel_path = str(req.get("path") or "").strip("/")
+    entries: list[StorageEntry] = [
+        {
+            "name": "model-q4_k_m.gguf",
+            "path": f"{rel_path}/model-q4_k_m.gguf".strip("/"),
+            "dir": False,
+            "size": 4_831_838_208,
+            "mtime": "2026-12-24T12:00:00Z",
+            "thumb": "cache://thumbs/model-card.jpg",  # Sandboxed cache:// or https://
+        }
+    ]
+    return {"entries": entries}
+
+
+@plugin.on_storage_resolve
+def storage_resolve(_ctx: Context, req: Mapping[str, object]) -> Mapping[str, object]:
+    rel_path = str(req.get("path") or "").strip("/")
+    if not rel_path:
+        fail("other", "文件路径不能为空")
+    return {"url": f"https://files.example.org/{rel_path}", "headers": {"User-Agent": "Solen-Plugin/0.2"}}
+
+
+if __name__ == "__main__":
+    plugin.run()`;
+
+const codeGenericPy = `from collections.abc import Mapping
+from solen_plugin import Context, GenericItem, GenericPage, Plugin, as_mapping
+
+@plugin.on_generic_search
+def generic_search(_ctx: Context, req: Mapping[str, object]) -> GenericPage:
+    query = str(req.get("q") or "").strip()
+    _filters = as_mapping(req.get("filters")) or {}
+    items: list[GenericItem] = [
+        {
+            "id": "repo:solen-app/solen",
+            "title": "solen-app/solen",
+            "subtitle": f"Matched query: {query}" if query else "Native cross-platform downloader",
+            "image": {"url": "https://avatars.githubusercontent.com/u/1?v=4", "aspect": "icon"},
+            "badges": ["Rust", "MIT"],  # <= 3 badges, each <= 12 chars
+            "attrs": {                   # Closed vocabulary: stars, size, updated_at, license, ...
+                "stars": 1280,
+                "updated_at": "2026-12-25T10:00:00Z",
+                "license": "MIT",
+            },
+            "open": {"kind": "page", "target": "repo:solen-app/solen"},
+        }
+    ]
+    return {
+        "title": "搜索结果",
+        "view": "rows",                  # "rows" | "grid" | "chips"
+        "columns": ["stars", "license", "updated_at"],  # <= 3 columns from closed vocabulary
+        "select": "none",
+        "sections": [{"items": items}],
+    }
+
+
+@plugin.on_generic_list
+def generic_list(_ctx: Context, req: Mapping[str, object]) -> GenericPage:
+    target = str(req.get("target") or "")
+    return {
+        "title": target,
+        "view": "rows",
+        "columns": ["size", "updated_at"],
+        "select": "multi",
+        "path": [{"label": "solen-app/solen", "target": "repo:solen-app/solen"}],
+        "sections": [
+            {
+                "title": "v0.7.12 Assets",
+                "items": [
+                    {
+                        "id": "asset:macos-arm64",
+                        "title": "Solen_0.7.12_aarch64.dmg",
+                        "badges": ["macOS", "arm64"],
+                        "attrs": {"size": 46_137_344, "updated_at": "2026-12-25T08:00:00Z"},
+                        "identities": {"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+                        "open": {
+                            "kind": "download",
+                            "url": "https://github.com/solen-app/solen/releases/download/v0.7.12/Solen_0.7.12_aarch64.dmg",
+                            "expected_checksum": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        },
+                    }
+                ],
+            }
+        ],
+    }`;
+
+const codeLockfileCli = `# 1. Generate cross-platform wheel lockfiles for all declared channels -> locks/<channel>.json
+#    Targets: any + aarch64-apple-darwin + x86_64-unknown-linux-gnu + x86_64-pc-windows-msvc
+python3.13 -I -X utf8 build/sdk/solen_plugin.py lock plugins/<id>
+
+# 2. Verify files.pythonhosted.org allowlist, PyPI PEP 691 SHA-256 digests, PEP 425 tags & offline pip install
+python3.13 -I -X utf8 build/sdk/solen_plugin.py verify-lock plugins/<id> \\
+  --channel stable \\
+  --install-dir /tmp/solen-lock-audit
+
+# 3. (Local unpacked folder testing only — do NOT commit requirements.lock.json to Git)
+python3.13 -I -X utf8 build/sdk/solen_plugin.py lock plugins/<id> \\
+  --channel stable \\
+  --output plugins/<id>/requirements.lock.json`;
+
+const codeWorkflowReuse = `# .github/workflows/verify.yml — PR sandbox verification & deterministic double-zip diff
+name: verify
+on: [pull_request]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  verify:
+    uses: solen-app/plugins/.github/workflows/verify.yml@main
+
 ---
-<BaseLayout lang={lang} page="plugins" title={t('Build your first Solen plugin', '开发第一个 Solen 插件', '開發第一個 Solen 外掛')} description={description}>
-  <article class="plug-page wrap">
-    <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航', '導覽路徑')}><a href={base}>{t('Plugins', '插件目录', '外掛目錄')}</a><span aria-hidden="true">/</span>{t('Developer guide', '开发指南', '開發指南')}</nav>
-    <header class="plug-hero plug-detail-hero">
-      <div>
-        <h1>{lang === 'en' ? 'Build your first plugin.' : lang === 'zh' ? <>写出<br /><span class="nowrap">第一个</span>插件。</> : <>寫出<br /><span class="nowrap">第一個</span>外掛。</>}</h1>
-        <p class="plug-lead">{t('Teach Solen to read a page from your site. The official Python example resolves a page into an MP4 format. Run it locally, then load the same code in Solen.', '让 Solen 识别你的网站。官方 Python 示例演示如何从一个网页地址返回 MP4 格式。先在终端运行，再把同一份代码载入桌面端。', '讓 Solen 辨識你的網站。官方 Python 範例示範如何從網頁網址解析出 MP4 格式；先在終端機執行，再將同一份程式碼載入桌面端。')}</p>
-        <div class="plug-actions">
-          <a class="plug-button" href={kit} download>{t('Download example + SDK', '下载示例与 SDK', '下載範例與 SDK')} <span aria-hidden="true">↓</span></a>
-          <a class="plug-link" href={source}>{t('Example source', '示例源码', '範例原始碼')} <span aria-hidden="true">↗</span></a>
-        </div>
-      </div>
-      <figure class="plug-terminal">
-        <figcaption>run_example.py</figcaption>
-        <pre><code set:text={transcript}></code></pre>
-      </figure>
-    </header>
-    <section class="plug-section plug-info" id="run">
-      <h2>{t('Run the example', '运行官方示例', '執行官方範例')}</h2>
-      <div><p>{t('Unzip the download and open a terminal in the folder containing run_example.py. With Python 3.13 installed, run the command for your system. The example uses only the standard library and resolves the test URL offline.', '解压后，在含有 run_example.py 的目录打开终端。安装 Python 3.13 后，运行适合当前系统的命令。示例仅用标准库，可以离线解析测试地址。', '解壓縮後，於包含 run_example.py 的資料夾開啟終端機。安裝 Python 3.13 後執行對應系統的指令。範例僅使用標準函式庫，可離線解析測試網址。')}</p>
-        <div class="plug-commands"><div><span>macOS / Linux</span><code>python3.13 run_example.py</code></div><div><span>Windows</span><code>py -3.13 run_example.py</code></div></div>
-        <p>{t('The first line is the plugin’s handshake. The second reports the media ID, format ID, dimensions and protocol from the reply to https://example.test/v/100.', '第一行显示握手返回的插件编号和版本。第二行来自对 https://example.test/v/100 的解析响应，依次列出媒体编号、格式编号、尺寸和协议。', '第一行為交握回傳的外掛編號與版本；第二行來自 https://example.test/v/100 的解析回應，依序列出媒體編號、格式編號、尺寸與協定。')}</p>
-      </div>
-    </section>
-    <section class="plug-section plug-info" id="use">
-      <h2>{t('Download the sample in Solen', '在 Solen 里下载样片', '在 Solen 中下載樣片')}</h2>
-      <div><p>{t('Open Plugins → Manual install → Local folder in Solen. Select the extracted example folder containing plugin.json. Paste the link below into the main window. If Solen asks for confirmation, check the filename and folder before starting.', '打开「插件 → 手动安装 → 本地目录」，选中解压后含有 plugin.json 的 example 文件夹。在主窗口粘贴下方链接。如果出现确认页，核对文件名和保存目录后再开始下载。', '於 Solen 開啟「外掛 → 手動安裝 → 本機資料夾」，選取含 plugin.json 的 example 資料夾。在主視窗貼上下方連結；若出現確認頁，核對檔名與儲存資料夾後即可開始下載。')}</p>
-        <div class="plug-copy-box"><code data-example-url>{sample.href}</code><button class="plug-copy" hidden aria-live="polite" data-example-copy data-copy-text={sample.href} data-copy-label={t('Copy URL', '复制网址', '複製網址')} data-copied-label={t('Copied', '已复制', '已複製')}>{t('Copy URL', '复制网址', '複製網址')}</button></div>
-        <p>{t('Here the same plugin returns a redirect. It reads the target from the share link’s to parameter and hands the sample URL to Solen’s file downloader.', '这次示例插件返回重定向地址。它从分享链接的 to 参数中取出样片直链，交给 Solen 下载文件。', '此範例會回傳重新導向網址，由分享連結的 to 參數取出樣片直連網址並交給 Solen 下載。')}</p>
-      </div>
-    </section>
-    <section class="plug-section plug-info" id="protocol">
-      <h2>{t('Adapt it to your site', '接入自己的站点', '接入自己的網站')}</h2>
-      <div>
-        <p><strong>plugin.json</strong> · {t('Give your plugin an ID matching its folder name, declare claims for supported hosts and paths, and add matching/non-matching assertions in claims.tests.json. Plugins targeting 0.7.0 capabilities (trilingual *_i18n labels, Protocol v2, ui or session) must set min_solen_version to "0.7.0" or higher; pure 0.6.x-compatible Protocol v1 packages omit it.', '指定与目录同名的插件编号，在 claims 中声明支持的域名与路径，并在 claims.tests.json 中编写应匹配与应跳过的用例。使用 0.7.0 能力（三语 *_i18n 译文、协议第 2 版、ui 或 session）的清单必须声明 min_solen_version（不低于 "0.7.0"）；纯 0.6.x 兼容的协议 v1 包省略该字段。', '指定與資料夾同名的外掛編號，於 claims 宣告支援的網域與路徑，並在 claims.tests.json 撰寫應比對與應跳過案例。使用 0.7.0 能力（三語 *_i18n 譯文、協定第 2 版、ui 或 session）的清單須宣告 min_solen_version（不低於 "0.7.0"）；純 0.6.x 相容的協定 v1 套件則省略此欄位。')}</p>
-        <p><strong>main.py</strong> · {t('Return media and formats, a redirect or a list of entries from resolve. Include size in bytes when known. Solen handles standard HTTP and HLS formats. For custom transports, declare the download operation and set download to "plugin" on the format.', '在 resolve 中返回媒体格式、重定向地址或条目列表。已知准确大小时，用 size 指明字节数。标准 HTTP 和 HLS 格式由 Solen 下载。专有协议需要声明 download 操作，并将对应格式的 download 设为 "plugin"。', '於 resolve 回傳媒體格式、重新導向網址或項目清單。已知精確大小時請以 size 標註位元組數。標準 HTTP 與 HLS 由 Solen 下載；專有協定請宣告 download 操作並將格式的 download 設為 "plugin"。')}</p>
-        <p><strong>{t('Dependencies', '第三方依赖', '第三方相依套件')}</strong> · {t('Declare PyPI requirements in requires. Use solen_plugin.py lock and verify-lock to generate and audit cross-platform wheel lockfiles (only files.pythonhosted.org wheels verified by SHA-256) before publishing.', '在 requires 中声明 PyPI 依赖，发布前用 solen_plugin.py 的 lock 与 verify-lock 生成并核验三平台 wheel 锁定文件（仅允许经 SHA-256 校验的 files.pythonhosted.org 预编译包）。', '在 requires 宣告 PyPI 相依套件，發布前使用 solen_plugin.py 的 lock 與 verify-lock 產生並稽核三平台 wheel 鎖定檔（僅允許經 SHA-256 驗證的 files.pythonhosted.org 預編譯套件）。')}</p>
-        <div class="plug-actions">
-          <a class="plug-link" href="/plugins-spec.txt">{t('Plain-text protocol reference', '协议 v1 / v2 纯文本开发参考', '協定 v1 / v2 純文字開發參考')} <span aria-hidden="true">→</span></a>
-          <a class="plug-link" href={spec}>{t('PLUGINS.md on GitHub', 'GitHub 上的 PLUGINS.md', 'GitHub 上的 PLUGINS.md')} <span aria-hidden="true">↗</span></a>
-          <button hidden class="plug-link plug-copy-spec" type="button" data-success={t('Reference copied.', '已复制开发参考。', '已複製開發參考。')} data-failure={t('Copy failed. Open the plain-text reference to select and copy it.', '复制失败，请打开纯文本开发参考手动复制。', '複製失敗，請開啟純文字開發參考手動複製。')}>{t('Copy reference for AI', '复制开发参考给 AI', '複製開發參考給 AI')}</button>
-        </div>
-        <p class="plug-status" role="status" aria-live="polite"></p>
-      </div>
-    </section>
-    <section class="plug-section plug-info" id="protocol-v2">
-      <h2>{t('Protocol v2 and native UI', '协议第 2 版与原生界面', '協定第 2 版與原生介面')}</h2>
-      <div>
-        <p>{t(
-          'With protocol set to 2, declare login or browse in ops and choose the UI version in ui.version. Solen 0.7.0 and 0.7.1 support UI v1. Solen 0.7.2 supports both v1 and v2.',
-          '使用协议第 2 版时，在 ops 中声明需要的 login 或 browse 操作，用 ui.version 指定界面版本。Solen 0.7.0 和 0.7.1 支持界面第 1 版，0.7.2 同时支持第 1 版和第 2 版。',
-          '使用協定第 2 版時，在 ops 宣告所需的 login 或 browse 操作，並以 ui.version 指定介面版本。Solen 0.7.0 與 0.7.1 支援介面第 1 版，0.7.2 同時支援第 1 版與第 2 版。',
-        )}</p>
-        <div class="plug-grid-2">
-          <div class="plug-card plug-card-lit">
-            <span class="plug-meta">{t('ui.version · 1 or 2', 'ui.version · 1 或 2', 'ui.version · 1 或 2')}</span>
-            <h3>{t('Declarative login & browse', '声明式登录与浏览', '宣告式登入與瀏覽')}</h3>
-            <p>{t(
-              'Both versions support notes, forms and single-choice lists. Only login can request a password or verification code, or display a QR code. In UI v2, browse can add navigation, filters, avatars and multi-select lists.',
-              '两版均支持提示、表单和单选列表。只有 login 可使用密码、验证码和二维码。界面第 2 版的 browse 还支持分栏导航、即时筛选、头像和多选列表。',
-              '兩版皆支援提示、表單與單選清單；僅 login 可要求密碼、驗證碼或顯示 QR Code。介面第 2 版的 browse 另支援分欄導覽、即時篩選、頭像與多選清單。',
-            )}</p>
+# .github/workflows/publish.yml — Release zip upload & dual index.json + index-v2.json generation
+name: publish
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  publish:
+    uses: solen-app/plugins/.github/workflows/publish.yml@main`;
+---
+
+<BaseLayout
+  lang={lang}
+  page="plugins"
+  title={t('Plugin Developer Documentation · Solen', '插件开发者文档站 · 从零打包上架 · Solen', '外掛開發者文件站 · 從零打包上架 · Solen')}
+  description={description}
+>
+  <div class="dev-page">
+    <section class="wrap dev-hero">
+      <nav class="plug-crumb" aria-label={t('Breadcrumb', '面包屑导航', '導覽路徑')}>
+        <a href={base}>{t('Plugin Directory', '插件检索目录', '外掛檢索目錄')}</a>
+        <span aria-hidden="true">/</span>
+        <span>{t('Developer Documentation', '开发者文档站', '開發者文件站')}</span>
+      </nav>
+
+      <div class="dev-hero-grid">
+        <div>
+          <div class="meta-pill">
+            <b>Solen v0.7.12+</b>
+            <span>·</span>
+            <span>Protocol v3 (provides)</span>
+            <span>·</span>
+            <span>Bundled CPython 3.13 SDK</span>
           </div>
-          <div class="plug-card">
-            <span class="plug-meta">session.mode = "multiplex"</span>
-            <h3>{t('Multiplex & sandboxed staging', '多路复用与沙盒暂存落盘', '多工複用與沙箱暫存寫入')}</h3>
-            <p>{t(
-              'Stateful libraries that require exclusive database locks can declare session: { mode: "multiplex", scope: "account" | "plugin" }. Solen multiplexes requests by id with cooperative cancel, live control (speed_limit & proxy), graceful shutdown, and stages downloads inside the sandbox before moving them to a host-private verified/ folder for atomic placement.',
-              '依赖独占会话库的插件可声明 session: { mode: "multiplex", scope: "account" | "plugin" }。宿主按请求 id 并发交错收发，支持协作取消 cancel、动态调速/换代理 control 与优雅 shutdown；下载写出到沙盒暂存目录，再由宿主移入私有 verified/ 核验并原子落盘。',
-              '依賴獨佔資料庫鎖定的外掛可宣告 session: { mode: "multiplex", scope: "account" | "plugin" }。主程式依請求 id 並行交錯收發，支援協作取消 cancel、即時調速／切換代理 control 與優雅 shutdown；下載先寫入沙箱暫存目錄，再由主程式移入私有 verified/ 驗證並原子落盤。',
-            )}</p>
+          <h1 class="page-h1">
+            {t(
+              'From empty folder to signed catalog release.',
+              '从空目录到打包上架：Solen 插件开发者文档',
+              '從空資料夾到打包上架：Solen 外掛開發者文件',
+            )}
+          </h1>
+          <p class="lead">
+            {t(
+              'Solen organizes workspaces by user intent while plugins supply structured data under strict contracts. End users never install Python or pip—Solen ships CPython 3.13 and QuickJS-NG out of the box and isolates every plugin subprocess inside OS sandboxes.',
+              'Solen 按功能组织原生界面，插件只按契约提供结构化数据。终端用户无需安装 Python 或 pip——桌面端自带 CPython 3.13 与 QuickJS-NG 运行时，并在三端操作系统沙盒中按需拉起插件子进程。',
+              'Solen 依功能組織原生介面，外掛僅按契約提供結構化資料。終端使用者無須安裝 Python 或 pip——桌面端內建 CPython 3.13 與 QuickJS-NG 執行環境，並於三端作業系統沙箱中按需啟動外掛子行程。',
+            )}
+          </p>
+
+          <div class="dev-hero-actions">
+            <a class="btn-primary" href="#quickstart">
+              {t('15-minute quickstart', '15 分钟快速上手', '15 分鐘快速上手')} ↓
+            </a>
+            <a class="btn-secondary" href={kit} download>
+              {t('Offline starter kit (.zip)', '离线示例包 (.zip)', '離線範例套件 (.zip)')} ↓
+            </a>
+            <a class="btn-secondary" href="/plugins-spec.txt">
+              {t('Plain-text spec', '纯文本协议规范', '純文字協定規範')} ↗
+            </a>
+            <button
+              type="button"
+              class="btn-secondary plug-copy-spec"
+              hidden
+              data-success={t('Full specification copied for AI.', '已复制完整协议参考（可直接粘贴给 AI）。', '已複製完整協定參考（可直接貼給 AI）。')}
+              data-failure={t('Copy failed. Open /plugins-spec.txt to copy manually.', '复制失败，请打开纯文本协议规范手动复制。', '複製失敗，請開啟純文字協定規範手動複製。')}
+            >
+              {t('Copy spec for AI', '复制规范给 AI', '複製規範給 AI')}
+            </button>
           </div>
+          <p class="plug-status mono" role="status" aria-live="polite"></p>
         </div>
-        <p>{t(
-          'The example uses Protocol v1. For a Protocol v2 plugin, set min_solen_version to the earliest release that supports the features you use. The catalog keeps separate builds for each combination of protocol, min_solen_version and ui_version so older clients can still select a compatible build.',
-          '示例使用协议第 1 版。开发协议第 2 版插件时，请将 min_solen_version 设为支持所用功能的最低版本。插件目录按 protocol、min_solen_version 和 ui_version 的组合分别保留安装包，旧版客户端仍可选择兼容包。',
-          '範例採用協定第 1 版。開發協定第 2 版外掛時，請將 min_solen_version 設為支援所用功能的最低版本。外掛目錄依 protocol、min_solen_version 與 ui_version 組合分別保留套件，舊版用戶端仍可取得相容版本。',
-        )}</p>
+
+        <div class="dev-baseline-card callout">
+          <strong>
+            {t(
+              'Published runtime baseline (Solen v0.7.12 · Verified)',
+              '当前已发布运行基线（Solen v0.7.12 · 生产实装）',
+              '目前已發布執行基線（Solen v0.7.12 · 正式實裝）',
+            )}
+          </strong>
+          <ul class="dev-baseline-list">
+            <li>
+              <span class="mono dev-k">protocol: 3</span>
+              <span>
+                {t(
+                  'Declarative provides contracts (claims, storage, generic); backward-compatible with Protocol v1 & v2.',
+                  '声明式 provides 契约体系（claims、storage、generic），向下兼容协议 v1 与 v2。',
+                  '宣告式 provides 契約體系（claims、storage、generic），向下相容協定 v1 與 v2。',
+                )}
+              </span>
+            </li>
+            <li>
+              <span class="mono dev-k">solen_plugin.py</span>
+              <span>
+                {t(
+                  'Official Python 3.13 SDK with TypedDict contract types, multiplex worker pool, dual token-bucket throttle, and wheel lock solver.',
+                  '随宿主注入的 Python 3.13 SDK：含契约 TypedDict、全双工多路复用、双层令牌桶限速与三平台 wheel 锁包器。',
+                  '隨主程式注入的 Python 3.13 SDK：含契約 TypedDict、全雙工多工複用、雙層權杖桶限速與三平台 wheel 鎖定器。',
+                )}
+              </span>
+            </li>
+            <li>
+              <span class="mono dev-k">plugin_dev.py</span>
+              <span>
+                {t(
+                  'Official CLI for trilingual scaffolding (init), isolated hot-reload (dev), UiView HTML preview (preview), and deterministic zip (pack).',
+                  '官方本地工具链：一键三语脚手架（init）、隔离目录零中断热重载（dev）、离线视图预览（preview）与确定性打包（pack）。',
+                  '官方本機工具鏈：一鍵三語鷹架（init）、隔離目錄零中斷熱重載（dev）、離線視圖預覽（preview）與決定性打包（pack）。',
+                )}
+              </span>
+            </li>
+            <li>
+              <span class="mono dev-k">@solen/plugin-sdk</span>
+              <span>
+                {t(
+                  'Planned for v0.9.0 (QuickJS-NG TypeScript SDK, video & torrent workspaces). Not published on npm yet—build with Python today.',
+                  '规划于 v0.9.0 开放（QuickJS-NG TypeScript SDK、影视与种子功能区），当前尚未发布至 npm，现阶段请使用 Python SDK 开发。',
+                  '規劃於 v0.9.0 開放（QuickJS-NG TypeScript SDK、影視與種子功能區），目前尚未發布至 npm，現階段請使用 Python SDK 開發。',
+                )}
+              </span>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
-    <section class="plug-section plug-info" id="publish">
-      <h2>{t('Publish a plugin', '发布插件', '發布外掛')}</h2>
-      <div>
-        <h3>{t('Contribute to the official directory', '提交到官方目录', '提交至官方目錄')}</h3>
-        <p>{t('Fork solen-app/plugins and add plugins/<id>/ with the manifest, entry script and README. Include a lockfile per channel if you use third-party packages. Open a pull request. CI checks the manifest, compatibility baseline, dependencies, sandbox behavior and deterministic double-zip builds, then publishes both index.json (0.6.x) and index-v2.json (0.7.0+).', 'Fork solen-app/plugins，把清单、入口脚本和 README 放入 plugins/<编号>/。有第三方依赖时提交各渠道锁定文件。PR 触发 CI 核对清单、兼容基线、依赖哈希、沙盒运行与确定性双打压缩包，合入后同步更新 index.json（兼容 0.6.x）与 index-v2.json（供 0.7.0+ 多版本选包）。', 'Fork solen-app/plugins 並將清單、入口腳本與 README 放入 plugins/<編號>/；若有第三方相依套件請提交各頻道鎖定檔並開啟 PR。CI 會驗證清單、相容基線、相依雜湊、沙箱行為與決定性建置，合入後同步更新 index.json（相容 0.6.x）與 index-v2.json（供 0.7.0+ 選包）。')}</p>
-        <a class="plug-link" href={RELEASE.pluginsRepoUrl + '#readme'}>{t('Submission guidelines', '查看收录范围与提交约定', '檢視收錄範圍與提交規範')} <span aria-hidden="true">↗</span></a>
-        <h3>{t('Publish from your own repository', '在自己的仓库发布', '於自有儲存庫發布')}</h3>
-        <p>{t('Use the same directory layout in a public GitHub repository. Reuse the official verify and publish workflows, plus follow if you track upstream releases. Share owner/repository with users so they can add the source in Solen’s Plugin repositories panel.', '在公开 GitHub 仓库使用相同目录结构，复用官方 verify、publish 工作流。需要跟随上游发布时再接入 follow。把「所有者/仓库名」发给用户，即可在 Solen 的「插件仓库」中添加。', '於公開 GitHub 儲存庫採用相同目錄結構，複用官方 verify 與 publish 工作流程，需追蹤上游發行時再接入 follow。將「擁有者／儲存庫名稱」提供給使用者，即可於 Solen 的「外掛儲存庫」中加入。')}</p>
-        <a class="plug-link" href={spec + '#74-自建插件仓库与复用官方-ci-工作流'}>{t('Repository workflow templates', '查看仓库工作流模板', '檢視儲存庫工作流程範本')} <span aria-hidden="true">↗</span></a>
+
+    <div class="band-dense">
+      <div class="wrap doc-grid">
+        <nav class="doc-toc" aria-label={t('Developer guide sections', '开发者文档目录', '開發者文件目錄')}>
+          {tocSections.map(([id, label]) => (
+            <a href={`#${id}`}>{label}</a>
+          ))}
+          <div class="dev-toc-links">
+            <a href={specUrl} target="_blank" rel="noopener noreferrer">PLUGINS.md ↗</a>
+            <a href={sdkUrl} target="_blank" rel="noopener noreferrer">solen_plugin.py ↗</a>
+            <a href={pluginsRepo} target="_blank" rel="noopener noreferrer">solen-app/plugins ↗</a>
+          </div>
+        </nav>
+
+        <div class="doc-body">
+          {/* 0. Architecture & Three-Layer Diagram */}
+          <section class="doc-section" id="architecture">
+            <h2>
+              {t(
+                'Architecture: Three Capability Layers & Zero Plugin-Specific Branches',
+                '架构分层：三层契约模型与通用机制原则',
+                '架構分層：三層契約模型與通用機制原則',
+              )}
+            </h2>
+            <p>
+              {t(
+                'Neither the Solen host nor the official plugin catalog contains hardcoded branches for specific plugin names. Every capability—runtime injection, offline wheel lockfiles, account-scoped multiplex slots, declarative URL claims, and workspace integration—is an open mechanism any plugin can declare in plugin.json.',
+                'Solen 主程序与官方插件仓库均不包含按插件名硬编码的特例分支。运行时注入、离线哈希锁包、按账号物理分槽多路复用、声明式网址认领与原生工作台接入，全部是任何插件均可在 plugin.json 中声明的通用机制。',
+                'Solen 主程式與官方外掛儲存庫皆不含依外掛名稱寫死的特例分支。執行環境注入、離線雜湊鎖定、依帳號實體分槽多工複用、宣告式網址認領與原生工作台接入，皆為任何外掛可在 plugin.json 宣告的通用機制。',
+              )}
+            </p>
+
+            <figure class="dev-arch-diagram" aria-label={t('Solen Protocol v3 layered architecture diagram', 'Solen 协议第 3 版三层能力架构图', 'Solen 協定第 3 版三層能力架構圖')}>
+              <svg viewBox="0 0 880 310" width="880" height="310" role="img" aria-hidden="true">
+                <defs>
+                  <linearGradient id="arch-top" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(91,231,245,0.16)" />
+                    <stop offset="100%" stop-color="rgba(91,231,245,0.02)" />
+                  </linearGradient>
+                  <linearGradient id="arch-mid" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="rgba(238,241,246,0.07)" />
+                    <stop offset="100%" stop-color="rgba(238,241,246,0.02)" />
+                  </linearGradient>
+                </defs>
+
+                {/* Host Layer */}
+                <rect x="16" y="14" width="848" height="74" rx="12" fill="url(#arch-top)" stroke="rgba(91,231,245,0.65)" stroke-width="1.2" />
+                <text x="36" y="42" fill="#EEF1F6" font-size="14" font-weight="600" font-family="Geist, system-ui, sans-serif">
+                  {t('Solen Native Host UI & Engine (Rust + GPUI · Owns all layout, rendering, merging & verified/ placement)', 'Solen 原生宿主界面与下载引擎（Rust + GPUI · 独占全部布局渲染、跨源调度与 verified/ 核验落盘）', 'Solen 原生主程式介面與下載引擎（Rust + GPUI · 獨佔全部版面渲染、跨源排程與 verified/ 驗證落盤）')}
+                </text>
+                <text x="36" y="68" fill="#5BE7F5" font-size="12" font-family="Geist Mono, monospace">
+                  [Downloads Queue]   ·   [Browse / Places Workspace]   ·   [⌘K Unified Paste &amp; Search Overlay]   ·   [Plugins Manager]
+                </text>
+
+                {/* IPC Pipe */}
+                <line x1="160" y1="88" x2="160" y2="122" stroke="rgba(91,231,245,0.5)" stroke-dasharray="4 3" />
+                <line x1="440" y1="88" x2="440" y2="122" stroke="rgba(91,231,245,0.5)" stroke-dasharray="4 3" />
+                <line x1="720" y1="88" x2="720" y2="122" stroke="rgba(91,231,245,0.5)" stroke-dasharray="4 3" />
+                <rect x="250" y="95" width="380" height="20" rx="5" fill="#04060A" stroke="rgba(238,241,246,0.18)" />
+                <text x="440" y="109" text-anchor="middle" fill="rgba(238,241,246,0.78)" font-size="11" font-family="Geist Mono, monospace">
+                  stdin / stdout line-delimited ASCII JSON · Protocol v3
+                </text>
+
+                {/* 3 Contract Columns */}
+                <rect x="16" y="124" width="268" height="106" rx="12" fill="url(#arch-mid)" stroke="rgba(238,241,246,0.18)" />
+                <text x="34" y="150" fill="#5BE7F5" font-size="12" font-weight="600" font-family="Geist Mono, monospace">Layer 1 · provides.claims</text>
+                <text x="34" y="172" fill="#EEF1F6" font-size="13.5" font-weight="600" font-family="Geist, system-ui, sans-serif">
+                  {t('URL Parsing (Zero UI Chrome)', '网址解析层（零常驻界面）', '網址解析層（零常駐介面）')}
+                </text>
+                <text x="34" y="194" fill="rgba(238,241,246,0.74)" font-size="11.5" font-family="Geist Mono, monospace">claims.resolve_url / resolve</text>
+                <text x="34" y="214" fill="rgba(238,241,246,0.58)" font-size="11.5" font-family="Geist, system-ui, sans-serif">
+                  {t('e.g. yt-dlp, gallery', '例：yt-dlp、gallery', '例：yt-dlp、gallery')}
+                </text>
+
+                <rect x="306" y="124" width="268" height="106" rx="12" fill="url(#arch-mid)" stroke="rgba(91,231,245,0.45)" />
+                <text x="324" y="150" fill="#5BE7F5" font-size="12" font-weight="600" font-family="Geist Mono, monospace">Layer 2 · provides.storage</text>
+                <text x="324" y="172" fill="#EEF1F6" font-size="13.5" font-weight="600" font-family="Geist, system-ui, sans-serif">
+                  {t('Native Workspace Data Source', '原生功能区数据源（位置）', '原生功能區資料源（位置）')}
+                </text>
+                <text x="324" y="194" fill="rgba(238,241,246,0.74)" font-size="11.5" font-family="Geist Mono, monospace">storage.roots / list / resolve</text>
+                <text x="324" y="214" fill="rgba(238,241,246,0.58)" font-size="11.5" font-family="Geist, system-ui, sans-serif">
+                  {t('e.g. telegram, webdav (+ video v0.9)', '例：telegram、webdav（v0.9 扩影视）', '例：telegram、webdav（v0.9 擴影視）')}
+                </text>
+
+                <rect x="596" y="124" width="268" height="106" rx="12" fill="url(#arch-mid)" stroke="rgba(238,241,246,0.18)" />
+                <text x="614" y="150" fill="#5BE7F5" font-size="12" font-weight="600" font-family="Geist Mono, monospace">Layer 3 · provides.generic</text>
+                <text x="614" y="172" fill="#EEF1F6" font-size="13.5" font-weight="600" font-family="Geist, system-ui, sans-serif">
+                  {t('Structured Lists & ⌘K Search', '通用列表与 ⌘K 搜索', '通用清單與 ⌘K 搜尋')}
+                </text>
+                <text x="614" y="194" fill="rgba(238,241,246,0.74)" font-size="11.5" font-family="Geist Mono, monospace">generic.list / generic.search</text>
+                <text x="614" y="214" fill="rgba(238,241,246,0.58)" font-size="11.5" font-family="Geist, system-ui, sans-serif">
+                  {t('e.g. github, huggingface', '例：github、huggingface', '例：github、huggingface')}
+                </text>
+
+                {/* Sandbox Footer */}
+                <rect x="16" y="246" width="848" height="50" rx="10" fill="rgba(0,0,0,0.42)" stroke="rgba(238,241,246,0.14)" />
+                <text x="36" y="276" fill="rgba(238,241,246,0.82)" font-size="12" font-family="Geist Mono, monospace">
+                  OS Sandbox Boundary: macOS Seatbelt (disclaimed TCC)  ·  Linux Landlock ABI  ·  Windows Low-IL Restricted Token + Job Object
+                </text>
+              </svg>
+            </figure>
+          </section>
+
+          {/* 1. 15-Minute Quickstart */}
+          <section class="doc-section" id="quickstart">
+            <h2>
+              {t(
+                '1. 15-Minute Quickstart: Scaffold, Hot-Reload & Sandbox Check',
+                '1. 15 分钟快速上手：脚手架、隔离热重载与沙盒自检',
+                '1. 15 分鐘快速上手：鷹架、隔離熱重載與沙箱自檢',
+              )}
+            </h2>
+            <p>
+              {t(
+                'The official solen-app/plugins repository includes scripts/plugin_dev.py and scripts/plugin_ui_preview.py so you can scaffold a trilingual plugin, hot-reload edits in an isolated temporary directory without dropping in-flight downloads, preview declarative UiView screens offline, and run deterministic double-zip builds.',
+                '官方插件仓库 solen-app/plugins 内置 scripts/plugin_dev.py 与 scripts/plugin_ui_preview.py 本地工具链，支持一键生成三语插件骨架、在完全隔离的临时数据目录中零中断热重载、离线校验并导出声明式视图静态 HTML，以及执行确定性双打压缩包与真实沙盒自检。',
+                '官方外掛儲存庫 solen-app/plugins 內建 scripts/plugin_dev.py 與 scripts/plugin_ui_preview.py 本機工具鏈，支援一鍵產生三語外掛鷹架、於完全隔離的暫存資料目錄中零中斷熱重載、離線驗證並匯出宣告式視圖靜態 HTML，以及執行決定性雙重打包與真實沙箱自檢。',
+              )}
+            </p>
+
+            <div class="dev-code-block">
+              <div class="dev-code-head">
+                <span class="mono">Terminal · plugin_dev.py &amp; check.sh</span>
+                <button
+                  type="button"
+                  class="dev-copy-btn"
+                  data-copy-text={codeQuickstart}
+                  data-copy-label={t('Copy commands', '复制命令', '複製指令')}
+                  data-copied-label={t('Copied', '已复制', '已複製')}
+                >
+                  {t('Copy commands', '复制命令', '複製指令')}
+                </button>
+              </div>
+              <pre><code set:text={codeQuickstart}></code></pre>
+            </div>
+
+            <ul class="doc-list">
+              <li>
+                <strong><code>plugin_dev.py init</code></strong> —{' '}
+                {t(
+                  'Generates a self-contained Protocol v2 + ui.version = 2 trilingual skeleton (plugin.json, main.py, claims.tests.json, README.md, CHANGELOG.md). Upgrade protocol to 3 and add provides when integrating with Solen v0.7.12+ native workspaces.',
+                  '生成包含 plugin.json、main.py、claims.tests.json、README.md 与 CHANGELOG.md 的三语最小可运行骨架（默认协议第 2 版基线；接入 v0.7.12+ 原生功能区时将 protocol 设为 3 并添加 provides 即可）。',
+                  '產生包含 plugin.json、main.py、claims.tests.json、README.md 與 CHANGELOG.md 的三語最小可執行鷹架（預設協定第 2 版基線；接入 v0.7.12+ 原生功能區時將 protocol 設為 3 並加入 provides 即可）。',
+                )}
+              </li>
+              <li>
+                <strong><code>plugin_dev.py dev</code></strong> —{' '}
+                {t(
+                  'Watches file SHA-256 fingerprints via HotReloadSupervisor. When code changes, a new generation starts and shakes hands first; older generations with active_downloads > 0 drain gracefully before cleanup, and all console wire logs pass through redact_payload().',
+                  '通过 HotReloadSupervisor 监听源码确定性指纹：文件保存后先拉起新代进程完成 hello 自检，有在途下载的旧代继续排干直至完成，所有控制台收发日志自动经 redact_payload() 脱敏。',
+                  '透過 HotReloadSupervisor 監聽原始碼決定性指紋：檔案儲存後先啟動新代行程完成 hello 自檢，有在途下載的舊代繼續排乾直至完成，所有主控台收發日誌自動經 redact_payload() 遮罩。',
+                )}
+              </li>
+              <li>
+                <strong>{t('Load directly in Solen desktop', '载入桌面端真机验证', '載入桌面端實機驗證')}</strong> —{' '}
+                {t(
+                  'Open Plugins → From local folder or GitHub → Local folder in Solen and select plugins/<id>/. Any paste or Browse workspace action runs your local code inside the real OS sandbox.',
+                  '在 Solen 主窗口打开「插件 → 从本地目录或 GitHub 装 → 本地目录」并选中 plugins/<id>/，即可在真实系统沙盒内验证粘贴解析与「浏览 / 位置」工作台交互。',
+                  '於 Solen 主視窗開啟「外掛 → 從本機目錄或 GitHub 安裝 → 本機資料夾」並選取 plugins/<id>/，即可於真實系統沙箱內驗證貼上解析與「瀏覽／位置」工作台互動。',
+                )}
+              </li>
+            </ul>
+          </section>
+
+          {/* 2. Three Layers & provides Contracts */}
+          <section class="doc-section" id="contracts">
+            <h2>
+              {t(
+                '2. Protocol v3 & provides Contracts Explained',
+                '2. 三层能力选型与协议第 3 版 provides 契约详解',
+                '2. 三層能力選型與協定第 3 版 provides 契約詳解',
+              )}
+            </h2>
+            <p>
+              {t(
+                'Protocol v3 (introduced in Solen v0.7.12, requiring min_solen_version: "0.7.12") replaces ad-hoc multi-column browse forms with typed data contracts. Plugins never specify colors, fonts, or HTML—they declare provides and return data while Solen reuses one native component across workspaces and the ⌘K overlay.',
+                '自 Solen v0.7.12 起落地的协议第 3 版（须声明 min_solen_version: "0.7.12"）以强类型数据契约取代旧版插件管理内的浏览覆层。插件不描述颜色、布局或 HTML，只需声明 provides 并按契约返回数据；宿主在顶栏功能区与 ⌘K 浮层间自动复用同一套原生渲染组件。',
+                '自 Solen v0.7.12 起落地的協定第 3 版（須宣告 min_solen_version: "0.7.12"）以強型別資料契約取代舊版外掛管理內的瀏覽覆層。外掛不描述色彩、版面或 HTML，只需宣告 provides 並依契約回傳資料；主程式於頂欄功能區與 ⌘K 浮層間自動複用同一套原生渲染元件。',
+              )}
+            </p>
+
+            <div class="data-table-wrap">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>{t('Contract', '契约键', '契約鍵')}</th>
+                    <th>{t('When to choose', '适用场景与判据', '適用場景與判據')}</th>
+                    <th>{t('Required ops in plugin.json', '清单 ops 必含操作', '清單 ops 必含操作')}</th>
+                    <th>{t('Host UI surface', '桌面端出现位置', '桌面端出現位置')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">provides.claims</td>
+                    <td>
+                      {t(
+                        'Pure URL extractors, feed expanders, or deep-link routers turning a pasted URL into download items or a workspace container reference.',
+                        '纯网址解析、播客/图集展开，或把粘贴的分享链接路由到对应工作台容器。',
+                        '純網址解析、播客／圖集展開，或將貼上的分享連結路由至對應工作台容器。',
+                      )}
+                    </td>
+                    <td class="mono">claims.resolve_url (+ resolve)</td>
+                    <td>
+                      {t(
+                        'Main paste bar & ⌘K paste preview (no top-bar tab added).',
+                        '主窗口粘贴栏与 ⌘K 粘贴解析浮层（不增加顶栏分段）。',
+                        '主視窗貼上欄與 ⌘K 貼上解析浮層（不增加頂欄分段）。',
+                      )}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="mono">provides.storage</td>
+                    <td>
+                      {t(
+                        'Hierarchical folders, cloud drives, NAS shares, or chat/topic media trees supporting direct, batch, and recursive folder downloads.',
+                        '具有层级目录、网盘、NAS 共享或频道/群组话题树的存储源，需支持单文件、多选与整文件夹递归下载。',
+                        '具階層目錄、雲端硬碟、NAS 共用或頻道／群組話題樹的儲存源，需支援單檔、多選與整資料夾遞迴下載。',
+                      )}
+                    </td>
+                    <td class="mono">storage.roots, storage.list, storage.resolve (+ login if accounts: true)</td>
+                    <td>
+                      {t(
+                        'Top-bar Browse / Places workspace & ⌘K filename search.',
+                        '标题栏「浏览 / 位置」工作台与 ⌘K 搜索浮层。',
+                        '標題列「瀏覽／位置」工作台與 ⌘K 搜尋浮層。',
+                      )}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="mono">provides.generic</td>
+                    <td>
+                      {t(
+                        'Structured long-tail catalogs (code releases, AI model hubs, open datasets) that need search, filters, tabs, and drill-down pages.',
+                        '尚无专属原生功能区的结构化长尾目录（代码发行版、AI 模型库、公开数据集），需关键词搜索、筛选与逐层页面下钻。',
+                        '尚無專屬原生功能區的結構化長尾目錄（程式碼發行版、AI 模型庫、公開資料集），需關鍵字搜尋、篩選與逐層頁面下鑽。',
+                      )}
+                    </td>
+                    <td class="mono">generic.list (+ generic.search if search declared; + login if requires_account)</td>
+                    <td>
+                      {t(
+                        'Top-bar Browse workspace (account lists & search) + ⌘K unified search.',
+                        '标题栏「浏览」工作台（账号列表与页内搜索）+ ⌘K 统一搜索。',
+                        '標題列「瀏覽」工作台（帳號清單與頁內搜尋）+ ⌘K 統一搜尋。',
+                      )}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>{t('Protocol v3 plugin.json manifest example', '协议第 3 版 plugin.json 清单示例', '協定第 3 版 plugin.json 清單範例')}</h3>
+            <div class="dev-code-block">
+              <div class="dev-code-head">
+                <span class="mono">plugins/my-hub/plugin.json</span>
+                <button
+                  type="button"
+                  class="dev-copy-btn"
+                  data-copy-text={codeManifestV3}
+                  data-copy-label={t('Copy JSON', '复制 JSON', '複製 JSON')}
+                  data-copied-label={t('Copied', '已复制', '已複製')}
+                >
+                  {t('Copy JSON', '复制 JSON', '複製 JSON')}
+                </button>
+              </div>
+              <pre><code set:text={codeManifestV3}></code></pre>
+            </div>
+
+            <h3>
+              {t(
+                'Implementing storage & claims.resolve_url',
+                '实现 storage（位置目录树）与 claims.resolve_url',
+                '實作 storage（位置目錄樹）與 claims.resolve_url',
+              )}
+            </h3>
+            <p>
+              {t(
+                'claims.resolve_url must return either download_items([...]) for direct queueing or open_storage / open_generic / open_video (mutually exclusive). storage.roots kinds are strictly limited to "folder" | "chat" | "group" | "topic", and pagination cursors must not exceed 256 UTF-8 bytes.',
+                'claims.resolve_url 必须且只能返回 download_items([...])（直接建单）或 open_storage / open_generic / open_video（打开对应工作台容器）之一。storage.roots 的节点 kind 限定为 "folder" | "chat" | "group" | "topic"，分页游标不超过 256 UTF-8 字节。',
+                'claims.resolve_url 必須且只能回傳 download_items([...])（直接建單）或 open_storage / open_generic / open_video（開啟對應工作台容器）之一。storage.roots 的節點 kind 限定為 "folder" | "chat" | "group" | "topic"，分頁游標不超過 256 UTF-8 位元組。',
+              )}
+            </p>
+            <div class="dev-code-block">
+              <div class="dev-code-head">
+                <span class="mono">main.py · @plugin.on_storage_* &amp; @plugin.on_resolve_url</span>
+                <button
+                  type="button"
+                  class="dev-copy-btn"
+                  data-copy-text={codeStoragePy}
+                  data-copy-label={t('Copy Python', '复制 Python', '複製 Python')}
+                  data-copied-label={t('Copied', '已复制', '已複製')}
+                >
+                  {t('Copy Python', '复制 Python', '複製 Python')}
+                </button>
+              </div>
+              <pre><code set:text={codeStoragePy}></code></pre>
+            </div>
+
+            <h3>
+              {t(
+                'Implementing generic (Page / Item & closed attrs vocabulary)',
+                '实现 generic（通用 Page / Item 与封闭词表 attrs）',
+                '實作 generic（通用 Page / Item 與封閉詞表 attrs）',
+              )}
+            </h3>
+            <p>
+              {t(
+                'generic.search and generic.list return a GenericPage choosing view from "rows" | "grid" | "chips" (chip titles > 6 characters fall back to rows), up to 3 columns, up to 4 filters, up to 12 tabs.options, header description <= 600 chars, and up to 3 badges per item (each <= 12 chars). Item.attrs keys are validated against a closed 15-key host vocabulary with fixed units:',
+                'generic.search 与 generic.list 返回 GenericPage：呈现方式限选 "rows" | "grid" | "chips"（chips 标题超 6 字符自动退回 rows），最多 3 列 columns、4 个 filters、12 个 tabs.options，头部说明 <= 600 字，每条 Item 最多 3 个 badges（每个 <= 12 字符）。attrs 键名严格取自宿主 15 项封闭词表且单位固定：',
+                'generic.search 與 generic.list 回傳 GenericPage：呈現方式限選 "rows" | "grid" | "chips"（chips 標題超 6 字元自動退回 rows），最多 3 欄 columns、4 個 filters、12 個 tabs.options，標頭說明 <= 600 字，每筆 Item 最多 3 個 badges（每個 <= 12 字元）。attrs 鍵名嚴格取自主程式 15 項封閉詞表且單位固定：',
+              )}
+            </p>
+            <ul class="doc-list">
+              <li>
+                <strong>{t('15 closed AttrKeyName keys', '15 项封闭词表（AttrKeyName）', '15 項封閉詞表（AttrKeyName）')}</strong>:{' '}
+                <code>size</code> ({t('bytes', '字节', '位元組')}), <code>duration</code> ({t('seconds', '秒', '秒')}),{' '}
+                <code>updated_at</code> (ISO 8601), <code>year</code>, <code>episodes</code>, <code>files</code>,{' '}
+                <code>seeders</code>, <code>leechers</code>, <code>downloads</code>, <code>likes</code>, <code>stars</code> ({t('int', '整数', '整數')}),{' '}
+                <code>resolution</code> (e.g. <code>2160p</code>), <code>language</code> (BCP 47), <code>region</code>, <code>license</code> (SPDX).
+              </li>
+              <li>
+                <strong>{t('5 identity keys & 3 open actions', '5 项内容标识与 3 种打开动作', '5 項內容識別與 3 種開啟動作')}</strong>:{' '}
+                <code>identities</code> ∈ <code>infohash | sha256 | imdb | tmdb | douban</code>;{' '}
+                <code>open</code> ∈ <code>{`{"kind": "download", "url": "https://...", "headers"?: {...}, "expected_checksum"?: "sha256:..."}`}</code> | <code>{`{"kind": "page", "target": "..."}`}</code> | <code>{`{"kind": "expand", "target": "..."}`}</code>.
+              </li>
+            </ul>
+            <div class="dev-code-block">
+              <div class="dev-code-head">
+                <span class="mono">main.py · @plugin.on_generic_search &amp; @plugin.on_generic_list</span>
+                <button
+                  type="button"
+                  class="dev-copy-btn"
+                  data-copy-text={codeGenericPy}
+                  data-copy-label={t('Copy Python', '复制 Python', '複製 Python')}
+                  data-copied-label={t('Copied', '已复制', '已複製')}
+                >
+                  {t('Copy Python', '复制 Python', '複製 Python')}
+                </button>
+              </div>
+              <pre><code set:text={codeGenericPy}></code></pre>
+            </div>
+          </section>
+
+          {/* SDK Reference Table */}
+          <section class="doc-section" id="sdk">
+            <h2>
+              {t(
+                'Bundled Python SDK Reference (solen_plugin.py)',
+                'Python SDK 速查参考（solen_plugin.py）',
+                'Python SDK 速查參考（solen_plugin.py）',
+              )}
+            </h2>
+            <p>
+              {t(
+                'Solen launches plugins with python -I -X utf8 <entry> serve and injects solen_plugin onto sys.path. Both synchronous def and async def handlers are supported natively.',
+                '宿主以 python -I -X utf8 <entry> serve 隔离模式拉起插件并自动注入 solen_plugin 模块；所有处理函数均原生支持同步 def 与异步 async def 协程。',
+                '主程式以 python -I -X utf8 <entry> serve 隔離模式啟動外掛並自動注入 solen_plugin 模組；所有處理函式皆原生支援同步 def 與非同步 async def 協程。',
+              )}
+            </p>
+            <div class="data-table-wrap">
+              <table class="spec-table">
+                <thead>
+                  <tr>
+                    <th>{t('Symbol / Decorator', '符号与装饰器', '符號與裝飾器')}</th>
+                    <th>{t('Signature & behavior', '真实签名与行为说明', '真實簽章與行為說明')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">Plugin.from_manifest(path)</td>
+                    <td>{t('Parses id, version, protocol, ui.version, session.mode, and provides contract versions from plugin.json.', '从 plugin.json 自动读取 id、version、protocol、ui.version、session.mode 与 provides 契约版本映射。', '自 plugin.json 自動讀取 id、version、protocol、ui.version、session.mode 與 provides 契約版本映射。')}</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">@plugin.on_resolve_url<br />@plugin.on_storage_roots<br />@plugin.on_storage_list<br />@plugin.on_storage_resolve<br />@plugin.on_generic_search<br />@plugin.on_generic_list</td>
+                    <td>{t('Type-checked decorators registering Protocol v3 contract handlers (ctx: Context, req: Mapping[str, object]).', '协议第 3 版契约专用装饰器，等价于注册对应的 claims.* / storage.* / generic.* 操作。', '協定第 3 版契約專用裝飾器，等價於註冊對應的 claims.* / storage.* / generic.* 操作。')}</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">@plugin.on(op) / @plugin.op(op)</td>
+                    <td>{t('Registers handlers for resolve, download, claim, options, key, segment, login, logout, browse, or cleanup.', '注册协议第 1/2/3 版通用业务操作（resolve、download、claim、options、key、segment、login、logout、cleanup 等）。', '註冊協定第 1/2/3 版通用業務操作（resolve、download、claim、options、key、segment、login、logout、cleanup 等）。')}</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">@plugin.on_hello<br />@plugin.on_control<br />@plugin.on_shutdown</td>
+                    <td>{t('Lifecycle hooks: startup self-check (returns optional package_version for follow), live ControlUpdate listener, and 3s graceful DB flush on shutdown / stdin EOF.', '生命周期钩子：启动自检（follow 插件可返回上游包版本）、动态代理与限速 ControlUpdate 回调、优雅关停与 2s EOF 看门狗刷盘钩子。', '生命週期掛鉤：啟動自檢（follow 外掛可回傳上游套件版本）、動態代理與限速 ControlUpdate 回呼、優雅關停與 2s EOF 看門狗刷盤掛鉤。')}</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">Context</td>
+                    <td>{t('ctx.data_dir, ctx.cache_dir, ctx.settings, ctx.account_id, ctx.proxy, ctx.speed_limit, ctx.stage(name), ctx.progress(done, total), ctx.check_cancelled(), ctx.on_cancel(cb), ctx.throttle(num_bytes).', '提供隔离目录、设置、当前 account_id、动态 ctx.proxy / ctx.speed_limit、阶段与进度汇报、协作取消检查与双层令牌桶平滑限速 ctx.throttle(num_bytes)。', '提供隔離目錄、設定、目前 account_id、動態 ctx.proxy / ctx.speed_limit、階段與進度回報、協作取消檢查與雙層權杖桶平滑限速 ctx.throttle(num_bytes)。')}</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">fail(...) / AccountRequiredError</td>
+                    <td>{t('fail(kind, message, *, reason=None, account_id=None) raises structured PluginError; AccountRequiredError triggers single-flight native sign-in.', '抛出标准 17 类协议错误；AccountRequiredError(msg, reason="missing"|"expired"|"forbidden") 触发宿主单飞合并登录引导。', '拋出標準 17 類協定錯誤；AccountRequiredError(msg, reason="missing"|"expired"|"forbidden") 觸發主程式單飛合併登入引導。')}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 3. Auth, Settings & Sandbox Red Lines */}
+          <section class="doc-section" id="security">
+            <h2>
+              {t(
+                '3. Account Auth, In-Memory Cookies, cache:// & Sandbox Red Lines',
+                '3. 账号认证、内存 Cookie、cache:// 缩略图与安全沙盒红线',
+                '3. 帳號認證、記憶體 Cookie、cache:// 縮圖與安全沙箱紅線',
+              )}
+            </h2>
+
+            <h3>{t('Declarative UiView sign-in & account-isolated multiplex slots', '原生 UiView 登录/扫码与按账号物理分槽会话', '原生 UiView 登入／掃碼與依帳號實體分槽工作階段')}</h3>
+            <ul class="doc-list">
+              <li>
+                <strong>{t('UiView preserved for login & instance forms', 'UiView 专司登录与实例表单', 'UiView 專司登入與實例表單')}</strong> —{' '}
+                {t(
+                  'Protocol v3 plugins that require sign-in set ui: {"version": 2, "entries": []} and implement login / logout. Only login views may render password, otp (initial value forbidden; wiped from host memory after submit), or offline qr blocks (expires_in: 5..600, poll >= 1000ms). During login, Solen completely suppresses subprocess stderr and redacts traceback arguments.',
+                  '需要登录的协议第 3 版插件在清单声明 ui: {"version": 2, "entries": []} 并实现 login / logout。password、otp（严禁带初值，提交后宿主内存即刻清空）与宿主离线渲染的 qr 二维码（expires_in: 5..600）仅限 login 使用。login 执行期间宿主完全屏蔽子进程 stderr，SDK 自动脱敏异常回溯。',
+                  '需登入的協定第 3 版外掛於清單宣告 ui: {"version": 2, "entries": []} 並實作 login / logout。password、otp（嚴禁帶初值，送出後主程式記憶體即刻清空）與主程式離線渲染的 qr 二維碼（expires_in: 5..600）僅限 login 使用。login 執行期間主程式完全屏蔽子行程 stderr，SDK 自動遮罩例外回溯。',
+                )}
+              </li>
+              <li>
+                <strong><code>session: {`{"mode": "multiplex", "scope": "account"}`}</code></strong> —{' '}
+                {t(
+                  'Physically isolates subprocesses into ephemeral/<flow>/ during login, then atomically promotes after shutdown to accounts/acct-<sha256(id)[0..32]>/ (plus anonymous/ and offline shared/ slots). OS sandboxes expose only that single account slot’s data_dir and cache_dir.',
+                  '按最小权限物理划分为四类进程槽：登录期在 ephemeral/<flow>/ 隔离运行，成功后先 shutdown 释放文件锁再原子移交至 accounts/acct-<sha256(id)[0..32]>/（另有 anonymous/ 与无网络 shared/ 槽）。操作系统沙盒仅向子进程开放其所属单账号槽的目录。',
+                  '依最小權限實體劃分為四類行程槽：登入期於 ephemeral/<flow>/ 隔離執行，成功後先 shutdown 釋放檔案鎖再原子移交至 accounts/acct-<sha256(id)[0..32]>/（另有 anonymous/ 與無網路 shared/ 槽）。作業系統沙箱僅向子行程開放其所屬單帳號槽的目錄。',
+                )}
+              </li>
+            </ul>
+
+            <h3>{t('Prompt-free in-memory browser cookies & proxy hygiene', '无弹窗浏览器内存 Cookie 消费与代理环境变量剥离', '無彈窗瀏覽器記憶體 Cookie 消費與代理環境變數剝離')}</h3>
+            <p>
+              {t(
+                'Avoid declaring the unsandboxed browser-cookies permission unless unavoidable. Solen supports prompt-free session reuse via authorized browser extension handoff or read-only temporary cookie snapshots filtered strictly by your plugin’s declared HostPattern—injecting matching cookies purely in memory via req["cookies"] across resolve, download, and Protocol v3 contract calls without writing them to SQLite or logs. Also note: Solen strips HTTP_PROXY / HTTPS_PROXY / ALL_PROXY env vars before spawn; always route outbound requests explicitly through ctx.proxy (or req["proxy"]).',
+                '除非确有必要，请勿申请会关闭文件沙盒的 browser-cookies 权限。Solen 支持通过浏览器扩展按域名授权或受控只读临时快照（严格按插件声明的 HostPattern 过滤），将匹配站点的 Cookie 以纯内存 req["cookies"] 字段注入 resolve、download 与协议第 3 版契约请求中，全程不写入 SQLite 或日志。此外，宿主启动子进程前已清除全部 HTTP_PROXY / ALL_PROXY 环境变量，网络请求必须显式读取 ctx.proxy（或 req["proxy"]）。',
+                '除非確有必要，請勿申請會關閉檔案沙箱的 browser-cookies 權限。Solen 支援透過瀏覽器擴充功能依網域授權或受控唯讀暫存快照（嚴格依外掛宣告的 HostPattern 過濾），將相符網站的 Cookie 以純記憶體 req["cookies"] 欄位注入 resolve、download 與協定第 3 版契約請求中，全程不寫入 SQLite 或日誌。此外，主程式啟動子行程前已清除全部 HTTP_PROXY / ALL_PROXY 環境變數，網路請求必須顯式讀取 ctx.proxy（或 req["proxy"]）。',
+              )}
+            </p>
+
+            <h3>{t('Controlled image proxy & cache:// sandbox thumbnails', '受控图片代理与 cache:// 沙盒缩略图规范', '受控圖片代理與 cache:// 沙箱縮圖規範')}</h3>
+            <p>
+              {t(
+                'Contract images (ContractImage.url and StorageEntry.thumb) never load raw arbitrary URIs in the UI: public https:// URLs are fetched through Solen’s credential-free SSRF-guarded image proxy, while authenticated or private thumbnails (such as Telegram chat avatars or private NAS previews) must be written into ctx.cache_dir and referenced as cache://<relative_path> (1..=512 bytes, raster image formats only, no leading /, .., backslashes, or query strings; isolated per (plugin_id, account_id)).',
+                '契约图片（ContractImage.url 与 StorageEntry.thumb）绝不在界面直连不受控地址：公开 https:// 图片统一走宿主无凭据 SSRF 防护代理；需要鉴权的私有缩略图或会话头像（如 Telegram 频道头像、私有网盘预览图）须由插件写入自身 ctx.cache_dir 后返回 cache://<相对路径>（1..=512 字节，仅限光栅图片，禁止前导 /、..、反斜杠或查询参数，宿主按 (plugin_id, account_id) 严格隔离读取）。',
+                '契約圖片（ContractImage.url 與 StorageEntry.thumb）絕不在介面直連不受控位址：公開 https:// 圖片統一經主程式無憑證 SSRF 防護代理載入；需鑑權的私有縮圖或對話頭像（如 Telegram 頻道頭像、私有網碟預覽圖）須由外掛寫入自身 ctx.cache_dir 後回傳 cache://<相對路徑>（1..=512 位元組，僅限點陣圖，禁止前導 /、..、反斜線或查詢字串，主程式依 (plugin_id, account_id) 嚴格隔離讀取）。',
+              )}
+            </p>
+
+            <h3>{t('Offline hash-locked PyPI dependencies (requirements.lock.json)', '跨平台离线哈希锁包（requirements.lock.json）與二进制禁令', '跨平台離線雜湊鎖定（requirements.lock.json）與二進位禁令')}</h3>
+            <p>
+              {t(
+                'Plugin archives strictly forbid bundled executables, shared libraries (.exe, .dll, .so, .dylib, .pyd, ELF/Mach-O/PE), and symlinks. Prefer Python 3.13 standard library modules for zero-wheel instant installs. If PyPI packages are required in requires, lock prebuilt wheels from files.pythonhosted.org across all three release triples:',
+                '插件包内严禁夹带任何可执行文件、原生动态库（.exe/.dll/.so/.dylib/.pyd 及 ELF/Mach-O/PE 头）或符号链接。推荐优先使用 Python 3.13 标准库实现零依赖秒装；若确需声明 requires，须使用 solen_plugin.py 为全部三个发布平台生成并核验预编译 wheel 哈希锁包（仅限 files.pythonhosted.org）：',
+                '外掛套件內嚴禁夾帶任何可執行檔、原生動態庫（.exe/.dll/.so/.dylib/.pyd 及 ELF/Mach-O/PE 標頭）或符號連結。建議優先使用 Python 3.13 標準函式庫實作零相依秒裝；若確需宣告 requires，須使用 solen_plugin.py 為全部三個發行平台產生並稽核預編譯 wheel 雜湊鎖定檔（僅限 files.pythonhosted.org）：',
+              )}
+            </p>
+            <div class="dev-code-block">
+              <div class="dev-code-head">
+                <span class="mono">solen_plugin.py lock &amp; verify-lock</span>
+                <button
+                  type="button"
+                  class="dev-copy-btn"
+                  data-copy-text={codeLockfileCli}
+                  data-copy-label={t('Copy commands', '复制命令', '複製指令')}
+                  data-copied-label={t('Copied', '已复制', '已複製')}
+                >
+                  {t('Copy commands', '复制命令', '複製指令')}
+                </button>
+              </div>
+              <pre><code set:text={codeLockfileCli}></code></pre>
+            </div>
+          </section>
+
+          {/* 4. Pack, Multi-version Compat & PR Publishing */}
+          <section class="doc-section" id="publish">
+            <h2>
+              {t(
+                '4. Packaging, Dual-Index Compatibility & PR Submission',
+                '4. 确定性打包、多版本平滑兼容与 PR 上架规范',
+                '4. 決定性打包、多版本平滑相容與 PR 上架規範',
+              )}
+            </h2>
+
+            <h3>{t('Multi-host compatibility in index-v2.json & minisign signing', 'min_solen_version 与 index-v2.json 新旧宿主双版本保留机制', 'min_solen_version 與 index-v2.json 新舊主程式雙版本保留機制')}</h3>
+            <p>
+              {t(
+                'Every plugin maintains its own independent SemVer version without waiting for desktop releases. When you upgrade an existing plugin from Protocol v2 (min_solen_version: "0.7.2") to Protocol v3 (min_solen_version: "0.7.12"), registry.py publish automatically retains the latest build for each unique (protocol, min_solen_version, ui_version) tuple in index-v2.json (plus legacy Protocol v1 builds in index.json) and signs both index files with minisign (trusted comment: solen-plugins <owner>/<repo> index-v2.json). Solen v0.7.12+ installs 0.2.0 while Solen v0.7.2 continues receiving 0.1.x seamlessly.',
+                '每个插件维护独立的 SemVer version 滚动发版，无需等待桌面端发版。当插件从协议第 2 版（min_solen_version: "0.7.2"）升级至协议第 3 版（min_solen_version: "0.7.12"）时，registry.py publish 会在 index-v2.json 的同一渠道内按 (protocol, min_solen_version, ui_version) 兼容基线同时保留新旧可安装包（并同步维护供 0.6.x 使用的 index.json），再以 minisign 对两份索引生成防篡改签名（可信注释绑定仓库名与文件名）。Solen v0.7.12+ 自动安装 0.2.0，而旧版 v0.7.2 客户端继续平滑匹配 0.1.x 兼容包。',
+                '每個外掛維護獨立的 SemVer version 滾動發版，無須等待桌面端發版。當外掛由協定第 2 版（min_solen_version: "0.7.2"）升級至協定第 3 版（min_solen_version: "0.7.12"）時，registry.py publish 會在 index-v2.json 同一頻道內依 (protocol, min_solen_version, ui_version) 相容基線同時保留新舊可安裝套件（並同步維護供 0.6.x 使用的 index.json），再以 minisign 對兩份索引簽署防竄改簽章。Solen v0.7.12+ 自動安裝 0.2.0，而舊版 v0.7.2 用戶端繼續平滑匹配 0.1.x 相容套件。',
+              )}
+            </p>
+
+            <h3>{t('Official PR checklist (solen-app/plugins)', '提交至官方插件仓（solen-app/plugins）审核清单', '提交至官方外掛儲存庫（solen-app/plugins）審核清單')}</h3>
+            <ul class="doc-list">
+              <li>
+                <strong>{t('100% public compliance', '公开合规红线', '公開合規紅線')}</strong> —{' '}
+                {t(
+                  'plugins/<id>/ accepts only publicly compliant extractors, standard read-only storage connectors, and official API integrations (teaching examples stay in examples/ and never enter the public index). DRM circumvention, rate-limit evasion, shared/leaked credentials, and unauthorized scraping are strictly rejected.',
+                  'plugins/<id>/ 仅收录 100% 公开合规的解析器、标准只读连接器与开放接口集成（教学示例置于 examples/，绝不进入公开索引）；严禁任何绕过 DRM、规避站点限速、共享账号或侵权采集代码。',
+                  'plugins/<id>/ 僅收錄 100% 公開合規的解析器、標準唯讀連接器與開放介面整合（教學範例置於 examples/，絕不進入公開索引）；嚴禁任何繞過 DRM、規避網站限速、共享帳號或侵權採集程式碼。',
+                )}
+              </li>
+              <li>
+                <strong>{t('Trilingual metadata & claims tests', '简/繁/英三语齐全与离线认领测试', '簡／繁／英三語齊全與離線認領測試')}</strong> —{' '}
+                {t(
+                  'Provide zh-Hans, zh-Hant, and en translations across name_i18n, description_i18n, settings, generic.lists, and UiView labels; include non-empty README.md and claims.tests.json covering positive, same-host negative, cross-host negative, and any DRM refusal URLs.',
+                  '清单 name_i18n、description_i18n、设置项、generic.lists 与登录视图均须配齐 zh-Hans、zh-Hant、en 三语；提供非空 README.md 及覆盖正面命中、同域非命中与异域链接的 claims.tests.json。',
+                  '清單 name_i18n、description_i18n、設定項、generic.lists 與登入視圖皆須配齊 zh-Hans、zh-Hant、en 三語；提供非空 README.md 及涵蓋正面命中、同域非命中與異域連結的 claims.tests.json。',
+                )}
+              </li>
+              <li>
+                <strong>{t('Version bump & permission delta review', '版本号递增与权限增量告警', '版本號遞增與權限增量告警')}</strong> —{' '}
+                {t(
+                  'Any non-lockfile change must increment version in plugin.json. Adding permissions (browser-cookies / any-host) or follow triggers explicit CI warnings and prompts users for re-confirmation on update.',
+                  '任何非锁文件改动必须递增 plugin.json 中的 version；新增权限或 follow 声明会在 PR 检查摘要中显著标出，并在终端用户更新时触发桌面端二次确认面板。',
+                  '任何非鎖定檔改動必須遞增 plugin.json 中的 version；新增權限或 follow 宣告會在 PR 檢查摘要中顯著標示，並於終端使用者更新時觸發桌面端二次確認面板。',
+                )}
+              </li>
+            </ul>
+
+            <h3>{t('Self-hosting an independent GitHub plugin repository', '自建第三方公开 GitHub 插件仓库（零配置复用官方 CI）', '自建第三方公開 GitHub 外掛儲存庫（零設定複用官方 CI）')}</h3>
+            <p>
+              {t(
+                'Any public GitHub repository with plugins/<id>/ can reuse solen-app/plugins workflows directly without custom secrets, publishing index.json and index-v2.json under its index Release for users to add via Plugins → Plugin repositories:',
+                '任何采用 plugins/<id>/ 结构的公开 GitHub 仓库均可直接引用官方可复用工作流，合入 main 后自动在 index Release 下发布双索引，用户可在桌面端「插件 → 插件仓库」中输入 owner/repo 添加：',
+                '任何採用 plugins/<id>/ 結構的公開 GitHub 儲存庫皆可直接引用官方可複用工作流程，合入 main 後自動於 index Release 下發布雙索引，使用者可於桌面端「外掛 → 外掛儲存庫」輸入 owner/repo 加入：',
+              )}
+            </p>
+            <div class="dev-code-block">
+              <div class="dev-code-head">
+                <span class="mono">.github/workflows/verify.yml &amp; publish.yml</span>
+                <button
+                  type="button"
+                  class="dev-copy-btn"
+                  data-copy-text={codeWorkflowReuse}
+                  data-copy-label={t('Copy YAML', '复制 YAML', '複製 YAML')}
+                  data-copied-label={t('Copied', '已复制', '已複製')}
+                >
+                  {t('Copy YAML', '复制 YAML', '複製 YAML')}
+                </button>
+              </div>
+              <pre><code set:text={codeWorkflowReuse}></code></pre>
+            </div>
+          </section>
+
+          {/* 5. v0.9.0 Roadmap Preview */}
+          <section class="doc-section" id="roadmap">
+            <div class="dev-roadmap-head">
+              <h2>
+                {t(
+                  '5. v0.9.0 Open Platform Roadmap Preview',
+                  '5. v0.9.0 开放平台路线图预览（尚未发布）',
+                  '5. v0.9.0 開放平台路線圖預覽（尚未發布）',
+                )}
+              </h2>
+              <span class="dev-roadmap-badge mono">
+                {t('Planned · v0.9.0 / v0.9.x', '路线图规划 · v0.9.0 / v0.9.x', '路線圖規劃 · v0.9.0 / v0.9.x')}
+              </span>
+            </div>
+            <p>
+              {t(
+                'To keep documentation strictly honest: the capabilities below are frozen at the design level in plugin-contracts.md and scheduled for Solen v0.9.0 / v0.9.x. They are NOT active in Solen v0.7.12, and @solen/plugin-sdk is NOT yet published to npm.',
+                '秉持诚实透明原则：以下能力已在架构契约文档中完成规格设计并排入 Solen v0.9.0 / v0.9.x 里程碑，在当前已发布的 Solen v0.7.12 中尚未开放运行期，@solen/plugin-sdk 亦尚未发布至 npm（请勿执行 npm install）。',
+                '秉持誠實透明原則：以下能力已於架構契約文件中完成規格設計並排入 Solen v0.9.0 / v0.9.x 里程碑，於目前已發布的 Solen v0.7.12 中尚未開放執行期，@solen/plugin-sdk 亦尚未發布至 npm（請勿執行 npm install）。',
+              )}
+            </p>
+
+            <div class="dev-roadmap-grid">
+              <div class="dev-roadmap-card">
+                <span class="mono dev-rm-ver">v0.9.0 · QuickJS-NG &amp; TypeScript</span>
+                <h3><code>@solen/plugin-sdk</code></h3>
+                <p>
+                  {t(
+                    'Sandboxed QuickJS-NG host.* bindings and an official TypeScript SDK compiling lightweight single-file JS adapters alongside Python 3.13 plugins.',
+                    '开放 QuickJS-NG host.* 原生宿主接口与官方 @solen/plugin-sdk（TypeScript），支持编写超轻量单文件 JS/TS 契约适配器，与 Python 3.13 运行时并存。',
+                    '開放 QuickJS-NG host.* 原生主程式介面與官方 @solen/plugin-sdk（TypeScript），支援撰寫超輕量單檔 JS/TS 契約適配器，與 Python 3.13 執行環境並存。',
+                  )}
+                </p>
+              </div>
+
+              <div class="dev-roadmap-card">
+                <span class="mono dev-rm-ver">v0.9.0 · provides.video &amp; Cloud Offload</span>
+                <h3>{t('Native Video Workspace & Cloud Offload Protocol', '原生「影视」功能区与通用云离线协议', '原生「影視」功能區與通用雲端離線協定')}</h3>
+                <p>
+                  {t(
+                    'Activates provides.video (multi-site instances, batch line import via validate_instance, TMDB/Douban/IMDb cross-source merging, line failover, episode tracking), post-processing hooks, and the generic cloud-offload contract.',
+                    '启用 provides.video 运行期与原生「影视」海报墙/选集功能区（支持同构站点多实例表单、validate_instance 批量导入、TMDB/豆瓣/IMDb 跨源合并、线路自动切换与追更），同时开放通用成品后处理与云离线协议。',
+                    '啟用 provides.video 執行期與原生「影視」海報牆／選集功能區（支援同構網站多實例表單、validate_instance 批次匯入、TMDB／豆瓣／IMDb 跨源合併、線路自動切換與追更），同時開放通用成品後處理與雲端離線協定。',
+                  )}
+                </p>
+              </div>
+
+              <div class="dev-roadmap-card">
+                <span class="mono dev-rm-ver">v0.9.x · provides.torrent &amp; Local MCP</span>
+                <h3>{t('Torrent Contract, ⌘K Cross-Source Aggregation & MCP', '种子契约、⌘K 跨源熔断聚合与本机 MCP', '種子契約、⌘K 跨源熔斷聚合與本機 MCP')}</h3>
+                <p>
+                  {t(
+                    'Activates provides.torrent (infohash deduplication & seeder health), concurrent ⌘K search with per-source circuit breakers, and a permission-scoped local MCP Server exposing contract operations to AI agents.',
+                    '启用 provides.torrent 契约（按 infohash 跨站去重与做种健康度聚合）、带单源超时熔断的 ⌘K 并发聚合搜索，以及按权限分级的本机 MCP Server 工具接口。',
+                    '啟用 provides.torrent 契約（依 infohash 跨站去重與做種健康度聚合）、帶單源逾時熔斷的 ⌘K 並行聚合搜尋，以及依權限分級的本機 MCP Server 工具介面。',
+                  )}
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
-    </section>
-  </article>
+    </div>
+  </div>
 </BaseLayout>
 
 <script>
-  const sampleLabel = document.querySelector<HTMLElement>('[data-example-url]');
-  const sampleCopy = document.querySelector<HTMLButtonElement>('[data-example-copy]');
-  if (sampleLabel && sampleCopy) {
-    const url = new URL(sampleLabel.textContent!.trim());
-    url.searchParams.set('to', new URL('/sample/eclipse/eclipse.mp4', location.origin).href);
-    sampleLabel.textContent = url.href;
-    sampleCopy.dataset.copyText = url.href;
-    sampleCopy.hidden = false;
-  }
-
   const specButton = document.querySelector<HTMLButtonElement>('.plug-copy-spec');
   const status = document.querySelector<HTMLElement>('.plug-status');
   if (specButton && status && navigator.clipboard) {
@@ -146,3 +1024,174 @@ const description = t(
     });
   }
 </script>
+
+<style>
+  .dev-hero {
+    padding-bottom: 48px;
+  }
+  .dev-hero-grid {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(28px, 4.5vw, 64px);
+    align-items: start;
+  }
+  .dev-hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .dev-baseline-card {
+    margin: 0;
+  }
+  .dev-baseline-list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 10px;
+    font-size: 13.5px;
+    line-height: 1.58;
+  }
+  .dev-baseline-list li {
+    display: grid;
+    gap: 3px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+  }
+  .dev-baseline-list li:first-child {
+    padding-top: 4px;
+    border-top: 0;
+  }
+  .dev-k {
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+  .dev-toc-links {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    gap: 2px;
+  }
+  .dev-toc-links a {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .dev-arch-diagram {
+    margin: 22px 0 0;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    border-radius: var(--r-box);
+    background: var(--moon);
+    overflow-x: auto;
+  }
+  .dev-arch-diagram svg {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+  }
+  .dev-code-block {
+    margin: 18px 0 22px;
+    border: 1px solid var(--outline);
+    border-radius: var(--r-box);
+    background: var(--moon);
+    overflow: hidden;
+  }
+  .dev-code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--rule);
+    background: rgba(255, 255, 255, 0.02);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .dev-copy-btn {
+    padding: 4px 10px;
+    min-height: 30px;
+    border-radius: var(--r-key);
+    border: 1px solid var(--outline);
+    background: var(--wash);
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .dev-copy-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .dev-code-block pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font: 13px/1.62 var(--font-mono);
+    color: var(--ink);
+  }
+  .dev-roadmap-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+  }
+  .dev-roadmap-head h2 {
+    margin: 0;
+  }
+  .dev-roadmap-badge {
+    padding: 4px 10px;
+    border-radius: var(--r-key);
+    border: 1px solid var(--warn-edge);
+    background: var(--warn-wash);
+    color: var(--warn);
+    font-size: 12px;
+  }
+  .dev-roadmap-grid {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .dev-roadmap-card {
+    padding: 18px 20px;
+    border: 1px solid var(--rule);
+    border-top-color: color-mix(in srgb, var(--warn) 45%, transparent);
+    border-radius: var(--r-box);
+    background: linear-gradient(180deg, var(--warn-wash), transparent 55%), var(--sunken);
+    display: grid;
+    align-content: start;
+    gap: 8px;
+  }
+  .dev-rm-ver {
+    font-size: 11.5px;
+    color: var(--warn);
+  }
+  .dev-roadmap-card h3 {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.35;
+  }
+  .dev-roadmap-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: var(--ink-2);
+  }
+  @media (max-width: 1040px) {
+    .dev-hero-grid {
+      grid-template-columns: 1fr;
+    }
+    .dev-toc-links {
+      display: none;
+    }
+    .dev-roadmap-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

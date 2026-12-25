@@ -1,5 +1,9 @@
 export const BADGE_SVG_URL = 'https://solenapp.org/badges/download-with-solen.svg';
 export const MAX_TARGET_URL_LENGTH = 2048;
+export const DEFAULT_PLUGINS_REPO = 'solen-app/plugins';
+
+const PLUGIN_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+const REPO_SEGMENT_RE = /^[A-Za-z0-9_.-]{1,100}$/;
 
 /**
  * 校验用于 `solen://` 深链唤起的目标下载链接。
@@ -92,6 +96,37 @@ export function generateBadgeSnippets(rawUrl, options = {}) {
     badgeUrl,
     markdown,
     html,
+  };
+}
+
+/**
+ * 构造受控的 `solen://plugins?id=...` 桌面端插件详情查看深链（零静默下载、零自动安装）。
+ *
+ * @param {string} pluginId
+ * @param {string} [repository]
+ * @returns {{ ok: true; pluginId: string; repository: string; deepLink: string } | { ok: false; reason: 'invalid_plugin_id' | 'invalid_repository' }}
+ */
+export function buildSolenPluginDeepLink(pluginId, repository = DEFAULT_PLUGINS_REPO) {
+  const id = String(pluginId ?? '').trim();
+  if (!PLUGIN_ID_RE.test(id)) {
+    return { ok: false, reason: 'invalid_plugin_id' };
+  }
+  const repo = String(repository ?? DEFAULT_PLUGINS_REPO).trim();
+  const segments = repo.split('/');
+  if (
+    segments.length !== 2 ||
+    segments.some((seg) => !REPO_SEGMENT_RE.test(seg) || seg === '.' || seg === '..')
+  ) {
+    return { ok: false, reason: 'invalid_repository' };
+  }
+  const params = new URLSearchParams();
+  params.set('id', id);
+  params.set('repo', repo);
+  return {
+    ok: true,
+    pluginId: id,
+    repository: repo,
+    deepLink: `solen://plugins?${params.toString()}`,
   };
 }
 
